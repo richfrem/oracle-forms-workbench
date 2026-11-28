@@ -158,6 +158,35 @@ window.FormsRuntime = class FormsRuntime {
     return Math.min(Math.max(Number(state.nextTimerMs) + 20, 50), 5000);
   }
 
+  /** Picks the canvas owning cursorItem, cursorBlock, or the first block's first canvas item. */
+  static activeCanvasName(mod, cursorBlock, cursorItem) {
+    if (!mod || !mod.canvases || mod.canvases.length === 0) return null;
+    const canvasSet = new Set(mod.canvases.map(c => c.name.toUpperCase()));
+    const findCanvas = name => {
+      if (!name) return null;
+      const up = name.toUpperCase();
+      return canvasSet.has(up) ? (mod.canvases.find(c => c.name.toUpperCase() === up)?.name || null) : null;
+    };
+    const blocks = mod.blocks || [];
+    if (cursorItem && String(cursorItem).includes('.')) {
+      const [blk, it] = String(cursorItem).split('.', 2);
+      const b = blocks.find(x => x.name.toUpperCase() === blk.toUpperCase());
+      const item = b?.items?.find(x => x.name.toUpperCase() === it.toUpperCase());
+      const c = findCanvas(item?.canvasName);
+      if (c) return c;
+    }
+    if (cursorBlock) {
+      const b = blocks.find(x => x.name.toUpperCase() === String(cursorBlock).toUpperCase());
+      const item = b?.items?.find(x => findCanvas(x.canvasName));
+      if (item) return findCanvas(item.canvasName);
+    }
+    for (const b of blocks) {
+      const item = b?.items?.find(x => findCanvas(x.canvasName));
+      if (item) return findCanvas(item.canvasName);
+    }
+    return mod.canvases[0].name;
+  }
+
   async stop() {
     const id = this.sessionId;
     this.sessionId = null;

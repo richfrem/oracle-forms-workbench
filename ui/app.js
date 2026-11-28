@@ -2245,7 +2245,7 @@
     loadFullXml(summary.moduleName);
     codeTabBadge.textContent = summary.triggerCount + summary.programUnitCount;
 
-    // Populate Canvas dropdown and select the canvas with the most items
+    // Populate Canvas dropdown and select the startup block's canvas (fallback: most items)
     if (mod.canvases && mod.canvases.length > 0) {
       let bestCanvas = mod.canvases[0];
       let maxItems = -1;
@@ -2266,6 +2266,11 @@
         }
         return `<option value="${c.name}">${c.name} (${c.canvasType || 'Content'} · ${itemCount} items)</option>`;
       });
+
+      const startupCanvasName = window.FormsRuntime?.activeCanvasName?.(mod, null, null);
+      if (startupCanvasName) {
+        bestCanvas = mod.canvases.find(c => c.name === startupCanvasName) || bestCanvas;
+      }
 
       canvasSelect.innerHTML = canvasOptions.join('');
       canvasSelect.value = bestCanvas.name;
@@ -3227,6 +3232,14 @@
     if (state.error) showBanner(state.error);
     setRuntimeUi(state);
     applyMenuState(state);
+    const targetCanvasName = window.FormsRuntime?.activeCanvasName?.(currentPayload?.module, state.cursorBlock, state.cursorItem);
+    if (targetCanvasName && (!activeCanvas || activeCanvas.name !== targetCanvasName)) {
+      const targetCanvas = currentPayload?.module?.canvases?.find(c => c.name === targetCanvasName);
+      if (targetCanvas) {
+        canvasSelect.value = targetCanvas.name;
+        setActiveCanvas(targetCanvas);
+      }
+    }
     renderCanvasSvg();
     if (state.exitRequested) {
       showBanner('The form called EXIT_FORM. Session ended.');

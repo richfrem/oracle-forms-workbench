@@ -30,6 +30,20 @@ test('logon explains which credential is missing instead of repeating a generic 
   assert.equal(Runtime.credentialError({ backend: 'sqlite' }), null);
 });
 
+test('activeCanvasName follows cursorItem, cursorBlock, or first block item before falling back', () => {
+  const mod = {
+    canvases: [{ name: 'CNV_LAST_LOGON' }, { name: 'CNV_LOGON' }, { name: 'CNV_APP' }],
+    blocks: [
+      { name: 'LOGON', items: [{ name: 'USERNAME', canvasName: 'CNV_LOGON' }] },
+      { name: 'APPLICATION', items: [{ name: 'NAME', canvasName: 'CNV_APP' }] },
+    ],
+  };
+  assert.equal(Runtime.activeCanvasName(mod, null, null), 'CNV_LOGON');
+  assert.equal(Runtime.activeCanvasName(mod, 'APPLICATION', 'APPLICATION.NAME'), 'CNV_APP');
+  assert.equal(Runtime.activeCanvasName(mod, 'LOGON', null), 'CNV_LOGON');
+  assert.equal(Runtime.activeCanvasName({ canvases: [{ name: 'C0' }], blocks: [] }, null, null), 'C0');
+});
+
 test('LOV rows are filtered by a case-insensitive prefix and keep their server index', () => {
   const lov = { rows: [['Acme Corp', 'Victoria'], ['Apex Ltd', 'Vancouver'], ['Birch Co', 'Kelowna']] };
   assert.equal(Runtime.lovRows(lov, '').length, 3);

@@ -379,14 +379,7 @@ async fn start_session(State(service): State<FormsService>, Json(req): Json<Star
         Err(e) => return session_error(404, e.to_string()),
     };
 
-    let mut libraries = Vec::new();
-    let mut missing = Vec::new();
-    for lib in &module.attached_libraries {
-        match service.resolve_library(&req.module_name, &lib.name) {
-            Some(idx) => libraries.push(idx),
-            None => missing.push(lib.name.clone()),
-        }
-    }
+    let (libraries, missing) = service.resolve_all_libraries(&module);
 
     let db = match req.backend.as_deref().map(str::trim).filter(|b| !b.is_empty() && !b.eq_ignore_ascii_case("none")) {
         None => None,
@@ -447,14 +440,7 @@ fn form_loader(service: FormsService) -> oracle_forms_runtime::FormLoader {
         for cand in [plain.to_string(), plain.to_ascii_lowercase(), plain.to_ascii_uppercase()] {
             match service.get_or_load_module(&cand) {
                 Ok(module) => {
-                    let mut libraries = Vec::new();
-                    let mut missing = Vec::new();
-                    for lib in &module.attached_libraries {
-                        match service.resolve_library(&cand, &lib.name) {
-                            Some(idx) => libraries.push(idx),
-                            None => missing.push(lib.name.clone()),
-                        }
-                    }
+                    let (libraries, missing) = service.resolve_all_libraries(&module);
                     return Ok(oracle_forms_runtime::LoadedForm { module, libraries, missing_libraries: missing });
                 }
                 Err(e) => last = format!("cannot open form {name}: {e}"),

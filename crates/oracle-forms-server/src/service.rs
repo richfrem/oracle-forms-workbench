@@ -91,22 +91,38 @@ impl FormsService {
     /// Extra host/WSL directories from `OFW_FORMS_PATH_EXTRA` (env or `.env`, colon-separated).
     /// Read-only source locations for loading external forms without copying them into `samples/`.
     pub fn extra_forms_dirs() -> Vec<PathBuf> {
-        let raw = std::env::var("OFW_FORMS_PATH_EXTRA").ok().filter(|v| !v.trim().is_empty()).or_else(|| {
+        let read_env_key = |key_prefix: &str| -> Option<String> {
             let env_path = Self::samples_dir().parent().map(|p| p.join(".env")).unwrap_or_else(|| PathBuf::from(".env"));
             fs::read_to_string(env_path).ok().and_then(|text| {
                 text.lines().find_map(|line| {
-                    let val = line.trim().strip_prefix("OFW_FORMS_PATH_EXTRA=")?.trim().trim_matches('"').trim_matches('\'');
+                    let val = line.trim().strip_prefix(key_prefix)?.trim().trim_matches('"').trim_matches('\'');
                     (!val.is_empty()).then(|| val.to_string())
                 })
             })
-        });
-        raw.unwrap_or_default()
+        };
+        let raw = std::env::var("OFW_FORMS_PATH_EXTRA")
+            .ok()
+            .filter(|v| !v.trim().is_empty())
+            .or_else(|| read_env_key("OFW_FORMS_PATH_EXTRA="));
+        let mut dirs: Vec<PathBuf> = raw
+            .unwrap_or_default()
             .split(':')
             .map(str::trim)
             .filter(|s| !s.is_empty())
             .map(PathBuf::from)
             .filter(|p| p.is_dir())
-            .collect()
+            .collect();
+        if let Some(work) = std::env::var("OFW_WORK_DIR")
+            .ok()
+            .filter(|v| !v.trim().is_empty())
+            .or_else(|| read_env_key("OFW_WORK_DIR="))
+        {
+            let src = PathBuf::from(work).join("source");
+            if src.is_dir() && !dirs.contains(&src) {
+                dirs.push(src);
+            }
+        }
+        dirs
     }
 
     pub fn get_sample_list(&self) -> Vec<String> {
@@ -642,7 +658,7 @@ impl FormsService {
 
     /// Finds and parses an attached library (`.pld`) for a module: looks next to the
     /// module file, then in the samples directory. Only plain file names are tried.
-    pub fn resolve_library(&self, module_name: &str, library_name: &str) -> Option<ModuleIndex> {
+    pub fn resolve_library_in(&self, module_name: &str, library_name: &str, extra_dirs: &[PathBuf]) -> Option<ModuleIndex> {
         let base = std::path::Path::new(library_name.trim())
             .file_stem()
             .and_then(|s| s.to_str())?
@@ -658,17 +674,27 @@ impl FormsService {
             }
         }
         dirs.push(Self::samples_dir());
-        // Libraries of external forms live beside them in the read-only OFW_FORMS_PATH_EXTRA folders.
-        dirs.extend(Self::extra_forms_dirs());
-        let candidates = [format!("{}.pld", base.to_ascii_lowercase()), format!("{}.pld", base.to_ascii_uppercase()), format!("{}.pld", base)];
+        // Libraries of external forms live beside them in OFW_FORMS_PATH_EXTRA / OFW_WORK_DIR/source.
+        dirs.extend(extra_dirs.iter().cloned());
+        let variants = [base.to_ascii_lowercase(), base.to_ascii_uppercase(), base.clone()];
+        let mut candidates = Vec::new();
+        for ext in ["pld", "txt", "pll"] {
+            for v in &variants {
+                candidates.push((ext, format!("{v}.{ext}")));
+            }
+        }
         for dir in dirs {
-            for cand in &candidates {
+            for (ext, cand) in &candidates {
                 if let Some(path) = safe_join(&dir, cand) {
                     if path.is_file() {
                         let key = ModuleKey::new(base.to_ascii_uppercase(), ModuleType::Library);
                         let cache = self.base_cache_dir.join(format!("lib_{}", base.to_ascii_lowercase()));
                         let _ = fs::create_dir_all(&cache);
-                        if let Ok(idx) = PldParser::parse(&key, &path, &cache) {
+                        if *ext == "pll" {
+                            if let Ok(idx) = BinaryFmbParser::parse(&key, &path, &cache) {
+                                return Some(idx);
+                            }
+                        } else if let Ok(idx) = PldParser::parse(&key, &path, &cache) {
                             return Some(idx);
                         }
                     }
@@ -678,6 +704,38 @@ impl FormsService {
         None
     }
 
+    pub fn resolve_all_libraries(&self, module: &ModuleIndex) -> (Vec<ModuleIndex>, Vec<String>) {
+        self.resolve_all_libraries_in(module, &Self::extra_forms_dirs())
+    }
+
+    pub fn resolve_all_libraries_in(&self, module: &ModuleIndex, extra_dirs: &[PathBuf]) -> (Vec<ModuleIndex>, Vec<String>) {
+        let mut resolved = Vec::new();
+        let mut missing = Vec::new();
+        let mut seen = HashSet::new();
+        let mut queue: Vec<String> = module.attached_libraries.iter().map(|l| l.name.clone()).collect();
+        while !queue.is_empty() {
+            let next_name = queue.remove(0);
+            let stem = std::path::Path::new(next_name.trim())
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .unwrap_or(next_name.trim())
+                .to_ascii_uppercase();
+            if stem.is_empty() || !seen.insert(stem) {
+                continue;
+            }
+            match self.resolve_library_in(&module.key.name, &next_name, extra_dirs) {
+                Some(idx) => {
+                    for sub in &idx.attached_libraries {
+                        queue.push(sub.name.clone());
+                    }
+                    resolved.push(idx);
+                }
+                None => missing.push(next_name),
+            }
+        }
+        (resolved, missing)
+    }
+
     pub fn get_or_load_module(&self, name: &str) -> Result<ModuleIndex> {
         if let Some(m) = self.get_module(name) {
             return Ok(m);
@@ -685,6 +743,7 @@ impl FormsService {
         self.load_sample(name)
             .or_else(|_| self.load_sample(&format!("{}.xml", name)))
             .or_else(|_| self.load_sample(&format!("{}_fmb.xml", name)))
+            .or_else(|_| self.load_sample(&format!("{}.fmb", name)))
     }
 
     /// Exports a module as Forms2XML. If the module was opened from an XML file, the
@@ -1131,6 +1190,11 @@ fn find_parent_xml(source_path: &Path, inh: &InheritanceRef) -> Option<PathBuf> 
     let samples = FormsService::samples_dir();
     if !search_dirs.contains(&samples) {
         search_dirs.push(samples);
+    }
+    for extra in FormsService::extra_forms_dirs() {
+        if !search_dirs.contains(&extra) {
+            search_dirs.push(extra);
+        }
     }
     for extra in FormsService::extra_forms_dirs() {
         if !search_dirs.contains(&extra) {
@@ -1956,6 +2020,45 @@ mod disk_save_tests {
         assert_eq!(main_tab.tab_pages[0].associated_canvases, vec!["CV_SEARCH_MAIN", "CV_SEARCH_DEFAULT"]);
         assert!(main_tab.tab_pages[1].associated_canvases.is_empty());
         assert_eq!(main_tab.tab_pages[2].associated_canvases, vec!["CV_NESTED_TABS"]);
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn resolve_all_libraries_handles_pld_txt_and_recursive_attachments() {
+        let dir = std::env::temp_dir().join(format!("ofw-dep-resolve-{}", std::process::id()));
+        let extra = dir.join("extra");
+        let upload = dir.join("upload");
+        let cache = dir.join("cache");
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&extra).unwrap();
+        fs::create_dir_all(&upload).unwrap();
+
+        fs::write(
+            extra.join("lib_a.txt"),
+            "PACKAGE LIB_A_PKG IS PROCEDURE hello; END;\n",
+        )
+        .unwrap();
+        fs::write(
+            extra.join("lib_b.pld"),
+            "PACKAGE LIB_B_PKG IS PROCEDURE world; END;\n",
+        )
+        .unwrap();
+        let form_xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<Module version="14.1.2.0.0" xmlns="http://xmlns.oracle.com/Forms">
+  <FormModule Name="DEP_FORM">
+    <AttachedLibrary Name="LIB_A" LibraryLocation="lib_a"/>
+    <AttachedLibrary Name="LIB_B" LibraryLocation="lib_b"/>
+  </FormModule>
+</Module>"#;
+        let form_path = upload.join("dep_form_fmb.xml");
+        fs::write(&form_path, form_xml).unwrap();
+
+        let service = FormsService::new(&cache);
+        let module = service.load_module(&form_path).unwrap();
+        let (libs, missing) = service.resolve_all_libraries_in(&module, &[extra.clone()]);
+        assert!(missing.is_empty(), "expected all libs resolved, missing={missing:?}");
+        assert_eq!(libs.len(), 2);
 
         let _ = fs::remove_dir_all(&dir);
     }

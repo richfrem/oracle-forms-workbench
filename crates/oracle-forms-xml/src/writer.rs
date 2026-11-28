@@ -500,6 +500,9 @@ impl FormsXmlWriter {
                 i_attrs.push(format!("ValidateFromList=\"{}\"", v));
             }
         }
+        if let Some(c) = item.conceal_data {
+            i_attrs.push(format!("ConcealData=\"{}\"", c));
+        }
         if let Some(pc) = &item.property_class {
             i_attrs.push(format!("ParentModule=\"{}\"", escape_attr(&module.key.name)));
             i_attrs.push("ParentModuleType=\"12\"".to_string());

@@ -456,6 +456,9 @@ pub struct ItemInfo {
     /// `ValidateFromList`: the value must be one of the item's LOV values.
     #[serde(default)]
     pub validate_from_list: Option<bool>,
+    /// `ConcealData`: masks input as a password field in the UI.
+    #[serde(default)]
+    pub conceal_data: Option<bool>,
     #[serde(default)]
     pub trigger_names: Vec<String>,
     pub inherited: Option<InheritanceRef>,
@@ -550,6 +553,7 @@ impl Default for ItemInfo {
             required: None,
             lov_name: None,
             validate_from_list: None,
+            conceal_data: None,
             trigger_names: vec![],
             inherited: None,
             dml: None,

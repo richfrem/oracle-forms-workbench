@@ -58,6 +58,7 @@ struct ItemBuilder {
     required: Option<bool>,
     lov_name: Option<String>,
     validate_from_list: Option<bool>,
+    conceal_data: Option<bool>,
     inherited: Option<InheritanceRef>,
     dml: Option<ItemDml>,
     width: Option<i32>,
@@ -642,6 +643,7 @@ impl FormsXmlParser {
                         required: get_bool_attr(e, "Required"),
                         lov_name: get_attr(e, "LOVName").or_else(|| get_attr(e, "LovName")),
                         validate_from_list: get_bool_attr(e, "ValidateFromList"),
+                        conceal_data: get_bool_attr(e, "ConcealData"),
                         inherited,
                         dml: item_dml(e),
                         width: get_int_attr(e, "Width"),
@@ -1301,6 +1303,7 @@ impl FormsXmlParser {
                             required: i.required,
                             lov_name: i.lov_name,
                             validate_from_list: i.validate_from_list,
+                            conceal_data: i.conceal_data,
                             trigger_names: i.trigger_names,
                             inherited: i.inherited,
                             dml: i.dml,
@@ -1689,6 +1692,33 @@ mod tests {
         assert_eq!(blk.items[0].height, Some(20));
         assert_eq!(blk.items[1].item_type.as_deref(), Some("Push Button"));
         assert_eq!(blk.items[1].items_display, 1);
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn conceal_data_attribute_is_parsed_on_items() {
+        let dir = std::env::temp_dir().join(format!("ofw-xml-conceal-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let xml_path = dir.join("conceal_fmb.xml");
+        fs::write(
+            &xml_path,
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<Module version="122140000">
+  <FormModule Name="CONCEAL_MOD">
+    <Block Name="LOGON">
+      <Item Name="PASSWORD" CanvasName="CNV_LOGON" ConcealData="true" XPosition="10" YPosition="10" Width="100" Height="20"/>
+    </Block>
+    <Canvas Name="CNV_LOGON" CanvasType="Content" Width="400" Height="200"/>
+  </FormModule>
+</Module>"#,
+        )
+        .unwrap();
+
+        let key = ModuleKey::new("CONCEAL_MOD", ModuleType::Form);
+        let idx = FormsXmlParser::parse(&key, &xml_path, &dir).unwrap();
+        assert_eq!(idx.blocks[0].items[0].conceal_data, Some(true));
 
         let _ = fs::remove_dir_all(&dir);
     }

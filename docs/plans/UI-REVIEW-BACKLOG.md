@@ -14,6 +14,7 @@ Oracle runtime verification where noted.
 | 4 | Add a standalone `.mmb` menu-tree inspector | `MenuItem` PL/SQL (`0x01d0` / `MenuItemCode`) now renders in PL/SQL Studio (`#51`), but the UI source still has no standalone `.mmb` visual menu-tree renderer |
 | 5 | Verify native-vs-Oracle visual fidelity | `<Point>` polygons, `CompoundText`/`TextSegment`, `[No Canvas]` title clearing, and Designer `<ListItemElement>` fallback landed in `#46`–`#49`; font persistence, `preview.js` live `<ListItemElement>` dropdown options, theme/zoom/DPI, and tab/overlay cases remain open; compilation is not visual parity |
 | 6 | Verify native-vs-Oracle runtime behavior | Golden trace comparisons and entry/navigation-flow checks remain open under Track K |
+| 7 | Auto-follow active canvas on startup/`GO_BLOCK` and render modal windows over `FORMS_MDI_WINDOW` | Multi-canvas forms (e.g., logon forms whose secondary canvas appears first in XML) currently open the first canvas in `ui/` instead of switching to the canvas owning `cursorBlock`/`cursorItem` or rendering modal dialogs centered over the MDI frame |
 
 Source inspection only (`32` frontend unit checks pass in `tests/ui_*.test.cjs`); no browser,
 accessibility, live database, or Oracle runtime checks were performed for this backlog update.

@@ -206,9 +206,9 @@ fn abort_child(app: &AppRef, child: u32, globals: HashMap<String, OracleValue>) 
 /// Builds a form session wired to the application: libraries, database, interaction and
 /// navigation handlers, startup parameters.
 fn build_session(app: &AppRef, id: u32, loaded: LoadedForm, params: &[(String, String)], calling: Option<String>, query_only: bool, own_driver: Option<Option<Arc<dyn DatabaseDriver>>>) -> FormSession {
-    let (cancel, allow_writes, user, conn_str, driver_shared, has_loader) = {
+    let (cancel, allow_writes, user, conn_str, driver_shared, base_db, has_loader) = {
         let a = app.borrow();
-        (a.shared.cancel.clone(), a.allow_writes, a.db_username.clone(), a.db_connect_string.clone(), a.driver.clone(), a.loader.is_some())
+        (a.shared.cancel.clone(), a.allow_writes, a.db_username.clone(), a.db_connect_string.clone(), a.driver.clone(), a.db.clone(), a.loader.is_some())
     };
     let is_own_none = matches!(&own_driver, Some(None));
     let driver = own_driver.unwrap_or(driver_shared);
@@ -223,6 +223,34 @@ fn build_session(app: &AppRef, id: u32, loaded: LoadedForm, params: &[(String, S
     if !is_own_none {
         s.db_username = user;
         s.db_connect_string = conn_str;
+    }
+    if let Some(db_cfg) = base_db {
+        s.set_logon_handler(Box::new(move |u, p, conn| {
+            let mut cfg = db_cfg.clone();
+            cfg.username = Some(u.to_string());
+            cfg.password = Some(p.to_string());
+            if let Some(c) = conn.map(str::trim).filter(|c| !c.is_empty()) {
+                let base_is_sid = cfg
+                    .service_name
+                    .as_deref()
+                    .map(|s| s.to_ascii_lowercase().starts_with("sid:"))
+                    .unwrap_or(false);
+                cfg.service_name = Some(if base_is_sid && !c.contains(':') && !c.contains('(') {
+                    format!("sid:{c}")
+                } else {
+                    c.to_string()
+                });
+            }
+            let drv: Arc<dyn DatabaseDriver> = Arc::from(
+                oracle_forms_db::create_driver(&cfg).map_err(|e| e.to_string())?,
+            );
+            let rt = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .map_err(|e| e.to_string())?;
+            rt.block_on(drv.test_connection()).map_err(|e| e.to_string())?;
+            Ok(Some(drv))
+        }));
     }
     s.read_only = !allow_writes || query_only;
     s.host_policy = crate::host_exec::policy_from_env();

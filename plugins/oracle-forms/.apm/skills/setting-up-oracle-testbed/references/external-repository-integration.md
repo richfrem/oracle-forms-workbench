@@ -44,6 +44,9 @@ Configure the connection between repositories in the git-ignored `.env` file at 
 # Path to external application source directory (treated as strictly read-only)
 OFW_FORMS_PATH_EXTRA=../<external-app-repo>/<source-dir>
 
+# Optional formsweb.cfg [section] name for otherparams (e.g., startup form parameters)
+OFW_APP_NAME=<app-section>
+
 # External working directory for staging, generated XML, and compiler logs (on Linux ext4)
 OFW_WORK_DIR=/home/<user>/oracle_home_14c/ofw-work
 
@@ -53,6 +56,13 @@ OFW_ORACLE_HOME=/home/<user>/oracle_home_14c
 # Default database connection string for compilation and preview
 OFW_PREVIEW_DB_LOGON=<account>/<password>@<db-alias>
 ```
+
+> [!TIP]
+> **Running external forms in the Rust Web IDE (`oracle-forms-server`):**
+> - **Restart after pulling/merging:** Stop any older server on `:7070` before running `cargo run -p oracle-forms-server`.
+> - **Open from `OFW_FORMS_PATH_EXTRA`, not single-file upload:** Uploading a single `_fmb.xml` copies it alone into a temp upload folder without sibling `.pld` libraries (`Attached libraries not found`). Always point `OFW_FORMS_PATH_EXTRA` at the directory containing both the form XML and its `.pld` libraries, set `OFW_APP_NAME` if the form reads `formsweb.cfg` `otherparams`, and pick the form from **Browse / Open**.
+> - **SID & writes:** In **Connect & Run**, enter `sid:<SID>` (or a raw TNS descriptor) in **Service** when the target database uses an Oracle SID, and check **Allow DML Writes** for forms that run `ON-LOGON`, `FORMS_DDL`, role recovery, or DML.
+> - **Multi-canvas forms:** If a form lists a secondary canvas first in XML, switch the canvas dropdown to the active/logon canvas (`CNV_*`) when comparing against 14c FSAL.
 
 > [!IMPORTANT]
 > **Filesystem Performance on Windows WSL2:**  

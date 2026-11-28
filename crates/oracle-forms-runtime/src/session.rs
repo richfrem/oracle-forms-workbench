@@ -146,6 +146,8 @@ pub struct FormSession {
     pub db_connect_string: Option<String>,
     /// Optional host callback invoked by the `LOGON` built-in.
     pub logon_handler: Option<LogonHandler>,
+    /// Recursion guard when `LOGON('', '', ...)` dispatches `ON-LOGON`.
+    pub in_on_logon: bool,
     /// When true, DML, locks, commits and stored-procedure calls are refused. Queries run.
     pub read_only: bool,
     pub interaction_handler: Option<InteractionHandler>,
@@ -247,6 +249,7 @@ impl FormSession {
             db_username: None,
             db_connect_string: None,
             logon_handler: None,
+            in_on_logon: false,
             read_only: false,
             interaction_handler: None,
             programs,

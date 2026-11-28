@@ -1436,10 +1436,16 @@ impl Interpreter {
                 }
             }
 
-            Expr::MemberAccess { .. } => {
+            Expr::MemberAccess { object, .. } => {
                 let name = dotted(expr).unwrap_or_default();
                 if let Some(v) = self.lookup_var(&name) {
                     return Ok(Ok(v));
+                }
+                if let Expr::Identifier(base) = object.as_ref() {
+                    let base_key = upper(base);
+                    if self.visible_frames().any(|f| f.vars.contains_key(&base_key)) {
+                        return Ok(Ok(OracleValue::Null));
+                    }
                 }
                 if let Some(key) = self.package_var_key(&name, session) {
                     let pkg = key.split('.').next().unwrap_or_default().to_string();

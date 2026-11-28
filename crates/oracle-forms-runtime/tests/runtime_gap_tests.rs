@@ -1254,3 +1254,34 @@ fn webutil_clientinfo_env_and_client_text_io_run_without_jacob() {
     assert_eq!(global(&s, "DOM"), "EMPTY");
     assert_eq!(global(&s, "LINE"), "hello_webutil");
 }
+
+#[test]
+fn empty_logon_fires_on_logon_and_local_record_member_access_does_not_query_db() {
+    let mut s = objects_session();
+    s.module.triggers.push(trigger(
+        "ON-LOGON",
+        None,
+        None,
+        "BEGIN LOGON('reconn', 'pw@db2', FALSE); END;",
+    ));
+    s.set_logon_handler(Box::new(|user, _pass, conn| {
+        assert_eq!(user, "reconn");
+        assert_eq!(conn, Some("db2"));
+        Ok(Some(Arc::new(SqliteDriver::in_memory().unwrap())))
+    }));
+    s.start().unwrap();
+
+    let st = exec(
+        &mut s,
+        "DECLARE proc PROCESS_ID; v NUMBER; BEGIN \
+           LOGOUT; LOGON('', '', FALSE); \
+           v := proc.handle; \
+           :GLOBAL.U := GET_APPLICATION_PROPERTY(USERNAME); \
+           :GLOBAL.C := GET_APPLICATION_PROPERTY(CONNECT_STRING); \
+         END;",
+    );
+    assert_eq!(st, ExecutionStatus::Success(None), "{:?} {:?}", s.trace_log, s.messages);
+    assert_eq!(global(&s, "U"), "RECONN");
+    assert_eq!(global(&s, "C"), "db2");
+    assert!(!s.trace_log.iter().any(|t| t.contains("PROC.HANDLE")));
+}

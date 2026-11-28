@@ -1269,4 +1269,68 @@ mod tests {
         assert_eq!(form_names(&next_state), vec!["NEXT_FORM"]);
         assert_eq!(value(&next_state, "MAIN", "OUT"), "SCOTT@appdb:ENABLED", "{next_state}");
     }
+
+    #[tokio::test]
+    async fn form_app_wires_logon_handler_for_empty_logon_reconnect() {
+        use oracle_forms_core::model::{BlockInfo, ItemInfo, ModuleIndex, ModuleKey, ModuleType, TriggerInfo, TriggerLevel};
+
+        fn trig(name: &str, block: Option<&str>, item: Option<&str>, src: &str) -> TriggerInfo {
+            TriggerInfo {
+                name: name.into(),
+                level: match (block, item) {
+                    (Some(_), Some(_)) => TriggerLevel::Item,
+                    (Some(_), None) => TriggerLevel::Block,
+                    _ => TriggerLevel::Form,
+                },
+                block_name: block.map(Into::into),
+                item_name: item.map(Into::into),
+                first_line: src.lines().next().unwrap_or("").into(),
+                line_count: src.lines().count(),
+                inherited: None,
+                text_encoding: Default::default(),
+                text_ref: None,
+                xml_ref: None,
+                source_text: Some(src.into()),
+                execution_hierarchy: None,
+            }
+        }
+
+        let mut m: ModuleIndex = conformance("conf_21_nav_parent_fmb.xml");
+        m.key = ModuleKey::new("RELOGON_FORM", ModuleType::Form);
+        m.blocks = vec![BlockInfo {
+            name: "MAIN".into(),
+            items: vec![
+                ItemInfo { name: "OUT".into(), item_type: Some("Text Item".into()), ..Default::default() },
+                ItemInfo { name: "BTN_GO".into(), item_type: Some("Push Button".into()), ..Default::default() },
+            ],
+            ..Default::default()
+        }];
+        m.triggers = vec![
+            trig("ON-LOGON", None, None, "BEGIN LOGON('newuser', 'pw'); END;"),
+            trig(
+                "WHEN-BUTTON-PRESSED",
+                Some("MAIN"),
+                Some("BTN_GO"),
+                "BEGIN LOGOUT; LOGON('', '', FALSE); :MAIN.OUT := GET_APPLICATION_PROPERTY(USERNAME); END;",
+            ),
+        ];
+
+        let mgr = SessionManager::default();
+        let state = mgr
+            .start(StartOptions {
+                module: m,
+                libraries: vec![],
+                missing_libraries: vec![],
+                db: sqlite(),
+                allow_writes: false,
+                parameters: vec![],
+                loader: None,
+            })
+            .await
+            .unwrap();
+        let id = state["sessionId"].as_str().unwrap().to_string();
+
+        let after = mgr.send_event(&id, press("MAIN", "BTN_GO")).await.unwrap();
+        assert_eq!(value(&after, "MAIN", "OUT"), "NEWUSER", "{after}");
+    }
 }

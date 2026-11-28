@@ -325,6 +325,25 @@ pub fn dispatch(name: &str, args: &[OracleValue], session: &mut FormSession) -> 
                 Some((u, c)) => (u.trim().to_string(), Some(c.trim().to_string()).filter(|s| !s.is_empty())),
                 None => (raw_user.trim().to_string(), None),
             };
+            if username.is_empty() && password.is_empty() && !session.in_on_logon {
+                let has_on_logon = session.module.triggers.iter().any(|t| {
+                    t.name.eq_ignore_ascii_case("ON-LOGON")
+                        && t.block_name.is_none()
+                        && t.item_name.is_none()
+                });
+                if has_on_logon {
+                    session.in_on_logon = true;
+                    let res = session.dispatch_event("ON-LOGON", None, None);
+                    session.in_on_logon = false;
+                    return Some(match res {
+                        crate::trigger::TriggerResult::Failure(m)
+                        | crate::trigger::TriggerResult::UnhandledException(m) => {
+                            BuiltinResult::Failure(format!("ON-LOGON: {m}"))
+                        }
+                        _ => BuiltinResult::Void,
+                    });
+                }
+            }
             if username.is_empty() {
                 BuiltinResult::Failure("LOGON requires a username".into())
             } else {

@@ -1285,3 +1285,42 @@ fn empty_logon_fires_on_logon_and_local_record_member_access_does_not_query_db()
     assert_eq!(global(&s, "C"), "db2");
     assert!(!s.trace_log.iter().any(|t| t.contains("PROC.HANDLE")));
 }
+
+#[test]
+fn find_alert_and_id_null_on_alert_variable() {
+    let mut s = objects_session();
+    s.alerts.insert(
+        "ALRSTOP".to_string(),
+        oracle_forms_runtime::AlertDefinition {
+            name: "ALRSTOP".to_string(),
+            message: String::new(),
+            button1: "OK".to_string(),
+            button2: None,
+            button3: None,
+            default_button: 1,
+        },
+    );
+    s.module.program_units.push(unit(
+        "PKG_WITH_ERR",
+        ProgramUnitType::PackageBody,
+        "PACKAGE BODY PKG_WITH_ERR IS
+           PROCEDURE BROKEN IS BEGIN RAISE OTHER_PKG.SOME_ERR; END BROKEN;
+           PROCEDURE SYNTAX_ERR IS BEGIN @@@; END SYNTAX_ERR;
+           FUNCTION ID_NULL(h IN VARCHAR2) RETURN BOOLEAN IS BEGIN RETURN TRUE; END ID_NULL;
+         END PKG_WITH_ERR;",
+    ));
+    s.start().unwrap();
+    let st = exec(
+        &mut s,
+        "DECLARE id_alert ALERT; id_missing ALERT; BEGIN \
+           id_alert := find_alert('alrStop'); \
+           id_missing := find_alert('NO_SUCH_ALERT'); \
+           IF (id_null(id_alert)) THEN :GLOBAL.R := 'null'; ELSE :GLOBAL.R := 'ok'; END IF; \
+           IF (id_null(id_missing)) THEN :GLOBAL.M := 'null'; ELSE :GLOBAL.M := 'ok'; END IF; \
+         END;",
+    );
+    assert_eq!(st, ExecutionStatus::Success(None), "{:?} {:?}", s.trace_log, s.messages);
+    assert_eq!(global(&s, "R"), "ok", "trace: {:?}", s.trace_log);
+    assert_eq!(global(&s, "M"), "null", "trace: {:?}", s.trace_log);
+    assert!(s.trace_log.iter().any(|t| t == "BUILTIN: ID_NULL"), "trace: {:?}", s.trace_log);
+}

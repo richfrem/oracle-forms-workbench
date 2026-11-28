@@ -950,6 +950,17 @@ input[type="range"] {
   flex-shrink: 0;
 }
 
+.canvas-viewport.has-modal-dialog {
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(15, 23, 42, 0.14);
+}
+
+.oracle-window-shell.modal-dialog {
+  box-shadow: 0 20px 56px rgba(15, 23, 42, 0.55);
+  border-color: #1e3a8a;
+}
+
 .oracle-window-shell.hidden-frame {
   background: transparent;
   border: none;

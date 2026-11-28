@@ -30,6 +30,7 @@ pub enum OracleValue {
     Varchar2(String),
     Date(String),
     Boolean(Option<bool>), // Some(true), Some(false), None (NULL)
+    Collection(Vec<OracleValue>),
 }
 
 /// A predefined PL/SQL exception raised while evaluating an expression.
@@ -175,6 +176,7 @@ impl OracleValue {
                 .ok_or_else(|| ValueError::invalid(format!("ORA-06502: character to number conversion error ('{}')", s))),
             OracleValue::Date(d) => Err(ValueError::invalid(format!("ORA-06502: cannot use DATE '{}' as a number", d))),
             OracleValue::Boolean(_) => Err(ValueError::invalid("PLS-00306: BOOLEAN used as a number")),
+            OracleValue::Collection(_) => Err(ValueError::invalid("PLS-00306: collection used as a number")),
             OracleValue::Null => Ok(None),
         }
     }
@@ -198,6 +200,7 @@ impl OracleValue {
             OracleValue::Date(d) => SqlValue::Date(d.clone()),
             OracleValue::Boolean(Some(b)) => SqlValue::Boolean(*b),
             OracleValue::Boolean(None) => SqlValue::Null,
+            OracleValue::Collection(_) => SqlValue::Text("[collection]".to_string()),
         }
     }
 
@@ -233,6 +236,7 @@ impl OracleValue {
             OracleValue::Date(d) => serde_json::Value::String(d.clone()),
             OracleValue::Boolean(Some(b)) => serde_json::Value::Bool(*b),
             OracleValue::Boolean(None) => serde_json::Value::Null,
+            OracleValue::Collection(items) => serde_json::Value::Array(items.iter().map(Self::to_json).collect()),
         }
     }
 
@@ -297,6 +301,7 @@ impl OracleValue {
                     Ok(a / b)
                 }
             }),
+            BinaryOp::Modulo => arith(&|a, b| if b.is_zero() { Ok(a) } else { Ok(a % b) }),
             // NULL || 'text' is 'text' in Oracle.
             BinaryOp::Concat => Ok(OracleValue::varchar2(format!("{}{}", self.to_string_lossy(), rhs.to_string_lossy()))),
             BinaryOp::Equal => cmp(&|o| o == Equal),
@@ -350,6 +355,7 @@ impl OracleValue {
             OracleValue::Boolean(Some(true)) => "TRUE".to_string(),
             OracleValue::Boolean(Some(false)) => "FALSE".to_string(),
             OracleValue::Boolean(None) => String::new(),
+            OracleValue::Collection(items) => format!("[collection({})]", items.len()),
         }
     }
 }

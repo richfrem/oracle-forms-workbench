@@ -97,6 +97,24 @@ enum Commands {
         #[command(subcommand)]
         action: ReportAction,
     },
+
+    /// Static preflight audit of all triggers, program units, and attached libraries in one pass
+    Preflight {
+        /// Path to the entry form file (.fmb, .xml)
+        file: PathBuf,
+
+        /// Additional directories to search for attached libraries (.pld, .txt, .pll)
+        #[arg(long = "lib-dir")]
+        lib_dirs: Vec<PathBuf>,
+
+        /// Library alias mapping (e.g. base_lib=base_lib_v2)
+        #[arg(long = "alias")]
+        aliases: Vec<String>,
+
+        /// Output full PreflightReport as JSON
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -473,6 +491,100 @@ async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
                 }
             }
         },
+
+        Commands::Preflight { file, lib_dirs, aliases, json } => {
+            let temp_cache = std::env::temp_dir().join("forms-cli-cache");
+            let _ = fs::create_dir_all(&temp_cache);
+            let module = parse_file(&file, &temp_cache)?;
+
+            let mut search_dirs = Vec::new();
+            if let Some(p) = file.parent() {
+                search_dirs.push(p.to_path_buf());
+            }
+            search_dirs.extend(lib_dirs);
+
+            let mut alias_map = std::collections::HashMap::new();
+            for pair in aliases {
+                if let Some((k, v)) = pair.split_once('=') {
+                    alias_map.insert(k.trim().to_ascii_lowercase(), v.trim().to_string());
+                }
+            }
+
+            let mut libraries = Vec::new();
+            let mut seen = std::collections::HashSet::new();
+            let mut queue: Vec<String> = module.attached_libraries.iter().map(|l| l.name.clone()).collect();
+            let mut missing_libs = Vec::new();
+
+            while let Some(lib_name) = queue.pop() {
+                let base = Path::new(&lib_name).file_stem().and_then(|s| s.to_str()).unwrap_or(&lib_name).to_string();
+                let key_upper = base.to_ascii_uppercase();
+                if !seen.insert(key_upper.clone()) {
+                    continue;
+                }
+                let stem = alias_map.get(&base.to_ascii_lowercase()).cloned().unwrap_or(base);
+                let mut found = None;
+                'outer: for dir in &search_dirs {
+                    for ext in ["pld", "txt", "pll"] {
+                        for v in [stem.to_ascii_lowercase(), stem.to_ascii_uppercase(), stem.clone()] {
+                            let cand = dir.join(format!("{v}.{ext}"));
+                            if cand.is_file() {
+                                if let Ok(idx) = parse_file(&cand, &temp_cache) {
+                                    found = Some(idx);
+                                    break 'outer;
+                                }
+                            }
+                        }
+                    }
+                }
+                if let Some(lib_idx) = found {
+                    for sub in &lib_idx.attached_libraries {
+                        queue.push(sub.name.clone());
+                    }
+                    libraries.push(lib_idx);
+                } else {
+                    missing_libs.push(key_upper);
+                }
+            }
+
+            let report = oracle_forms_runtime::preflight::preflight_module(&module, &libraries);
+            if json {
+                println!("{}", serde_json::to_string_pretty(&report)?);
+            } else {
+                println!("============================================================");
+                println!("  Preflight Audit: {}", report.module_name);
+                println!("============================================================");
+                println!("  Triggers checked:       {}", report.triggers_checked);
+                println!("  Routines checked:       {}", report.routines_checked);
+                println!("  Loaded libraries ({}):   {}", report.loaded_libraries.len(), report.loaded_libraries.join(", "));
+                if !missing_libs.is_empty() {
+                    println!("  Missing libraries ({}):  {}", missing_libs.len(), missing_libs.join(", "));
+                }
+                println!("  Parse errors:           {}", report.parse_errors.len());
+                for e in &report.parse_errors {
+                    println!("    [PARSE] {}: {}", e.unit, e.message);
+                }
+                println!("  Opaque statements:      {}", report.opaque_statements.len());
+                for o in &report.opaque_statements {
+                    println!("    [OPAQUE] {} ({}): {}", o.unit, o.error.as_deref().unwrap_or("unrecognized"), o.raw);
+                }
+                println!("  Unsupported built-ins:  {}", report.unsupported_builtins.len());
+                for u in &report.unsupported_builtins {
+                    println!("    [UNSUPPORTED] {} ({}) -> {:?}", u.name, u.reason, u.sites);
+                }
+                println!("  Unresolved calls ({}):   (DB procs/packages or missing built-ins)", report.unresolved_calls.len());
+                for c in &report.unresolved_calls {
+                    println!("    [CALL] {} -> {:?}", c.name, c.sites);
+                }
+                println!("  Unresolved idents ({}):  (0-arg DB funcs, globals, or missing constants)", report.unresolved_identifiers.len());
+                for i in &report.unresolved_identifiers {
+                    println!("    [IDENT] {} -> {:?}", i.name, i.sites);
+                }
+                if !report.nav_targets.is_empty() {
+                    println!("  Navigation targets:     {}", report.nav_targets.join(", "));
+                }
+                println!("============================================================");
+            }
+        }
     }
 
     Ok(())

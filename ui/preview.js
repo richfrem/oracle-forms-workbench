@@ -68,6 +68,11 @@ window.FormsPreview = class FormsPreview {
     const button = type.includes('button') || item.name.toUpperCase().startsWith('BTN');
     const checkbox = type.includes('check');
     const radio = type.includes('radio');
+    const rtListKey = `${block.name}.${item.name}`.toUpperCase();
+    const rtList = this.runtimeLists?.[rtListKey];
+    const hasDesignList = Array.isArray(item.listElements) && item.listElements.length > 0;
+    const hasRuntimeList = Array.isArray(rtList) && rtList.length > 0;
+    const isList = type.includes('list') || hasDesignList || hasRuntimeList;
 
     if (!this.values.has(key)) {
       let initial = '';
@@ -86,30 +91,60 @@ window.FormsPreview = class FormsPreview {
       control.type = 'button';
       control.textContent = label;
       control.addEventListener('click', () => this.onAction(block, item, row));
-    } else if (type.includes('list')) {
-      control = document.createElement('select');
+    } else if (isList) {
       const curVal = this.values.get(key) || (colKey ? this.values.get(colKey) : null);
       // Elements set at run time (ADD_LIST_ELEMENT, POPULATE_LIST) win over the design-time ones.
-      const elements = this.runtimeLists?.[`${block.name}.${item.name}`.toUpperCase()]
-        || (item.listElements || []).map(e => ({ label: e.name, value: e.value ?? e.name }));
-      const blank = document.createElement('option');
-      blank.textContent = elements.length ? '' : (curVal || 'Select...');
-      blank.value = elements.length ? '' : (curVal || '');
-      control.append(blank);
-      for (const el of elements) {
-        const o = document.createElement('option');
-        o.textContent = el.label;
-        o.value = el.value;
-        control.append(o);
-      }
-      if (elements.length) {
+      const elements = (hasRuntimeList
+        ? rtList
+        : (item.listElements || []).map(e => ({
+            label: e.name || e.label || String(e.value ?? ''),
+            value: e.value ?? e.name ?? '',
+          }))).filter(el => el.label !== '' || el.value !== '');
+      const listStyle = (item.listStyle || item.extraAttrs?.ListStyle || '').toLowerCase();
+      const isCombo = listStyle.includes('combo') || elements.length === 0;
+      if (isCombo) {
+        control = document.createElement('input');
+        control.type = 'text';
         control.value = curVal == null ? '' : String(curVal);
+        if (dml.maximumLength > 0) control.maxLength = dml.maximumLength;
+        if (elements.length > 0) {
+          const listId = `ofw-datalist-${block.name}-${item.name}-${row}`.replace(/[^a-zA-Z0-9_-]/g, '_');
+          const datalist = document.createElement('datalist');
+          datalist.id = listId;
+          for (const el of elements) {
+            const o = document.createElement('option');
+            o.value = String(el.value);
+            if (el.label && el.label !== String(el.value)) o.textContent = el.label;
+            datalist.append(o);
+          }
+          control.setAttribute('list', listId);
+          wrapper.append(datalist);
+        }
+        control.addEventListener('input', () => this.values.set(key, control.value));
+        control.addEventListener('change', () => this.onEdit(block, item, row, control.value));
+        control.title = 'Combo box';
+      } else {
+        control = document.createElement('select');
+        const blank = document.createElement('option');
+        blank.textContent = '';
+        blank.value = '';
+        control.append(blank);
+        for (const el of elements) {
+          const o = document.createElement('option');
+          o.textContent = el.label;
+          o.value = el.value;
+          control.append(o);
+        }
+        const curStr = curVal == null ? '' : String(curVal);
+        const match = elements.find(el => String(el.value) === curStr)
+          || elements.find(el => String(el.value).toUpperCase() === curStr.toUpperCase());
+        control.value = match ? String(match.value) : '';
         control.addEventListener('change', () => {
           this.values.set(key, control.value);
           this.onEdit(block, item, row, control.value);
         });
+        control.title = 'List item';
       }
-      control.title = 'List item';
     } else {
       control = document.createElement('input');
       control.type = checkbox ? 'checkbox' : radio ? 'radio' : (item.concealData ? 'password' : 'text');

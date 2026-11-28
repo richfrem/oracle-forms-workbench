@@ -3232,9 +3232,9 @@
     if (state.error) showBanner(state.error);
     setRuntimeUi(state);
     applyMenuState(state);
-    const targetCanvasName = window.FormsRuntime?.activeCanvasName?.(currentPayload?.module, state.cursorBlock, state.cursorItem);
+    const targetCanvasName = window.FormsRuntime?.activeCanvasName?.(currentPayload?.moduleIndex, state.cursorBlock, state.cursorItem);
     if (targetCanvasName && (!activeCanvas || activeCanvas.name !== targetCanvasName)) {
-      const targetCanvas = currentPayload?.module?.canvases?.find(c => c.name === targetCanvasName);
+      const targetCanvas = currentPayload?.moduleIndex?.canvases?.find(c => c.name === targetCanvasName);
       if (targetCanvas) {
         canvasSelect.value = targetCanvas.name;
         setActiveCanvas(targetCanvas);
@@ -3811,7 +3811,7 @@
           const textWeight = item.fontWeight || (displayVal != null ? '500' : 'normal');
 
           const listDefault = (isList && !textToShow && Array.isArray(item.listElements) && item.listElements.length > 0)
-            ? item.listElements[0].name
+            ? (item.listElements[0].name || item.listElements[0].value || '')
             : textToShow;
           svgHtml += `
             ${renderSvgBevelBox(x, rowY, w, h, itemBevel, bgBox)}
@@ -4008,6 +4008,13 @@
       oracleWindowTitle.textContent = realTitle
         ? `${realTitle}  —  [${winName} · ${canvas.name}]`
         : `${winName} - [${canvas.name}]`;
+      const isModalDialog = Boolean(
+        winObj?.modal || (runtime.active && lastSessionState?.forms?.some(f => f.modal && f.active))
+      );
+      const winShell = document.getElementById('oracleWindowShell');
+      const viewportEl = document.getElementById('canvasViewport');
+      if (winShell) winShell.classList.toggle('modal-dialog', isModalDialog);
+      if (viewportEl) viewportEl.classList.toggle('has-modal-dialog', isModalDialog);
     }
     if (oracleStatusMsg && !selectedObject && !runtime.active) {
       oracleStatusMsg.textContent = `Record: 1/1  Canvas: ${canvas.name}`;

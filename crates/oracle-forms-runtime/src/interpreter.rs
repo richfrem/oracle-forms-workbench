@@ -148,6 +148,8 @@ struct Frame {
     types: HashMap<String, String>,
     cursor_decls: HashMap<String, CursorDecl>,
     open_cursors: HashMap<String, OpenCursor>,
+    collection_types: std::collections::HashSet<String>,
+    local_routines: HashMap<String, Arc<Routine>>,
     /// A routine call boundary: variable lookup does not continue past it.
     boundary: bool,
     /// Package whose routine owns this frame (for unqualified sibling resolution).
@@ -440,6 +442,49 @@ impl Interpreter {
                 Declaration::Cursor(c) => {
                     if let Some(f) = self.frames.last_mut() {
                         f.cursor_decls.insert(upper(&c.name), c.clone());
+                    }
+                }
+                Declaration::Type(t) => {
+                    if let Some(f) = self.frames.last_mut() {
+                        f.collection_types.insert(upper(t));
+                    }
+                }
+                Declaration::Procedure(p) => {
+                    let name = upper(&p.name);
+                    let pkg = self.current_package();
+                    if let Some(f) = self.frames.last_mut() {
+                        f.local_routines.insert(
+                            name.clone(),
+                            Arc::new(Routine {
+                                name,
+                                package: pkg,
+                                params: p.params.clone(),
+                                declarations: p.declarations.clone(),
+                                body: p.body.clone(),
+                                exception_handlers: p.exception_handlers.clone(),
+                                is_function: false,
+                                origin: "<local>".to_string(),
+                            }),
+                        );
+                    }
+                }
+                Declaration::Function(func) => {
+                    let name = upper(&func.name);
+                    let pkg = self.current_package();
+                    if let Some(f) = self.frames.last_mut() {
+                        f.local_routines.insert(
+                            name.clone(),
+                            Arc::new(Routine {
+                                name,
+                                package: pkg,
+                                params: func.params.clone(),
+                                declarations: func.declarations.clone(),
+                                body: func.body.clone(),
+                                exception_handlers: func.exception_handlers.clone(),
+                                is_function: true,
+                                origin: "<local>".to_string(),
+                            }),
+                        );
                     }
                 }
             }
@@ -791,6 +836,36 @@ impl Interpreter {
                 }
                 Err(unsupported(format!("PLS-00201: identifier '{}' must be declared", name)))
             }
+            Expr::FunctionCall { name, args } if args.len() == 1 => {
+                let idx_val = match self.eval(&args[0], session)? {
+                    Ok(v) => v,
+                    Err(ex) => return Ok(Flow::Raise(ex)),
+                };
+                let idx = idx_val.as_i64().unwrap_or(0);
+                let up = upper(name);
+                if let Some(OracleValue::Collection(mut items)) = self.lookup_var(&up) {
+                    if idx < 1 || idx as usize > items.len() {
+                        return Ok(Flow::Raise(RaisedException::new("SUBSCRIPT_OUTSIDE_LIMIT", -6532, "ORA-06532: Subscript outside of limit")));
+                    }
+                    items[(idx - 1) as usize] = value;
+                    self.set_var(&up, OracleValue::Collection(items));
+                    return Ok(Flow::Normal);
+                }
+                if let Some(key) = self.package_var_key(&up, session) {
+                    let pkg = key.split('.').next().unwrap_or_default().to_string();
+                    if let Some(ex) = self.ensure_package(&pkg, session)? {
+                        return Ok(Flow::Raise(ex));
+                    }
+                    if let Some(OracleValue::Collection(items)) = session.package_vars.get_mut(&key) {
+                        if idx < 1 || idx as usize > items.len() {
+                            return Ok(Flow::Raise(RaisedException::new("SUBSCRIPT_OUTSIDE_LIMIT", -6532, "ORA-06532: Subscript outside of limit")));
+                        }
+                        items[(idx - 1) as usize] = value;
+                        return Ok(Flow::Normal);
+                    }
+                }
+                Err(unsupported(format!("cannot assign to {}({})", name, idx)))
+            }
             other => Err(unsupported(format!("cannot assign to {:?}", other))),
         }
     }
@@ -1060,6 +1135,7 @@ impl Interpreter {
                     match block_on_future(driver.execute(&bound)) {
                         Ok(n) => {
                             self.sql_rowcount = Some(n as i64);
+                            session.posted_uncommitted = true;
                             Ok(Flow::Normal)
                         }
                         Err(e) => {
@@ -1080,6 +1156,18 @@ impl Interpreter {
     /// built-ins, then standard SQL functions, then the database (Oracle only).
     /// Returns `Ok(Ok(return_value))`, or `Ok(Err(exception))` if one propagated.
     fn call(&mut self, name: &str, args: &[Expr], session: &mut FormSession, want_value: bool) -> Result<Result<Option<OracleValue>, RaisedException>, RuntimeError> {
+        let local_key = upper(name);
+        let local_routine = if !local_key.contains('.') {
+            self.visible_frames().find_map(|f| f.local_routines.get(&local_key).cloned())
+        } else {
+            None
+        };
+        if let Some(routine) = local_routine {
+            if want_value && !routine.is_function {
+                return Err(unsupported(format!("PLS-00222: {} is a procedure, not a function", name)));
+            }
+            return self.call_routine(&routine, args, session);
+        }
         let programs = session.programs.clone();
         if let Some(routine) = programs.resolve(name, self.current_package().as_deref()) {
             if want_value && !routine.is_function {
@@ -1130,6 +1218,25 @@ impl Interpreter {
         }
 
         let up = upper(name);
+        let cur_pkg = self.current_package().map(|s| s.to_string());
+        if session.programs.is_collection_type(&up, cur_pkg.as_deref())
+            || self.frames.iter().rev().any(|f| f.collection_types.contains(&up))
+        {
+            return Ok(Ok(Some(OracleValue::Collection(values))));
+        }
+        if values.len() == 1 {
+            let idx = values[0].as_i64().unwrap_or(0);
+            let coll = self.lookup_var(&up).or_else(|| {
+                let key = self.package_var_key(&up, session)?;
+                session.package_vars.get(&key).cloned()
+            });
+            if let Some(OracleValue::Collection(items)) = coll {
+                if idx < 1 || idx as usize > items.len() {
+                    return Ok(Err(RaisedException::new("SUBSCRIPT_OUTSIDE_LIMIT", -6532, "ORA-06532: Subscript outside of limit")));
+                }
+                return Ok(Ok(Some(items[(idx - 1) as usize].clone())));
+            }
+        }
         match up.as_str() {
             "SQLCODE" => return Ok(Ok(Some(OracleValue::int(self.handling.last().map(|e| e.code).unwrap_or(0))))),
             "SQLERRM" => {
@@ -1199,14 +1306,38 @@ impl Interpreter {
             return Err(unsupported(format!("invalid subprogram name {}", name)));
         }
         if want_value && values.is_empty() && !name.contains('.') {
-            // A bare unknown identifier in an expression is almost always an undeclared
-            // variable, not a parameterless stored function: report it.
-            return Err(unsupported(format!("PLS-00201: identifier '{}' must be declared", name)));
+            // A bare unknown identifier in an expression may be a parameterless stored
+            // function (or public synonym) rather than an undeclared variable: verify in
+            // ALL_OBJECTS first so typos still surface PLS-00201.
+            let check = BoundSql {
+                sql: "SELECT 1 AS FOUND FROM ALL_OBJECTS WHERE OBJECT_NAME = :b1 AND OBJECT_TYPE IN ('FUNCTION', 'SYNONYM') AND ROWNUM = 1".into(),
+                binds: vec![(":b1".into(), oracle_forms_db::SqlValue::Text(name.to_ascii_uppercase()))],
+            };
+            let is_stored_fn = block_on_future(driver.query(&check))
+                .map(|r| !r.records.is_empty())
+                .unwrap_or(false);
+            if !is_stored_fn {
+                return Err(unsupported(format!("PLS-00201: identifier '{}' must be declared", name)));
+            }
         }
         let placeholders: Vec<String> = (1..=values.len()).map(|i| format!(":b{}", i)).collect();
         let binds: Vec<(String, oracle_forms_db::SqlValue)> =
             placeholders.iter().cloned().zip(values.iter().map(|v| v.to_sql_value())).collect();
         if want_value {
+            if !session.read_only {
+                let plsql = format!("BEGIN :ofw_ret := {}({}); END;", name, placeholders.join(", "));
+                match block_on_future(driver.call_function(&BoundSql { sql: plsql.clone(), binds: binds.clone() })) {
+                    Ok(val) => {
+                        session.trace_log.push(format!("DB_FUNCTION_PLSQL: {}", plsql));
+                        return Ok(Ok(Some(OracleValue::from_json(&val))));
+                    }
+                    Err(oracle_forms_db::DbError::Unsupported(_)) => {}
+                    Err(err) => {
+                        session.trace_log.push(format!("DB_FUNCTION_PLSQL: {}", plsql));
+                        return Ok(Err(RaisedException::from_db_error(&err.to_string())));
+                    }
+                }
+            }
             let sql = format!("SELECT {}({}) AS RESULT FROM DUAL", name, placeholders.join(", "));
             session.trace_log.push(format!("DB_FUNCTION: {}", sql));
             return match block_on_future(driver.query(&BoundSql { sql, binds: binds.clone() })) {
@@ -1295,7 +1426,11 @@ impl Interpreter {
             }
         }
 
-        let mut frame = Frame { boundary: true, package: routine.package.clone(), ..Default::default() };
+        let mut frame = Frame {
+            boundary: routine.origin != "<local>",
+            package: routine.package.clone(),
+            ..Default::default()
+        };
         let mut out_targets: Vec<(String, &Expr)> = Vec::new();
         for (p, arg) in routine.params.iter().zip(&bound) {
             let value = match (p.mode, arg) {
@@ -1436,8 +1571,22 @@ impl Interpreter {
                 }
             }
 
-            Expr::MemberAccess { object, .. } => {
+            Expr::MemberAccess { object, member } => {
                 let name = dotted(expr).unwrap_or_default();
+                if let Expr::Identifier(base) = object.as_ref() {
+                    let base_key = upper(base);
+                    let coll = self.lookup_var(&base_key).or_else(|| {
+                        let key = self.package_var_key(&base_key, session)?;
+                        session.package_vars.get(&key).cloned()
+                    });
+                    if let Some(OracleValue::Collection(items)) = coll {
+                        return Ok(Ok(match upper(member).as_str() {
+                            "FIRST" => if items.is_empty() { OracleValue::Null } else { OracleValue::int(1) },
+                            "LAST" | "COUNT" => if items.is_empty() && upper(member) == "LAST" { OracleValue::Null } else { OracleValue::int(items.len() as i64) },
+                            other => return Err(unsupported(format!("{}.{}", base, other))),
+                        }));
+                    }
+                }
                 if let Some(v) = self.lookup_var(&name) {
                     return Ok(Ok(v));
                 }

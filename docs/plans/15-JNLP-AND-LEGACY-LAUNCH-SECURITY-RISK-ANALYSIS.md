@@ -43,7 +43,7 @@ Even when used only against a development or test Oracle Forms 14c server, JNLP 
 - Documented `formsweb.cfg` parameters (`webstart=enabled`, `restrictedURLparams`, `allowStaticHTML=false`, `envFile`, `FORMS_PATH` isolation) and JNLP vs. FSAL guidance in [`jnlp-and-formsweb-launch.md`](../../plugins/oracle-forms/.apm/skills/compiling-and-running-oracle-forms/references/jnlp-and-formsweb-launch.md).
 
 ### S15.2 — Client Vector Threat Audit: JNLP vs. FSAL (`frmsal.jar`) vs. Native Rust Web UI
-- Evaluate where target 14c apps actually require WebStart/JNLP vs. **FSAL (`frmsal.jar`)** on patched Java 17/21 (including handling custom client JAR extensions without WebStart where supported).
+- Evaluate where target 14c apps actually require WebStart/JNLP vs. **FSAL (`frmsal.jar`)** on patched Java 17/21 (including handling custom client JAR extensions without WebStart where supported). Note that `frmcmp_batch` compilation does not load client JARs (`ImplementationClass` beans are runtime-only), and FSAL launches of forms using WebUtil C API (`CApiFunctions`) require `jacob.jar` in `forms/java/` plus `WebUtilArchive=frmwebutil.jar,jacob.jar` in `formsweb.cfg` (alongside the WebUtil `ObjectGroup` intact in the `.fmb`).
 - Document the migration path for removing thick-client Java execution altogether via the **Rust Web Workbench (`Plan 11 Track 2`)**, where browser TLS + server-side `OracleThinDriver` sessions eliminate workstation JAR downloads and JNLP descriptors.
 
 ### S15.3 — Concrete Hardening Controls Checklist for Non-Local 14c Servers

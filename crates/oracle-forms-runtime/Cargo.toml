@@ -24,3 +24,4 @@ bigdecimal = { version = "=0.4.8", features = ["serde"] }
 
 [dev-dependencies]
 oracle-forms-xml = { workspace = true }
+async-trait = "0.1"

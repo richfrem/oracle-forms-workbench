@@ -472,6 +472,9 @@ impl FormsService {
             }
             eff_dml = eff_dml.over(&chain.dml);
         }
+        if eff_height.is_none() && item.canvas_name.is_some() {
+            eff_height = Some(20);
+        }
 
         EffectiveItemProperties {
             width: eff_width,

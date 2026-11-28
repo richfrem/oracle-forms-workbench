@@ -1204,15 +1204,35 @@ impl Interpreter {
             return Err(unsupported(format!("PLS-00201: identifier '{}' must be declared", name)));
         }
         let placeholders: Vec<String> = (1..=values.len()).map(|i| format!(":b{}", i)).collect();
-        let binds = placeholders.iter().cloned().zip(values.iter().map(|v| v.to_sql_value())).collect();
+        let binds: Vec<(String, oracle_forms_db::SqlValue)> =
+            placeholders.iter().cloned().zip(values.iter().map(|v| v.to_sql_value())).collect();
         if want_value {
             let sql = format!("SELECT {}({}) AS RESULT FROM DUAL", name, placeholders.join(", "));
             session.trace_log.push(format!("DB_FUNCTION: {}", sql));
-            return match block_on_future(driver.query(&BoundSql { sql, binds })) {
+            return match block_on_future(driver.query(&BoundSql { sql, binds: binds.clone() })) {
                 Ok(r) => Ok(Ok(Some(
                     r.records.first().and_then(|rec| rec.values.get("RESULT")).map(OracleValue::from_json).unwrap_or(OracleValue::Null),
                 ))),
-                Err(e) => Ok(Err(RaisedException::from_db_error(&e.to_string()))),
+                Err(e) => {
+                    let msg = e.to_string();
+                    if msg.contains("ORA-14551") || msg.contains("ORA-14552") {
+                        if session.read_only {
+                            return Ok(Err(RaisedException::new(
+                                "READ_ONLY_SESSION",
+                                -20001,
+                                format!("Call to database function {} blocked: this preview session is read-only", name),
+                            )));
+                        }
+                        let plsql = format!("BEGIN :ofw_ret := {}({}); END;", name, placeholders.join(", "));
+                        session.trace_log.push(format!("DB_FUNCTION_PLSQL: {}", plsql));
+                        match block_on_future(driver.call_function(&BoundSql { sql: plsql, binds })) {
+                            Ok(val) => Ok(Ok(Some(OracleValue::from_json(&val)))),
+                            Err(err) => Ok(Err(RaisedException::from_db_error(&err.to_string()))),
+                        }
+                    } else {
+                        Ok(Err(RaisedException::from_db_error(&msg)))
+                    }
+                }
             };
         }
         if session.read_only {

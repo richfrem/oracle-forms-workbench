@@ -38,11 +38,18 @@ complete Forms behavior or parity.
    compiled into `forms_apps/<app_name>/`, including `<AttachedLibrary>`
    recovery from source `.fmb` binaries when 12c XML exports omitted them); remaining edge
    cases (missing canvases, DB schema/link drift, and empty property-class triggers) stay open.
+   Generic lessons from full-corpus 14c batch builds: (a) `--prefer-binaries` compiles 11g/12c `.fmb` binaries directly (even when a parent `.olb` is absent, because subclassed properties are cached in the binary); (b) XML-only template `.fmb` modules hit `XML2Forms` NPEs unless inherited `<ObjectGroup ParentModule="...">` tags are stripped and omitted `Height`/`ItemType`/`ItemsDisplay` attributes are restored; (c) owner-table admin forms require compiling under the owning schema account while standard forms compile under the app account; (d) invoke `compile_from_manifest.py` with `python3 -u` when teeing stdout to a log file so progress streams line-by-line instead of block-buffering.
 5. **External database & Track 1 launch validation**: `TNS_ADMIN` resolution, `sqlplus -L`
    preflight, DB-connected batch compilation, and live JNLP/WebStart launch of an entry/login
    form through to a protected main-module form (`otherparams`, `envFile`, and
-   `<component-desc/>` custom JAR extension) were exercised in `forms-server-14c`. Track 2
-   (native Rust persistent session pinning and multi-form transitions, Plan 11/12) remains unimplemented.
+   `<component-desc/>` custom JAR extension) were exercised in `forms-server-14c`. All **8/8** Track 2
+   crate items (`Plan 11 §6`: SID/TNS, DB function OUT-bind, `LOGON`/`LOGOUT`/`ON-LOGON`,
+   `FORMS_DDL` password-safe role recovery, persistent DB session & `:GLOBAL.*` carry-over,
+   12c XML item defaults, `FORMS_MDI_WINDOW` + `formsweb.cfg` `otherparams`, and WebUtil
+   functional equivalents in `webutil.rs`) are implemented on branch
+   `feat/login-plan-w2-w3-defaults`; end-to-end live parity verification (`H.2`–`H.4`) and
+   the post-parity standalone native desktop runner (`crates/oracle-forms-desktop`, `Plan 11 §7`)
+   remain open.
 6. **UI parity**: continue font persistence, theme/zoom/DPI comparison, tab/overlay cases,
    `.mmb` menu-tree inspector / `<New_Item>` filter, embedded asset `Cache-Control`, and
    runtime behavior verification ([UI-REVIEW-BACKLOG.md](UI-REVIEW-BACKLOG.md)). Do not equate

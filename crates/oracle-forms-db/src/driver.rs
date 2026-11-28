@@ -79,6 +79,14 @@ pub trait DatabaseDriver: Send + Sync {
         )))
     }
 
+    /// Executes a PL/SQL block with an `:ofw_ret` OUT bind and returns the scalar result.
+    async fn call_function(&self, _stmt: &BoundSql) -> Result<serde_json::Value, DbError> {
+        Err(DbError::Unsupported(format!(
+            "{:?} driver does not support PL/SQL OUT-bind function calls",
+            self.backend()
+        )))
+    }
+
     /// Creates a named savepoint in the current transaction.
     async fn savepoint(&self, _name: &str) -> Result<(), DbError> {
         Err(DbError::Unsupported(format!("{:?} driver does not support savepoints", self.backend())))

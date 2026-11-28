@@ -594,7 +594,7 @@ impl FormsXmlParser {
                         } else if name_upper.starts_with("BTN")
                             || name_upper.contains("BUTTON")
                             || parent_upper.contains("BUTTON")
-                            || (parent_upper.is_empty() && label.is_some() && prompt.is_none())
+                            || (label.is_some() && prompt.is_none())
                         {
                             Some("Push Button".to_string())
                         } else {
@@ -619,6 +619,12 @@ impl FormsXmlParser {
                     };
 
                     let raw_canvas = get_attr(e, "CanvasName").filter(|s| !s.trim().is_empty());
+                    let prop_class = local_parent_name(e, module_name);
+                    let default_height = if raw_canvas.is_some() && inherited.is_none() && prop_class.is_none() {
+                        Some(20)
+                    } else {
+                        None
+                    };
 
                     let raw_prompt_edge = get_attr(e, "PromptAttachmentEdge");
                     let raw_prompt_offset = get_int_attr(e, "PromptAttachmentOffset");
@@ -631,7 +637,7 @@ impl FormsXmlParser {
                         column_name: get_attr(e, "ColumnName"),
                         canvas_name: raw_canvas,
                         prompt,
-                        property_class: local_parent_name(e, module_name),
+                        property_class: prop_class,
                         visible: Some(vis),
                         required: get_bool_attr(e, "Required"),
                         lov_name: get_attr(e, "LOVName").or_else(|| get_attr(e, "LovName")),
@@ -639,7 +645,7 @@ impl FormsXmlParser {
                         inherited,
                         dml: item_dml(e),
                         width: get_int_attr(e, "Width"),
-                        height: get_int_attr(e, "Height"),
+                        height: get_int_attr(e, "Height").or(default_height),
                         x_position: get_int_attr(e, "XPosition").unwrap_or(0),
                         y_position: get_int_attr(e, "YPosition").unwrap_or(0),
                         tab_page_name: get_attr(e, "TabPageName").filter(|s| !s.trim().is_empty()),
@@ -1652,6 +1658,37 @@ mod tests {
         let stk = &idx.canvases[1];
         assert_eq!(stk.viewport_x_position_on_canvas, Some(20));
         assert_eq!(stk.viewport_y_position_on_canvas, Some(40));
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn omitted_height_and_push_button_type_with_parent_class_get_safe_defaults() {
+        let dir = std::env::temp_dir().join(format!("ofw-xml-defaults-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let xml_path = dir.join("defaults_fmb.xml");
+        fs::write(
+            &xml_path,
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<Module version="122140000">
+  <FormModule Name="DEFAULTS_MOD">
+    <Block Name="MULTI" RecordsDisplayCount="10">
+      <Item Name="TXT_CODE" CanvasName="MAIN" XPosition="10" YPosition="10" Width="100"/>
+      <Item Name="ACT_SELECT" ParentName="CLS_ACTION" CanvasName="MAIN" Label="Select" XPosition="10" YPosition="40" Width="80"/>
+    </Block>
+    <Canvas Name="MAIN" CanvasType="Content" Width="600" Height="400"/>
+  </FormModule>
+</Module>"#,
+        )
+        .unwrap();
+
+        let key = ModuleKey::new("DEFAULTS_MOD", ModuleType::Form);
+        let idx = FormsXmlParser::parse(&key, &xml_path, &dir).unwrap();
+        let blk = &idx.blocks[0];
+        assert_eq!(blk.items[0].height, Some(20));
+        assert_eq!(blk.items[1].item_type.as_deref(), Some("Push Button"));
+        assert_eq!(blk.items[1].items_display, 1);
 
         let _ = fs::remove_dir_all(&dir);
     }

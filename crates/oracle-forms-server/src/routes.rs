@@ -361,6 +361,9 @@ struct StartSessionRequest {
     /// Startup parameters, readable by the form as `:PARAMETER.NAME`.
     #[serde(default)]
     parameters: std::collections::HashMap<String, String>,
+    /// Optional `formsweb.cfg` section name; falls back to `OFW_APP_NAME` for `otherparams`.
+    #[serde(default)]
+    forms_config: Option<String>,
 }
 
 fn session_error(code: u16, message: String) -> Response {
@@ -402,13 +405,28 @@ async fn start_session(State(service): State<FormsService>, Json(req): Json<Star
         }
     };
 
+    let mut merged_params = std::collections::HashMap::new();
+    let cfg_section = req
+        .forms_config
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+        .or_else(|| std::env::var("OFW_APP_NAME").ok().filter(|s| !s.trim().is_empty()));
+    if let Some(sec) = cfg_section {
+        for (k, v) in crate::oracle_preview::formsweb_otherparams(&sec) {
+            merged_params.insert(k, v);
+        }
+    }
+    merged_params.extend(req.parameters);
+
     let opts = crate::runtime_sessions::StartOptions {
         module,
         libraries,
         missing_libraries: missing,
         db,
         allow_writes: req.allow_writes,
-        parameters: req.parameters.into_iter().collect(),
+        parameters: merged_params.into_iter().collect(),
         loader: Some(form_loader(service.clone())),
     };
     match service.sessions.start(opts).await {

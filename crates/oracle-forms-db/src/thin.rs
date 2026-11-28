@@ -42,7 +42,19 @@ impl OracleThinDriver {
             .service_name
             .clone()
             .unwrap_or_else(|| "FREEPDB1".to_string());
-        Ok((user, pass, format!("{}:{}/{}", host, port, service)))
+        let trimmed = service.trim();
+        let connect_string = if trimmed.starts_with('(') {
+            trimmed.to_string()
+        } else if let Some(sid) = trimmed.strip_prefix("sid:").or_else(|| trimmed.strip_prefix("SID:")) {
+            let sid = sid.trim();
+            format!(
+                "(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST={})(PORT={}))(CONNECT_DATA=(SID={})))",
+                host, port, sid
+            )
+        } else {
+            format!("{}:{}/{}", host, port, trimmed)
+        };
+        Ok((user, pass, connect_string))
     }
 
     /// Runs `f` on this driver's session connection (opening it on first use) in a
@@ -319,6 +331,30 @@ impl DatabaseDriver for OracleThinDriver {
         .await
     }
 
+    async fn call_function(&self, stmt: &BoundSql) -> Result<serde_json::Value, DbError> {
+        let stmt = stmt.clone();
+        self.with_conn(move |conn| {
+            let binds = prepare_binds(&stmt)?;
+            let mut named: Vec<(&str, &dyn ToDbValue)> =
+                vec![("ofw_ret", &oracledb::DB_TYPE_VARCHAR as &dyn ToDbValue)];
+            for (k, v) in &binds {
+                named.push((k.as_str(), v.as_db_value()));
+            }
+            let mut result = conn
+                .execute_named(&stmt.sql, &named)
+                .map_err(|e| DbError::QueryError(format!("Oracle PL/SQL function call failed: {}", e)))?;
+            let mut out = result.out_bind_data();
+            let val: Option<String> = out
+                .take("ofw_ret")
+                .map_err(|e| DbError::QueryError(format!("Failed to read :ofw_ret OUT bind: {}", e)))?;
+            Ok(match val {
+                Some(s) => serde_json::Value::String(s),
+                None => serde_json::Value::Null,
+            })
+        })
+        .await
+    }
+
     async fn savepoint(&self, name: &str) -> Result<(), DbError> {
         validate_savepoint_name(name)?;
         let sql = format!("SAVEPOINT {}", name);
@@ -380,5 +416,30 @@ mod tests {
         assert!(prepare_binds(&stmt).is_err());
         let ok = BoundSql::with_binds("SELECT 1 FROM DUAL WHERE :b1 = 1", vec![(":b1".into(), SqlValue::Null)]);
         assert!(prepare_binds(&ok).is_ok());
+    }
+
+    #[test]
+    fn connect_string_supports_service_sid_and_descriptor() {
+        let mut cfg = DbConfig::oracle_thin_default();
+        cfg.username = Some("app_user".into());
+        cfg.password = Some("secret".into());
+        cfg.host = Some("db.example.local".into());
+        cfg.port = Some(1521);
+
+        cfg.service_name = Some("ORCLPDB1".into());
+        let (_, _, cs) = OracleThinDriver::new(cfg.clone()).resolve_parameters().unwrap();
+        assert_eq!(cs, "db.example.local:1521/ORCLPDB1");
+
+        cfg.service_name = Some("sid:ORCL".into());
+        let (_, _, cs) = OracleThinDriver::new(cfg.clone()).resolve_parameters().unwrap();
+        assert_eq!(
+            cs,
+            "(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=db.example.local)(PORT=1521))(CONNECT_DATA=(SID=ORCL)))"
+        );
+
+        let raw_desc = "(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=db.example.local)(PORT=1522))(CONNECT_DATA=(SID=ALT)))";
+        cfg.service_name = Some(raw_desc.into());
+        let (_, _, cs) = OracleThinDriver::new(cfg).resolve_parameters().unwrap();
+        assert_eq!(cs, raw_desc);
     }
 }

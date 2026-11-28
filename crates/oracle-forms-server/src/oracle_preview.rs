@@ -360,6 +360,56 @@ pub(crate) fn parse_launch_params(raw: Option<&str>) -> Result<Vec<String>, Stri
     Ok(out)
 }
 
+/// Extracts `otherparams` key=value pairs from a `[section]` of `formsweb.cfg`.
+pub(crate) fn parse_formsweb_otherparams(cfg_text: &str, section: &str) -> Vec<(String, String)> {
+    let target = section.trim().to_ascii_lowercase();
+    if target.is_empty() {
+        return Vec::new();
+    }
+    let mut in_section = false;
+    let mut raw_other = None;
+    for line in cfg_text.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        if trimmed.starts_with('[') && trimmed.ends_with(']') {
+            let name = trimmed[1..trimmed.len() - 1].trim().to_ascii_lowercase();
+            in_section = name == target;
+            continue;
+        }
+        if in_section {
+            if let Some((k, v)) = trimmed.split_once('=') {
+                if k.trim().eq_ignore_ascii_case("otherparams") {
+                    raw_other = Some(v.trim().to_string());
+                }
+            }
+        }
+    }
+    let Ok(tokens) = parse_launch_params(raw_other.as_deref()) else {
+        return Vec::new();
+    };
+    tokens
+        .into_iter()
+        .filter_map(|t| t.split_once('=').map(|(k, v)| (k.to_string(), v.to_string())))
+        .collect()
+}
+
+/// Reads `otherparams` for `section` from `formsweb.cfg` under `OFW_ORACLE_HOME` (best-effort).
+pub(crate) fn formsweb_otherparams(section: &str) -> Vec<(String, String)> {
+    let Ok(root) = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize() else {
+        return Vec::new();
+    };
+    let home = oracle_home(&root);
+    let cfg = home.join(
+        "user_projects/domains/base_domain/config/fmwconfig/servers/AdminServer/applications/formsapp_14.1.2/config/formsweb.cfg",
+    );
+    let Ok(text) = std::fs::read_to_string(cfg) else {
+        return Vec::new();
+    };
+    parse_formsweb_otherparams(&text, section)
+}
+
 /// Launches an already-compiled `.fmx` directly via `launch_fsal.py` without running `XML2Forms` or `frmcmp_batch`.
 pub fn launch_precompiled(module_name: &str, forms_config: Option<&str>, launch_params: Option<&str>) -> Result<(String, String), String> {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().map_err(|e| e.to_string())?;
@@ -610,5 +660,15 @@ mod tests {
         assert_eq!(super::parse_launch_params(Some("FLAG=Y MODE=TEST")).unwrap(), vec!["FLAG=Y", "MODE=TEST"]);
         assert!(super::parse_launch_params(Some("BAD_TOKEN")).is_err());
         assert!(super::parse_launch_params(Some("A=1;rm")).is_err());
+    }
+
+    #[test]
+    fn parse_formsweb_otherparams_extracts_section_key_values() {
+        let cfg = "\n# comment\n[default]\notherparams=DEF=1\n\n[sample_app]\nenvFile=sample.env\notherparams=FLAG_A=Y MODE=DEV\n\n[other]\notherparams=FLAG_A=N\n";
+        assert_eq!(
+            super::parse_formsweb_otherparams(cfg, "SAMPLE_APP"),
+            vec![("FLAG_A".to_string(), "Y".to_string()), ("MODE".to_string(), "DEV".to_string())]
+        );
+        assert!(super::parse_formsweb_otherparams(cfg, "missing").is_empty());
     }
 }

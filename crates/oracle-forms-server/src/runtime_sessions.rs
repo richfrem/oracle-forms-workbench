@@ -1184,4 +1184,89 @@ mod tests {
         let commit = mgr.send_event(&id, SessionEvent::Commit).await.unwrap();
         assert!(commit["error"].as_str().unwrap_or("").contains("read-only"), "{commit}");
     }
+
+    #[tokio::test]
+    async fn db_session_username_connect_string_and_globals_carry_over_across_new_form() {
+        use oracle_forms_core::model::{BlockInfo, ItemInfo, ModuleIndex, ModuleKey, ModuleType, TriggerInfo, TriggerLevel};
+        use oracle_forms_runtime::nav::LoadedForm;
+
+        fn trig(name: &str, block: Option<&str>, item: Option<&str>, src: &str) -> TriggerInfo {
+            TriggerInfo {
+                name: name.into(),
+                level: match (block, item) {
+                    (Some(_), Some(_)) => TriggerLevel::Item,
+                    (Some(_), None) => TriggerLevel::Block,
+                    _ => TriggerLevel::Form,
+                },
+                block_name: block.map(Into::into),
+                item_name: item.map(Into::into),
+                first_line: src.lines().next().unwrap_or("").into(),
+                line_count: src.lines().count(),
+                inherited: None,
+                text_encoding: Default::default(),
+                text_ref: None,
+                xml_ref: None,
+                source_text: Some(src.into()),
+                execution_hierarchy: None,
+            }
+        }
+
+        fn form_with(name: &str, triggers: Vec<TriggerInfo>) -> ModuleIndex {
+            let mut m = conformance("conf_21_nav_parent_fmb.xml");
+            m.key = ModuleKey::new(name, ModuleType::Form);
+            m.blocks = vec![BlockInfo {
+                name: "MAIN".into(),
+                items: vec![
+                    ItemInfo { name: "OUT".into(), item_type: Some("Text Item".into()), ..Default::default() },
+                    ItemInfo { name: "BTN_NEXT".into(), item_type: Some("Push Button".into()), ..Default::default() },
+                ],
+                ..Default::default()
+            }];
+            m.triggers = triggers;
+            m
+        }
+
+        let login = form_with(
+            "LOGIN_FORM",
+            vec![
+                trig("WHEN-NEW-FORM-INSTANCE", None, None, "BEGIN LOGON('scott', 'tiger@appdb'); :GLOBAL.ROLE := 'ENABLED'; END;"),
+                trig("WHEN-BUTTON-PRESSED", Some("MAIN"), Some("BTN_NEXT"), "BEGIN NEW_FORM('NEXT_FORM'); END;"),
+            ],
+        );
+        let next = form_with(
+            "NEXT_FORM",
+            vec![trig(
+                "WHEN-NEW-FORM-INSTANCE",
+                None,
+                None,
+                "BEGIN :MAIN.OUT := GET_APPLICATION_PROPERTY(USERNAME) || '@' || GET_APPLICATION_PROPERTY(CONNECT_STRING) || ':' || :GLOBAL.ROLE; END;",
+            )],
+        );
+        let loader: oracle_forms_runtime::nav::FormLoader = Arc::new(move |wanted| {
+            if wanted.eq_ignore_ascii_case("NEXT_FORM") {
+                Ok(LoadedForm { module: next.clone(), libraries: vec![], missing_libraries: vec![] })
+            } else {
+                Err(format!("unknown form {wanted}"))
+            }
+        });
+
+        let mgr = SessionManager::default();
+        let state = mgr
+            .start(StartOptions {
+                module: login,
+                libraries: vec![],
+                missing_libraries: vec![],
+                db: sqlite(),
+                allow_writes: false,
+                parameters: vec![],
+                loader: Some(loader),
+            })
+            .await
+            .unwrap();
+        let id = state["sessionId"].as_str().unwrap().to_string();
+
+        let next_state = mgr.send_event(&id, press("MAIN", "BTN_NEXT")).await.unwrap();
+        assert_eq!(form_names(&next_state), vec!["NEXT_FORM"]);
+        assert_eq!(value(&next_state, "MAIN", "OUT"), "SCOTT@appdb:ENABLED", "{next_state}");
+    }
 }

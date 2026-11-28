@@ -42,7 +42,7 @@ pub const FORMS_CONSTANTS: &[&str] = &[
     "END_OF_GROUP", "ALL_ROWS", "NO_CHANGE", "REPEAT", "NO_REPEAT", "RESTRICT", "NO_RESTRICT", "TIMER_NAME", "GROUP_NAME",
     "AUTO_REFRESH", "FILTER_BEFORE_DISPLAY", "TEXT_PARAMETER", "DATA_PARAMETER", "ALERT_MESSAGE_TEXT",
     "BUTTON1", "BUTTON2", "BUTTON3", "ALL_RECORDS", "FIRST_RECORD", "NEXT_RECORD", "LAST_RECORD",
-    "HIDE", "NO_HIDE", "DO_REPLACE", "NO_REPLACE", "FORMS_BUILTIN", "PROPERTY_ON", "PROPERTY_OFF",
+    "HIDE", "NO_HIDE", "DO_REPLACE", "NO_REPLACE", "FORMS_BUILTIN", "FORMS_MDI_WINDOW", "PROPERTY_ON", "PROPERTY_OFF",
 ];
 
 /// `WEB.SHOW_DOCUMENT(url [, target])`: asks the browser to open a document. Only `http`,
@@ -67,7 +67,7 @@ fn show_document(name: &str, args: &[OracleValue], session: &mut FormSession) ->
 pub fn out_arg_start(name_upper: &str) -> Option<usize> {
     match name_upper {
         "GET_PARAMETER_ATTR" => Some(2),
-        "TEXT_IO.GET_LINE" => Some(1),
+        "TEXT_IO.GET_LINE" | "CLIENT_TEXT_IO.GET_LINE" => Some(1),
         _ => None,
     }
 }
@@ -95,8 +95,13 @@ const UNSUPPORTED: &[(&str, &str)] = &[
     ("RUN_PRODUCT", "launches Oracle Reports/Graphics"),
     ("RUN_REPORT_OBJECT", "runs an Oracle Report"),
     ("EXEC_SQL", "dynamic SQL via EXEC_SQL is not supported"),
-    ("FORMS_DDL", "dynamic SQL via FORMS_DDL is not supported"),
 ];
+
+fn redact_identified_by(sql: &str) -> String {
+    let re = regex::Regex::new(r#"(?i)\bIDENTIFIED\s+BY\s+(?:"[^"]*"|'[^']*'|[^\s;,)]+)"#)
+        .expect("valid redaction regex");
+    re.replace_all(sql, "IDENTIFIED BY ***").into_owned()
+}
 const UNSUPPORTED_PREFIXES: &[(&str, &str)] = &[
     ("OLE2.", "OLE automation"),
     ("CLIENT_TEXT_IO.", "client file I/O"),
@@ -114,6 +119,10 @@ fn arg_text(args: &[OracleValue], idx: usize) -> Option<String> {
 /// can try user program units, standard SQL functions, or the database).
 pub fn dispatch(name: &str, args: &[OracleValue], session: &mut FormSession) -> Option<BuiltinResult> {
     let name_upper = name.to_ascii_uppercase();
+
+    if let Some(res) = crate::webutil::dispatch(&name_upper, args, session) {
+        return Some(res);
+    }
 
     if let Some((_, why)) = UNSUPPORTED.iter().find(|(n, _)| *n == name_upper) {
         return Some(BuiltinResult::Unsupported(format!("{} ({})", name_upper, why)));
@@ -294,6 +303,9 @@ pub fn dispatch(name: &str, args: &[OracleValue], session: &mut FormSession) -> 
             let prop = arg_text(args, 0).unwrap_or_default().to_ascii_uppercase();
             BuiltinResult::Value(match prop.as_str() {
                 "USERNAME" => OracleValue::varchar2(session.db_username.clone().unwrap_or_default()),
+                "CONNECT_STRING" | "DATASOURCE" => {
+                    OracleValue::varchar2(session.db_connect_string.clone().unwrap_or_default())
+                }
                 "CURRENT_FORM" | "CURRENT_FORM_NAME" => OracleValue::varchar2(session.module.key.name.clone()),
                 "OPERATING_SYSTEM" => OracleValue::varchar2(std::env::consts::OS.to_ascii_uppercase()),
                 "USER_INTERFACE" => OracleValue::varchar2("WEB"),
@@ -301,6 +313,81 @@ pub fn dispatch(name: &str, args: &[OracleValue], session: &mut FormSession) -> 
                 "TIMER_NAME" => session.objects.expired_timer.clone().map(OracleValue::varchar2).unwrap_or(OracleValue::Null),
                 _ => OracleValue::Null,
             })
+        }
+        "LOGON" => {
+            let raw_user = arg_text(args, 0).unwrap_or_default();
+            let raw_pass = arg_text(args, 1).unwrap_or_default();
+            let (password, pass_conn) = match raw_pass.split_once('@') {
+                Some((p, c)) => (p.trim().to_string(), Some(c.trim().to_string()).filter(|s| !s.is_empty())),
+                None => (raw_pass, None),
+            };
+            let (username, user_conn) = match raw_user.split_once('@') {
+                Some((u, c)) => (u.trim().to_string(), Some(c.trim().to_string()).filter(|s| !s.is_empty())),
+                None => (raw_user.trim().to_string(), None),
+            };
+            if username.is_empty() {
+                BuiltinResult::Failure("LOGON requires a username".into())
+            } else {
+                let connect_string = pass_conn.or(user_conn);
+                let trace_target = match &connect_string {
+                    Some(c) => format!("LOGON: {}@{}", username.to_ascii_uppercase(), c),
+                    None => format!("LOGON: {}", username.to_ascii_uppercase()),
+                };
+                session.trace_log.push(trace_target);
+                if let Some(mut handler) = session.logon_handler.take() {
+                    let res = handler(&username, &password, connect_string.as_deref());
+                    session.logon_handler = Some(handler);
+                    match res {
+                        Ok(maybe_driver) => {
+                            if let Some(drv) = maybe_driver {
+                                session.database_driver = Some(drv);
+                            }
+                            session.db_username = Some(username.to_ascii_uppercase());
+                            session.db_connect_string = connect_string;
+                            BuiltinResult::Void
+                        }
+                        Err(e) => BuiltinResult::Failure(format!("LOGON: {e}")),
+                    }
+                } else if session.database_driver.is_some() {
+                    session.db_username = Some(username.to_ascii_uppercase());
+                    session.db_connect_string = connect_string;
+                    BuiltinResult::Void
+                } else {
+                    BuiltinResult::Failure("LOGON: no database connection or logon handler configured".into())
+                }
+            }
+        }
+        "LOGOUT" => {
+            session.trace_log.push("LOGOUT".to_string());
+            session.db_username = None;
+            session.db_connect_string = None;
+            session.database_driver = None;
+            session.posted_uncommitted = false;
+            BuiltinResult::Void
+        }
+        "FORMS_DDL" => {
+            let sql = arg_text(args, 0).unwrap_or_default();
+            let trimmed = sql.trim();
+            if trimmed.is_empty() {
+                BuiltinResult::Failure("FORMS_DDL requires a non-empty SQL statement".into())
+            } else if session.read_only {
+                BuiltinResult::Failure("FORMS_DDL blocked: this preview session is read-only".into())
+            } else {
+                let redacted = redact_identified_by(trimmed);
+                session.trace_log.push(format!("FORMS_DDL: {redacted}"));
+                match session.database_driver.clone() {
+                    Some(driver) => match crate::session::block_on_future(
+                        driver.execute(&oracle_forms_db::BoundSql::new(trimmed)),
+                    ) {
+                        Ok(_) => BuiltinResult::Void,
+                        Err(e) => BuiltinResult::Failure(format!(
+                            "FORMS_DDL failed: {}",
+                            redact_identified_by(&e.to_string())
+                        )),
+                    },
+                    None => BuiltinResult::Failure("FORMS_DDL: no database connection configured".into()),
+                }
+            }
         }
         // Visual-only properties: accepted so form logic continues; recorded in the trace.
         "SET_WINDOW_PROPERTY" | "SET_CANVAS_PROPERTY" | "SET_VIEW_PROPERTY" | "SET_TAB_PAGE_PROPERTY"

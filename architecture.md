@@ -19,9 +19,10 @@ flowchart TD
     Model --> UI["Rust-served designer / properties / source / diff"]
     UI --> Save["Versioned XML save in samples/"]
     Save --> XML
-    Model --> Native["Native form sessions + PL/SQL interpreter"]
-    Native --> Drivers["Oracle Thin / SQLite / Mock"]
+    Model --> Native["Native form sessions + PL/SQL + WebUtil<br/>(LOGON/LOGOUT, FORMS_DDL, NEW_FORM/CALL_FORM)"]
+    Native --> Drivers["Oracle Thin (Service/SID/TNS + OUT-bind) / SQLite / Mock"]
     Drivers --> DB[("Database")]
+    Desktop["Planned: oracle-forms-desktop<br/>(native GUI host, no browser/FSAL)"] -. "shares crates" .-> Native
     subgraph Reference["Optional Track 1: Oracle reference environment"]
         Convert["Official Forms2XML / XML2Forms"]
         Compile["Oracle compiler: FMB → FMX"]
@@ -37,7 +38,7 @@ flowchart TD
     Reports --> Drivers
 ```
 
-**Track 2, the native workbench**, runs without Oracle Forms, Oracle Client libraries, a JVM, or a Node build/runtime. Its browser frontend uses HTML, CSS, JavaScript, and SVG bundled into the Rust server. Native form execution interprets models and supported PL/SQL rather than compiling Oracle executables.
+**Track 2, the native workbench**, runs without Oracle Forms, Oracle Client libraries, a JVM, or a Node build/runtime. Its browser frontend uses HTML, CSS, JavaScript, and SVG bundled into the Rust server. Native form execution interprets models and supported PL/SQL rather than compiling Oracle executables. See [rust-dual-host-and-session-architecture.mmd](plugins/oracle-forms/.apm/skills/setting-up-oracle-testbed/references/rust-dual-host-and-session-architecture.mmd) for the crate, host, and pinned DB session boundaries across `oracle-forms-server`, `oracle-forms-cli`, and the planned `oracle-forms-desktop` host (`Plan 11 §7`).
 
 **Track 1, the optional reference environment**, uses Oracle tools in Podman containers for conversion, compilation, and actual Oracle execution. Python automation and host Java/FSAL are explicit optional dependencies. The server bridge invokes this tooling only for requested reference actions; it is not a prerequisite for native parsing or editing. The optional SQL*Plus testbed database driver also belongs to this integration boundary.
 
@@ -47,7 +48,7 @@ The Track 1 stack has been validated on two hosts. On macOS, Podman runs in a ma
 
 | Path | What it is |
 |---|---|
-| `crates/` | The Rust workspace (App 1): `oracle-forms-core` (model, diff, report types), `-xml` (Forms XML, PLD and report-XML reader/writer/patcher), `-binary` (native `ROS.60050` `.fmb`/`.mmb`/`.olb`/`.pll` decoding via `ros.rs`/`ros_props.rs`, `.rdf` parsing/writing via `rdf.rs`, offline binary export via `RosBinaryWriter`), `-db` (Oracle Thin, SQLite, Mock drivers, SQL generator), `-plsql` (lexer, parser, analysis), `-runtime` (form sessions, PL/SQL interpreter, triggers, report evaluator and renderer), `-cli`, `-server` (Axum web app: `routes.rs`, `service.rs`, `oracle_preview.rs`, `runtime_sessions.rs`, `security.rs`) |
+| `crates/` | The Rust workspace (App 1): `oracle-forms-core` (model, diff, report types), `-xml` (Forms XML, PLD and report-XML reader/writer/patcher with 12c omitted-attribute defaults), `-binary` (native `ROS.60050` `.fmb`/`.mmb`/`.olb`/`.pll` decoding via `ros.rs`/`ros_props.rs`, `.rdf` parsing/writing via `rdf.rs`, offline binary export via `RosBinaryWriter`), `-db` (Oracle Thin with Service/SID/TNS & PL/SQL OUT-bind calls, SQLite, Mock drivers, SQL generator), `-plsql` (lexer, parser, analysis), `-runtime` (multi-form sessions, PL/SQL interpreter, `LOGON`/`LOGOUT`/`ON-LOGON`, `FORMS_DDL` role redaction, `webutil.rs`, triggers, report evaluator/renderer), `-cli`, `-server` (Axum web app: `routes.rs`, `service.rs`, `oracle_preview.rs` with `formsweb.cfg` `otherparams`, `form_app.rs` persistent DB session/`:GLOBAL.*` carry-over, `runtime_sessions.rs`, `security.rs`); post-parity planned: `-desktop` (`Plan 11 §7`) |
 | `ui/` | The browser frontend served by the Rust app: vanilla `index.html`, `app.js`, `preview.js`, `runtime.js`, `styles.css`. Embedded in the server binary |
 | `samples/` | Fixtures and the one saved XML per form (`samples/<form>_fmb.xml`, updated in place); `.fmb`, `.mmb`, `.olb`, `.rdf`, `.pld`, `.sql` |
 | `tests/` | Rust conformance tests (`xml_conformance_tests.rs`, `binary_recovery_tests.rs`), Python runner tests (`test_reference_pipeline.py`), and the frontend tests (`ui_*.test.cjs`) |

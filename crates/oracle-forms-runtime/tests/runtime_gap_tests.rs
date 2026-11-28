@@ -1026,3 +1026,231 @@ fn queried_sqlite_records_carry_a_rowid_so_updates_and_deletes_reach_the_databas
     let names: Vec<String> = s.blocks["ITEMS"].records.iter().filter_map(|r| r.get_value("ITEM_NAME").map(|v| v.to_string())).collect();
     assert!(names.iter().any(|n| n.contains("renamed")), "the update was written and re-read: {names:?}");
 }
+
+#[test]
+fn mutating_db_function_falls_back_to_plsql_out_bind_when_writable_and_blocks_read_only() {
+    use oracle_forms_db::{BoundSql, DatabaseDriver, DbBackend, DbError, QueryResult};
+
+    struct MutatingFnDriver;
+
+    #[async_trait::async_trait]
+    impl DatabaseDriver for MutatingFnDriver {
+        async fn test_connection(&self) -> Result<(), DbError> {
+            Ok(())
+        }
+        async fn query(&self, _stmt: &BoundSql) -> Result<QueryResult, DbError> {
+            Err(DbError::QueryError(
+                "ORA-14552: cannot perform a DDL, commit or rollback inside a query or DML".into(),
+            ))
+        }
+        async fn call_function(&self, stmt: &BoundSql) -> Result<serde_json::Value, DbError> {
+            assert!(stmt.sql.starts_with("BEGIN :ofw_ret := "), "unexpected SQL: {}", stmt.sql);
+            Ok(serde_json::json!("OK"))
+        }
+        fn backend(&self) -> DbBackend {
+            DbBackend::Oracle
+        }
+        fn supports_transactions(&self) -> bool {
+            true
+        }
+    }
+
+    let mut s = objects_session();
+    s.set_database_driver(Arc::new(MutatingFnDriver));
+    s.read_only = false;
+    let st = exec(&mut s, "BEGIN :GLOBAL.RES := SET_SESSION_ROLE_FN('USER_ROLE'); END;");
+    assert!(
+        s.trace_log.iter().any(|t| t.contains("DB_FUNCTION_PLSQL:")),
+        "expected PL/SQL OUT-bind fallback trace, got status={st:?} trace={:?}",
+        s.trace_log
+    );
+    assert_eq!(global(&s, "RES"), "OK");
+
+    s.read_only = true;
+    let ro_st = exec(&mut s, "BEGIN :GLOBAL.RO := SET_SESSION_ROLE_FN('USER_ROLE'); END;");
+    assert!(
+        format!("{ro_st:?}").contains("READ_ONLY_SESSION"),
+        "expected READ_ONLY_SESSION when read_only=true, got {ro_st:?}"
+    );
+}
+
+#[test]
+fn logon_logout_and_on_logon_manage_connection_state_and_redaction() {
+    use oracle_forms_db::SqliteDriver;
+
+    let mut s = objects_session();
+    s.module.triggers.push(trigger("ON-LOGON", None, None, "BEGIN :GLOBAL.SEQ := 'ON_LOGON'; END;"));
+    s.module.triggers.push(trigger(
+        "PRE-FORM",
+        None,
+        None,
+        "BEGIN :GLOBAL.SEQ := :GLOBAL.SEQ || '->PRE_FORM'; END;",
+    ));
+    s.start().unwrap();
+    assert_eq!(global(&s, "SEQ"), "ON_LOGON->PRE_FORM");
+
+    s.set_logon_handler(Box::new(|user, pass, conn| {
+        if pass == "wrong" {
+            return Err("ORA-01017: invalid username/password".into());
+        }
+        assert_eq!(user, "alice");
+        assert_eq!(conn, Some("appdb"));
+        let drv: Arc<dyn oracle_forms_db::DatabaseDriver> =
+            Arc::new(SqliteDriver::in_memory().unwrap());
+        Ok(Some(drv))
+    }));
+
+    exec(
+        &mut s,
+        "BEGIN LOGON('alice', 'secret_pw@appdb', NO_SCREEN); \
+           :GLOBAL.U := GET_APPLICATION_PROPERTY(USERNAME); \
+           :GLOBAL.C := GET_APPLICATION_PROPERTY(CONNECT_STRING); END;",
+    );
+    assert_eq!(global(&s, "U"), "ALICE");
+    assert_eq!(global(&s, "C"), "appdb");
+    assert!(s.database_driver.is_some());
+    assert!(
+        !s.trace_log.iter().any(|t| t.contains("secret_pw")),
+        "password must never appear in trace_log: {:?}",
+        s.trace_log
+    );
+
+    exec(
+        &mut s,
+        "BEGIN LOGON('alice', 'wrong@appdb'); IF FORM_FAILURE THEN :GLOBAL.BAD := 'failed'; END IF; END;",
+    );
+    assert_eq!(global(&s, "BAD"), "failed");
+
+    exec(
+        &mut s,
+        "BEGIN LOGOUT; :GLOBAL.U2 := NVL(GET_APPLICATION_PROPERTY(USERNAME), 'NONE'); END;",
+    );
+    assert_eq!(global(&s, "U2"), "NONE");
+    assert!(s.database_driver.is_none());
+    assert!(s.trace_log.iter().any(|t| t == "LOGOUT"));
+}
+
+#[test]
+fn forms_ddl_and_dbms_session_set_role_redact_passwords_and_respect_read_only() {
+    use oracle_forms_db::{BoundSql, DatabaseDriver, DbBackend, DbError, QueryResult};
+    use std::sync::Mutex;
+
+    struct RoleDdlDriver {
+        executed: Arc<Mutex<Vec<String>>>,
+    }
+
+    #[async_trait::async_trait]
+    impl DatabaseDriver for RoleDdlDriver {
+        async fn test_connection(&self) -> Result<(), DbError> {
+            Ok(())
+        }
+        async fn query(&self, _stmt: &BoundSql) -> Result<QueryResult, DbError> {
+            Ok(QueryResult {
+                block_name: String::new(),
+                table_name: String::new(),
+                columns: Vec::new(),
+                records: Vec::new(),
+                total_count: 0,
+                execution_time_ms: 0,
+                sql_statement: String::new(),
+            })
+        }
+        async fn execute(&self, stmt: &BoundSql) -> Result<u64, DbError> {
+            self.executed.lock().unwrap().push(stmt.sql.clone());
+            Ok(0)
+        }
+        fn backend(&self) -> DbBackend {
+            DbBackend::Oracle
+        }
+        fn supports_transactions(&self) -> bool {
+            true
+        }
+    }
+
+    let executed = Arc::new(Mutex::new(Vec::new()));
+    let mut s = objects_session();
+    s.set_database_driver(Arc::new(RoleDdlDriver { executed: executed.clone() }));
+    s.read_only = false;
+
+    let st1 = exec(
+        &mut s,
+        "BEGIN FORMS_DDL('SET ROLE APP_USER IDENTIFIED BY TopSecret99'); \
+           DBMS_SESSION.SET_ROLE('APP_ADMIN IDENTIFIED BY AdminSecret42'); \
+           IF FORM_FAILURE THEN :GLOBAL.FAIL := 'yes'; ELSE :GLOBAL.FAIL := 'no'; END IF; END;",
+    );
+    assert_eq!(st1, ExecutionStatus::Success(None), "{:?} {:?}", s.trace_log, s.messages);
+    assert_eq!(global(&s, "FAIL"), "no");
+    {
+        let ops = executed.lock().unwrap();
+        assert_eq!(ops.len(), 2, "expected both role statements to execute: {ops:?}");
+        assert_eq!(ops[0], "SET ROLE APP_USER IDENTIFIED BY TopSecret99");
+        assert_eq!(ops[1], "BEGIN DBMS_SESSION.SET_ROLE(:b1); END;");
+    }
+    assert!(
+        s.trace_log.iter().any(|t| t == "FORMS_DDL: SET ROLE APP_USER IDENTIFIED BY ***"),
+        "expected redacted FORMS_DDL trace, got {:?}",
+        s.trace_log
+    );
+    for secret in ["TopSecret99", "AdminSecret42"] {
+        assert!(
+            !s.trace_log.iter().any(|t| t.contains(secret))
+                && !s.messages.iter().any(|m| m.contains(secret)),
+            "secret {secret} leaked in trace/messages"
+        );
+    }
+
+    s.read_only = true;
+    exec(
+        &mut s,
+        "BEGIN FORMS_DDL('SET ROLE APP_USER IDENTIFIED BY TopSecret99'); \
+           IF FORM_FAILURE THEN :GLOBAL.RO_DDL := 'blocked'; END IF; END;",
+    );
+    assert_eq!(global(&s, "RO_DDL"), "blocked");
+    let ro_proc = exec(
+        &mut s,
+        "BEGIN DBMS_SESSION.SET_ROLE('APP_ADMIN IDENTIFIED BY AdminSecret42'); END;",
+    );
+    assert!(format!("{ro_proc:?}").contains("READ_ONLY_SESSION"), "{ro_proc:?}");
+    assert_eq!(executed.lock().unwrap().len(), 2, "read-only calls must not reach driver");
+}
+
+#[test]
+fn forms_mdi_window_constant_is_recognized_in_window_properties() {
+    let mut s = objects_session();
+    let st = exec(
+        &mut s,
+        "BEGIN SET_WINDOW_PROPERTY(FORMS_MDI_WINDOW, WINDOW_STATE, MAXIMIZE); \
+           :GLOBAL.W := NVL(GET_WINDOW_PROPERTY(FORMS_MDI_WINDOW, TITLE), 'MDI'); END;",
+    );
+    assert_eq!(st, ExecutionStatus::Success(None), "{:?} {:?}", s.trace_log, s.messages);
+    assert_eq!(global(&s, "W"), "MDI");
+    assert!(s.trace_log.iter().any(|t| t == "UI_PROPERTY_NOT_RENDERED: SET_WINDOW_PROPERTY"));
+}
+
+#[test]
+fn webutil_clientinfo_env_and_client_text_io_run_without_jacob() {
+    let mut s = objects_session();
+    s.db_username = Some("TESTUSER".into());
+    let st = exec(
+        &mut s,
+        "DECLARE f TEXT_IO.FILE_TYPE; line VARCHAR2(200); BEGIN \
+           :GLOBAL.OS := WEBUTIL_CLIENTINFO.GET_OPERATING_SYSTEM; \
+           :GLOBAL.IP := WEBUTIL_CLIENTINFO.GET_IP_ADDRESS; \
+           :GLOBAL.USR := WEBUTIL_CLIENTINFO.GET_USER_NAME; \
+           :GLOBAL.DOM := NVL(CLIENT_WIN_API_ENVIRONMENT.GET_ENVIRONMENT_STRING('USERDOMAIN'), 'EMPTY'); \
+           f := CLIENT_TEXT_IO.FOPEN('/temp/wu.txt', 'w'); \
+           CLIENT_TEXT_IO.PUT_LINE(f, 'hello_webutil'); \
+           CLIENT_TEXT_IO.FCLOSE(f); \
+           f := CLIENT_TEXT_IO.FOPEN('/temp/wu.txt', 'r'); \
+           CLIENT_TEXT_IO.GET_LINE(f, line); \
+           CLIENT_TEXT_IO.FCLOSE(f); \
+           :GLOBAL.LINE := line; \
+         END;",
+    );
+    assert_eq!(st, ExecutionStatus::Success(None), "{:?} {:?}", s.trace_log, s.messages);
+    assert!(!global(&s, "OS").is_empty());
+    assert_eq!(global(&s, "IP"), "127.0.0.1");
+    assert_eq!(global(&s, "USR"), "TESTUSER");
+    assert_eq!(global(&s, "DOM"), "EMPTY");
+    assert_eq!(global(&s, "LINE"), "hello_webutil");
+}

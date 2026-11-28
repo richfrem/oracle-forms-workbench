@@ -64,6 +64,7 @@ pub(crate) struct Slot {
     missing: Vec<String>,
     hide_caller: bool,
     replace_menu: bool,
+    own_session: bool,
 }
 
 /// Test hook: creates the second database connection of `OPEN_FORM(..., SESSION)` instead of
@@ -96,6 +97,8 @@ pub(crate) struct App {
     backend: String,
     driver: Option<Arc<dyn DatabaseDriver>>,
     db: Option<DbConfig>,
+    db_username: Option<String>,
+    db_connect_string: Option<String>,
     allow_writes: bool,
     loader: Option<FormLoader>,
     connection_factory: Option<ConnFactory>,
@@ -118,6 +121,8 @@ pub(crate) fn run(init: AppInit, root: LoadedForm, params: Vec<(String, String)>
         session_id: init.session_id,
         backend: init.backend,
         driver: init.driver,
+        db_username: init.db.as_ref().and_then(|c| c.username.clone()),
+        db_connect_string: init.db.as_ref().and_then(|c| c.service_name.clone()),
         db: init.db,
         allow_writes: init.allow_writes,
         loader: init.loader,
@@ -146,7 +151,7 @@ fn register(app: &AppRef, name: &str, kind: Kind, missing: Vec<String>) -> u32 {
     let mut a = app.borrow_mut();
     let id = a.next_id;
     a.next_id += 1;
-    a.slots.push(Slot { id, name: name.to_string(), session: None, cursor: Cursors::default(), kind, missing, hide_caller: false, replace_menu: false });
+    a.slots.push(Slot { id, name: name.to_string(), session: None, cursor: Cursors::default(), kind, missing, hide_caller: false, replace_menu: false, own_session: false });
     if matches!(kind, Kind::Root) {
         a.active = id;
     }
@@ -201,10 +206,11 @@ fn abort_child(app: &AppRef, child: u32, globals: HashMap<String, OracleValue>) 
 /// Builds a form session wired to the application: libraries, database, interaction and
 /// navigation handlers, startup parameters.
 fn build_session(app: &AppRef, id: u32, loaded: LoadedForm, params: &[(String, String)], calling: Option<String>, query_only: bool, own_driver: Option<Option<Arc<dyn DatabaseDriver>>>) -> FormSession {
-    let (cancel, allow_writes, user, driver_shared, has_loader) = {
+    let (cancel, allow_writes, user, conn_str, driver_shared, has_loader) = {
         let a = app.borrow();
-        (a.shared.cancel.clone(), a.allow_writes, a.db.as_ref().and_then(|c| c.username.clone()), a.driver.clone(), a.loader.is_some())
+        (a.shared.cancel.clone(), a.allow_writes, a.db_username.clone(), a.db_connect_string.clone(), a.driver.clone(), a.loader.is_some())
     };
+    let is_own_none = matches!(&own_driver, Some(None));
     let driver = own_driver.unwrap_or(driver_shared);
     let mut s = FormSession::new(loaded.module);
     s.cancel = cancel;
@@ -214,7 +220,10 @@ fn build_session(app: &AppRef, id: u32, loaded: LoadedForm, params: &[(String, S
     if let Some(d) = driver {
         s.set_database_driver(d);
     }
-    s.db_username = user;
+    if !is_own_none {
+        s.db_username = user;
+        s.db_connect_string = conn_str;
+    }
     s.read_only = !allow_writes || query_only;
     s.host_policy = crate::host_exec::policy_from_env();
     s.form_id = id;
@@ -286,18 +295,31 @@ fn interaction_handler(app: &AppRef, form_id: u32) -> oracle_forms_runtime::Inte
     })
 }
 
-/// Copies the application's `:GLOBAL` values and form list into a form before it runs.
+/// Copies the application's `:GLOBAL` values, form list, and shared DB session state into a form before it runs.
 fn sync_in(app: &AppRef, s: &mut FormSession) {
     let a = app.borrow();
     let params: Vec<(String, OracleValue)> = s.global_variables.iter().filter(|(k, _)| k.starts_with("PARAMETER.")).map(|(k, v)| (k.clone(), v.clone())).collect();
     s.global_variables = a.globals.clone();
     s.global_variables.extend(params);
     s.open_forms = a.slots.iter().map(|x| x.name.clone()).collect();
+    let own_session = a.slots.iter().find(|x| x.id == s.form_id).map(|x| x.own_session).unwrap_or(false);
+    if !own_session {
+        s.database_driver = a.driver.clone();
+        s.db_username = a.db_username.clone();
+        s.db_connect_string = a.db_connect_string.clone();
+    }
 }
 
-/// Copies a form's `:GLOBAL` values back into the application after it ran.
+/// Copies a form's `:GLOBAL` values and shared DB session state back into the application after it ran.
 fn sync_out(app: &AppRef, s: &FormSession) {
-    app.borrow_mut().globals = s.global_variables.iter().filter(|(k, _)| !k.starts_with("PARAMETER.")).map(|(k, v)| (k.clone(), v.clone())).collect();
+    let mut a = app.borrow_mut();
+    a.globals = s.global_variables.iter().filter(|(k, _)| !k.starts_with("PARAMETER.")).map(|(k, v)| (k.clone(), v.clone())).collect();
+    let own_session = a.slots.iter().find(|x| x.id == s.form_id).map(|x| x.own_session).unwrap_or(false);
+    if !own_session {
+        a.driver = s.database_driver.clone();
+        a.db_username = s.db_username.clone();
+        a.db_connect_string = s.db_connect_string.clone();
+    }
 }
 
 /// Runs the startup triggers (and short startup timers) of a freshly built form.
@@ -604,6 +626,11 @@ fn open_form(app: &AppRef, origin: u32, spec: OpenSpec) {
     let saved_globals = app.borrow().globals.clone();
     let missing = loaded.missing_libraries.clone();
     let id = register(app, &name, Kind::Opened, missing);
+    if spec.new_session {
+        if let Some(slot) = app.borrow_mut().slots.iter_mut().find(|s| s.id == id) {
+            slot.own_session = true;
+        }
+    }
     let session = build_session(app, id, loaded, &spec.params, None, false, own);
     let (session, err) = start_session(app, session);
     if let Some(e) = err {
@@ -664,7 +691,10 @@ fn new_form(app: &AppRef, origin: u32, spec: NewSpec) {
     } else if !settle_changes(app, origin, origin, "NEW_FORM", "NEW_FORM_SAVE_CHANGES") {
         return;
     }
-    let saved_globals = app.borrow().globals.clone();
+    let (saved_globals, saved_driver, saved_user, saved_conn) = {
+        let a = app.borrow();
+        (a.globals.clone(), a.driver.clone(), a.db_username.clone(), a.db_connect_string.clone())
+    };
     let name = loaded.module.key.name.clone();
     // The old form stays aside until the new one has started, so a failed startup can be undone.
     let (old_session, old_name, old_missing, old_cursor) = {
@@ -680,6 +710,9 @@ fn new_form(app: &AppRef, origin: u32, spec: NewSpec) {
         {
             let mut a = app.borrow_mut();
             a.globals = saved_globals;
+            a.driver = saved_driver;
+            a.db_username = saved_user;
+            a.db_connect_string = saved_conn;
             if let Some(slot) = a.slots.iter_mut().find(|s| s.id == origin) {
                 slot.name = old_name;
                 slot.missing = old_missing;

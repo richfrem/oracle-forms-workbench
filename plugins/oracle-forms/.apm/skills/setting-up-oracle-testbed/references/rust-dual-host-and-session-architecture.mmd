@@ -1,0 +1,45 @@
+%% Dual-host Rust Workbench architecture: shared core/runtime crates across
+%% Web Server (oracle-forms-server), CLI (oracle-forms-cli), and planned
+%% standalone Desktop Runner (crates/oracle-forms-desktop, Plan 11 §7).
+
+flowchart TB
+    subgraph Hosts["Rust Host Binaries (Zero JVM / Zero Oracle Client)"]
+        Server["oracle-forms-server<br/>Axum Web IDE (:7070) + form_app.rs<br/>(formsweb.cfg otherparams, session stack)"]
+        CLI["oracle-forms-cli<br/>inspect | query | dump-sql | export-binary"]
+        Desktop["Planned: oracle-forms-desktop (Plan 11 §7)<br/>Native GUI Host (no browser / no FSAL)"]
+    end
+
+    subgraph Runtime["oracle-forms-runtime"]
+        Session["FormSession<br/>ON-LOGON -> PRE-FORM -> triggers<br/>db_username / db_connect_string / :GLOBAL.*"]
+        Interp["PL/SQL Interpreter & Built-ins<br/>LOGON / LOGOUT / FORMS_DDL (redacted)<br/>ORA-14551/52 -> OUT-bind fallback"]
+        WebUtil["webutil.rs (Native Equivalents)<br/>WEBUTIL_CLIENTINFO, CLIENT_TEXT_IO,<br/>CLIENT_HOST, CLIENT_WIN_API_ENVIRONMENT"]
+        Nav["nav.rs<br/>CALL_FORM / OPEN_FORM / NEW_FORM / EXIT_FORM"]
+    end
+
+    subgraph Parsers["Artifact & Schema Crates"]
+        Core["oracle-forms-core<br/>ModuleIndex, Blocks, Triggers, Diff"]
+        XML["oracle-forms-xml<br/>Forms2XML + 12c omitted-attr defaults"]
+        Bin["oracle-forms-binary<br/>ROS.60050 / RDF decoder & RosBinaryWriter"]
+        PLSQL["oracle-forms-plsql<br/>Lexer, Parser, AST"]
+    end
+
+    subgraph DB["oracle-forms-db"]
+        Driver["DatabaseDriver trait<br/>query / execute / call_function (OUT-bind)"]
+        Thin["OracleThinDriver (pinned Connection)<br/>Service / sid:<SID> / raw TNS descriptor"]
+        Local["SqliteDriver / MockDriver"]
+    end
+
+    Server --> Session
+    Desktop -. "post-parity" .-> Session
+    CLI --> Parsers
+    CLI --> Driver
+
+    Session --> Interp
+    Session --> WebUtil
+    Session --> Nav
+    Nav -->|sync_in / sync_out| Server
+    Interp --> Driver
+    Parsers --> Session
+    Driver --> Thin
+    Driver --> Local
+    Thin --> OracleDB[("Oracle Database<br/>(roles & session state pinned)")]

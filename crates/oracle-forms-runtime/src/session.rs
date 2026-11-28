@@ -75,6 +75,11 @@ pub type ValidationHook =
 /// each session on its own thread, so a handler may block until the browser responds.
 pub type InteractionHandler = Box<dyn FnMut(&InteractionRequest) -> InteractionResponse>;
 
+/// Handles `LOGON(username, password [, flag])` when a form manages its own database logon.
+/// Receives `(username, password, connect_string)` and optionally returns a new `DatabaseDriver`.
+pub type LogonHandler =
+    Box<dyn FnMut(&str, &str, Option<&str>) -> Result<Option<Arc<dyn DatabaseDriver>>, String>>;
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AlertDefinition {
     pub name: String,
@@ -137,6 +142,10 @@ pub struct FormSession {
     pub database_driver: Option<Arc<dyn DatabaseDriver>>,
     /// Database user name, for USER / GET_APPLICATION_PROPERTY(USERNAME).
     pub db_username: Option<String>,
+    /// Database connect string / alias, for GET_APPLICATION_PROPERTY(CONNECT_STRING | DATASOURCE).
+    pub db_connect_string: Option<String>,
+    /// Optional host callback invoked by the `LOGON` built-in.
+    pub logon_handler: Option<LogonHandler>,
     /// When true, DML, locks, commits and stored-procedure calls are refused. Queries run.
     pub read_only: bool,
     pub interaction_handler: Option<InteractionHandler>,
@@ -236,6 +245,8 @@ impl FormSession {
             block_properties: HashMap::new(),
             database_driver: None,
             db_username: None,
+            db_connect_string: None,
+            logon_handler: None,
             read_only: false,
             interaction_handler: None,
             programs,
@@ -773,8 +784,13 @@ impl FormSession {
         }
     }
 
+    /// Registers a handler invoked by the `LOGON` built-in.
+    pub fn set_logon_handler(&mut self, handler: LogonHandler) {
+        self.logon_handler = Some(handler);
+    }
+
     /// Executes canonical Oracle Forms startup cascade:
-    /// PRE-FORM -> PRE-BLOCK -> PRE-RECORD -> PRE-TEXT-ITEM ->
+    /// (optional ON-LOGON) -> PRE-FORM -> PRE-BLOCK -> PRE-RECORD -> PRE-TEXT-ITEM ->
     /// WHEN-NEW-FORM-INSTANCE -> WHEN-NEW-BLOCK-INSTANCE ->
     /// WHEN-NEW-RECORD-INSTANCE -> WHEN-NEW-ITEM-INSTANCE
     pub fn start(&mut self) -> Result<(), RuntimeError> {
@@ -808,6 +824,19 @@ impl FormSession {
         self.system.block_status = FormsRecordStatus::New;
         self.system.form_status = FormsRecordStatus::New;
         self.system.mode = OperationalMode::Normal;
+
+        // ON-LOGON (if defined on the form) runs before PRE-FORM and aborts startup on failure.
+        if self.module.triggers.iter().any(|t| {
+            t.name.eq_ignore_ascii_case("ON-LOGON")
+                && t.block_name.is_none()
+                && t.item_name.is_none()
+        }) {
+            if let TriggerResult::Failure(m) | TriggerResult::UnhandledException(m) =
+                self.dispatch_event("ON-LOGON", None, None)
+            {
+                return Err(RuntimeError::TriggerFailure(format!("ON-LOGON: {}", m)));
+            }
+        }
 
         // PRE-FORM failure aborts startup in Forms.
         if let TriggerResult::Failure(m) | TriggerResult::UnhandledException(m) = self.dispatch_event("PRE-FORM", None, None) {

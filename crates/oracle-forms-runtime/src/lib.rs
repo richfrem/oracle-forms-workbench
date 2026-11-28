@@ -8,6 +8,7 @@ pub mod lov;
 pub mod nav;
 pub mod objects;
 pub mod param_lists;
+pub mod preflight;
 pub mod record_groups;
 pub mod timers;
 pub mod interpreter;

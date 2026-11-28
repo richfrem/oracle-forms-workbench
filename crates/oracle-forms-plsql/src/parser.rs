@@ -426,15 +426,51 @@ impl Parser {
         let mut items = Vec::new();
         while !self.check(&TokenKind::End) && !self.check(&TokenKind::Eof) {
             if self.check(&TokenKind::Procedure) {
-                let proc = self.parse_procedure()?;
-                items.push(PackageBodyItem::Procedure(proc));
+                match self.parse_procedure() {
+                    Ok(proc) => items.push(PackageBodyItem::Procedure(proc)),
+                    Err(e) => {
+                        self.errors.push(e.to_string());
+                        self.synchronize_routine_in_package(&name);
+                    }
+                }
             } else if self.check(&TokenKind::Function) {
-                let func = self.parse_function()?;
-                items.push(PackageBodyItem::Function(func));
+                match self.parse_function() {
+                    Ok(func) => items.push(PackageBodyItem::Function(func)),
+                    Err(e) => {
+                        self.errors.push(e.to_string());
+                        self.synchronize_routine_in_package(&name);
+                    }
+                }
             } else if self.check(&TokenKind::Begin) {
-                // Package initialization section: BEGIN ... END pkg;
-                let raw = self.synchronize_statement();
+                // Package initialization section: BEGIN ... END [pkg];
+                // Consume through the matching END so all package routines above remain registered.
+                self.advance();
+                let mut depth = 1usize;
+                let mut raw = String::from("BEGIN");
+                while !self.check(&TokenKind::Eof) && depth > 0 {
+                    if self.check(&TokenKind::Begin) {
+                        depth += 1;
+                    } else if self.check(&TokenKind::End) {
+                        let is_sub_end = self.tokens.get(self.pos + 1).is_some_and(|t| {
+                            matches!(t.kind, TokenKind::If | TokenKind::Loop) || t.text.eq_ignore_ascii_case("CASE")
+                        });
+                        if !is_sub_end {
+                            depth -= 1;
+                            if depth == 0 {
+                                break;
+                            }
+                        }
+                    }
+                    raw.push(' ');
+                    raw.push_str(&self.advance().text);
+                }
                 self.errors.push(format!("Package initialization section is not supported: {}", raw));
+            } else if self.is_word("TYPE") {
+                self.advance();
+                let type_name = self.advance().text;
+                let _ = self.take_until_semicolon();
+                self.expect(&TokenKind::Semicolon)?;
+                items.push(PackageBodyItem::Type(type_name));
             } else if let Some(v) = self.try_parse_variable_decl() {
                 items.push(PackageBodyItem::Variable(v));
             } else {
@@ -450,6 +486,33 @@ impl Parser {
         self.expect(&TokenKind::Semicolon)?;
 
         Ok(PlsqlUnit::PackageBody(PackageBodyDecl { name, items }))
+    }
+
+    /// Recovers from a parse error inside a package body routine without exiting the
+    /// package body early (which would leak subsequent routines into top-level scope).
+    fn synchronize_routine_in_package(&mut self, pkg_name: &str) {
+        if !self.check(&TokenKind::Eof) {
+            self.advance();
+        }
+        while !self.check(&TokenKind::Eof) {
+            if self.check(&TokenKind::Procedure) || self.check(&TokenKind::Function) {
+                break;
+            }
+            if self.check(&TokenKind::End) {
+                let next_matches_pkg = self
+                    .tokens
+                    .get(self.pos + 1)
+                    .is_some_and(|t| matches!(t.kind, TokenKind::Identifier(_)) && t.text.eq_ignore_ascii_case(pkg_name));
+                if next_matches_pkg {
+                    break;
+                }
+                self.advance();
+                let _ = self.take_until_semicolon();
+                let _ = self.match_token(&TokenKind::Semicolon);
+                continue;
+            }
+            self.advance();
+        }
     }
 
     fn parse_parameters(&mut self) -> Result<Vec<ParameterDecl>, ParseError> {
@@ -551,6 +614,16 @@ impl Parser {
                     params,
                     query,
                 }));
+            } else if self.is_word("TYPE") {
+                self.advance();
+                let type_name = self.advance().text;
+                let _ = self.take_until_semicolon();
+                self.expect(&TokenKind::Semicolon)?;
+                decls.push(Declaration::Type(type_name));
+            } else if self.check(&TokenKind::Procedure) {
+                decls.push(Declaration::Procedure(self.parse_procedure()?));
+            } else if self.check(&TokenKind::Function) {
+                decls.push(Declaration::Function(self.parse_function()?));
             } else if let TokenKind::Identifier(name) = self.peek_kind().clone() {
                 self.advance();
                 let is_const = self.match_token(&TokenKind::Constant);
@@ -714,7 +787,12 @@ impl Parser {
             TokenKind::Raise => {
                 self.advance();
                 let exc = if !self.check(&TokenKind::Semicolon) {
-                    Some(self.advance().text)
+                    let mut name = self.advance().text;
+                    while self.match_token(&TokenKind::Dot) {
+                        name.push('.');
+                        name.push_str(&self.advance().text);
+                    }
+                    Some(name)
                 } else {
                     None
                 };
@@ -857,8 +935,24 @@ impl Parser {
     /// True when the tokens ahead are `name {. name} :=`.
     fn dotted_assignment_ahead(&self) -> bool {
         let mut n = 1;
-        while self.peek_ahead(n) == &TokenKind::Dot {
-            n += 2;
+        loop {
+            if self.peek_ahead(n) == &TokenKind::Dot {
+                n += 2;
+            } else if self.peek_ahead(n) == &TokenKind::OpenParen {
+                n += 1;
+                let mut depth = 1usize;
+                while depth > 0 {
+                    match self.peek_ahead(n) {
+                        TokenKind::OpenParen => depth += 1,
+                        TokenKind::CloseParen => depth -= 1,
+                        TokenKind::Eof => return false,
+                        _ => {}
+                    }
+                    n += 1;
+                }
+            } else {
+                break;
+            }
         }
         self.peek_ahead(n) == &TokenKind::Assign
     }
@@ -1295,6 +1389,7 @@ impl Parser {
         while let Some(op) = match self.peek_kind() {
             TokenKind::Star => Some(BinaryOp::Multiply),
             TokenKind::Slash => Some(BinaryOp::Divide),
+            _ if self.is_word("MOD") => Some(BinaryOp::Modulo),
             _ => None,
         } {
             self.advance();

@@ -15,7 +15,7 @@ use oracle_forms_plsql::ast::{
     VariableDecl,
 };
 use oracle_forms_plsql::Parser;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 /// A procedure or function body that can be executed.
@@ -46,6 +46,7 @@ pub struct ProgramRegistry {
     /// Keyed by `NAME` (standalone) or `PKG.NAME` (packaged). First definition wins.
     routines: HashMap<String, Arc<Routine>>,
     packages: HashMap<String, PackageDef>,
+    collection_types: HashSet<String>,
     /// Parse problems, reported rather than silently ignored.
     pub errors: Vec<String>,
 }
@@ -169,6 +170,11 @@ impl ProgramRegistry {
                                 def.variables.push(v);
                             }
                         }
+                        PackageBodyItem::Type(t) => {
+                            let up = t.to_ascii_uppercase();
+                            self.collection_types.insert(format!("{}.{}", pkg, up));
+                            self.collection_types.insert(up);
+                        }
                     }
                 }
             }
@@ -197,6 +203,16 @@ impl ProgramRegistry {
 
     pub fn is_package(&self, name: &str) -> bool {
         self.packages.contains_key(&name.to_ascii_uppercase())
+    }
+
+    pub fn is_collection_type(&self, name: &str, current_package: Option<&str>) -> bool {
+        let upper = name.to_ascii_uppercase();
+        if let Some(pkg) = current_package {
+            if self.collection_types.contains(&format!("{}.{}", pkg, upper)) {
+                return true;
+            }
+        }
+        self.collection_types.contains(&upper)
     }
 
     pub fn routine_names(&self) -> Vec<String> {

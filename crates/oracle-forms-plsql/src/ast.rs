@@ -57,6 +57,7 @@ pub enum PackageBodyItem {
     Procedure(ProcedureDecl),
     Function(FunctionDecl),
     Variable(VariableDecl),
+    Type(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -71,6 +72,9 @@ pub enum Declaration {
     Variable(VariableDecl),
     Constant(VariableDecl),
     Cursor(CursorDecl),
+    Type(String),
+    Procedure(ProcedureDecl),
+    Function(FunctionDecl),
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -283,6 +287,7 @@ pub enum BinaryOp {
     Subtract,
     Multiply,
     Divide,
+    Modulo,
     Concat,
     Equal,
     NotEqual,

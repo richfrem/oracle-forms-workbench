@@ -125,6 +125,35 @@ impl FormsService {
         dirs
     }
 
+    fn staged_build_dir() -> Option<PathBuf> {
+        let env_path = Self::samples_dir().parent().map(|p| p.join(".env")).unwrap_or_else(|| PathBuf::from(".env"));
+        let from_env_file = fs::read_to_string(env_path).ok().and_then(|text| {
+            text.lines().find_map(|line| {
+                let val = line.trim().strip_prefix("OFW_WORK_DIR=")?.trim().trim_matches('"').trim_matches('\'');
+                (!val.is_empty()).then(|| val.to_string())
+            })
+        });
+        let work = std::env::var("OFW_WORK_DIR").ok().filter(|v| !v.trim().is_empty()).or(from_env_file)?;
+        let stage = PathBuf::from(work).join("build").join("stage");
+        stage.is_dir().then_some(stage)
+    }
+
+    fn library_aliases() -> HashMap<String, String> {
+        let mut map = HashMap::new();
+        if let Ok(raw) = std::env::var("OFW_LIBRARY_ALIASES") {
+            for pair in raw.split([',', ':']) {
+                if let Some((k, v)) = pair.split_once('=') {
+                    let key = k.trim().to_ascii_lowercase();
+                    let val = v.trim().to_string();
+                    if is_plain_file_name(&key) && is_plain_file_name(&val) {
+                        map.insert(key, val);
+                    }
+                }
+            }
+        }
+        map
+    }
+
     pub fn get_sample_list(&self) -> Vec<String> {
         let mut list = HashSet::new();
         let mut dirs = vec![Self::samples_dir()];
@@ -673,14 +702,27 @@ impl FormsService {
                 dirs.push(if parent.as_os_str().is_empty() { PathBuf::from(".") } else { parent.to_path_buf() });
             }
         }
+        if let Some(stage) = Self::staged_build_dir() {
+            if !dirs.contains(&stage) {
+                dirs.push(stage);
+            }
+        }
         dirs.push(Self::samples_dir());
         // Libraries of external forms live beside them in OFW_FORMS_PATH_EXTRA / OFW_WORK_DIR/source.
         dirs.extend(extra_dirs.iter().cloned());
-        let variants = [base.to_ascii_lowercase(), base.to_ascii_uppercase(), base.clone()];
+        let aliases = Self::library_aliases();
+        let mut lookup_stems = Vec::new();
+        if let Some(aliased) = aliases.get(&base.to_ascii_lowercase()) {
+            lookup_stems.push(aliased.clone());
+        }
+        lookup_stems.push(base.clone());
         let mut candidates = Vec::new();
-        for ext in ["pld", "txt", "pll"] {
-            for v in &variants {
-                candidates.push((ext, format!("{v}.{ext}")));
+        for stem in &lookup_stems {
+            let variants = [stem.to_ascii_lowercase(), stem.to_ascii_uppercase(), stem.clone()];
+            for ext in ["pld", "txt", "pll"] {
+                for v in &variants {
+                    candidates.push((ext, format!("{v}.{ext}")));
+                }
             }
         }
         for dir in dirs {
@@ -1163,6 +1205,23 @@ fn inheritance_stem(raw: &str) -> Option<String> {
     if stem.is_empty() { None } else { Some(stem.to_string()) }
 }
 
+fn og_inheritance(og: &ObjectGroupInfo) -> Option<InheritanceRef> {
+    let file = og.extra_attrs.get("ParentFilename").cloned();
+    let module = og.extra_attrs.get("ParentModule").cloned();
+    if file.is_none() && module.is_none() {
+        return None;
+    }
+    Some(InheritanceRef {
+        module,
+        file,
+        name: og.extra_attrs.get("ParentName").cloned(),
+        owner_path: None,
+        object_group: None,
+        parent_type: None,
+        sub_object: false,
+    })
+}
+
 fn find_parent_xml(source_path: &Path, inh: &InheritanceRef) -> Option<PathBuf> {
     let raw_key = inh.file.as_deref().or(inh.module.as_deref())?;
     let stem = inheritance_stem(raw_key)?;
@@ -1248,6 +1307,9 @@ fn load_parent_modules(index: &ModuleIndex, source_path: &Path, cache_dir: &Path
     }
     for va in &index.visual_attribute_details {
         if let Some(ref inh) = va.inherited { queue.push(inh.clone()); }
+    }
+    for og in &index.object_groups {
+        if let Some(inh) = og_inheritance(og) { queue.push(inh); }
     }
 
     while let Some(inh) = queue.pop() {
@@ -1551,6 +1613,17 @@ fn resolve_module_inheritance(index: &mut ModuleIndex, source_path: &Path, cache
                     apply_style_to_item(item, &va_style);
                 }
             }
+            // Tolerate subclassed items whose inherited CanvasName is absent from the child module
+            if (item.inherited.is_some() || block.inherited.is_some())
+                && item.canvas_name.as_ref().is_some_and(|cn| !cn.is_empty())
+            {
+                let declared: HashSet<String> = mod_snapshot.canvases.iter().map(|c| c.name.to_ascii_uppercase()).collect();
+                if let Some(ref cn) = item.canvas_name {
+                    if !declared.contains(&cn.to_ascii_uppercase()) {
+                        item.canvas_name = None;
+                    }
+                }
+            }
         }
     }
 
@@ -1613,6 +1686,97 @@ fn resolve_module_inheritance(index: &mut ModuleIndex, source_path: &Path, cache
                 if g.frame_title_font_name.is_none() { g.frame_title_font_name = va_style.font_name; }
                 if g.frame_title_font_size.is_none() { g.frame_title_font_size = va_style.font_size; }
                 if g.frame_title_font_weight.is_none() { g.frame_title_font_weight = va_style.font_weight; }
+            }
+        }
+    }
+
+    // 5. Populate PropertyClass triggers from parent modules (subclassing stubs omit TriggerText).
+    for pc in &mut index.property_class_details {
+        if let Some(ref inh) = pc.inherited {
+            if let Some(p_mod) = find_parent_module(&parents, inh) {
+                let target = inh.name.as_deref().unwrap_or(&pc.name);
+                if let Some(p_pc) = p_mod.property_class_details.iter().find(|c| c.name.eq_ignore_ascii_case(target)) {
+                    for p_trig in &p_pc.triggers {
+                        if let Some(existing) = pc.triggers.iter_mut().find(|t| t.name.eq_ignore_ascii_case(&p_trig.name)) {
+                            if existing.source_text.is_none() && p_trig.source_text.is_some() {
+                                *existing = p_trig.clone();
+                            }
+                        } else {
+                            pc.triggers.push(p_trig.clone());
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // 6. Inherit FormModule-level triggers from the FormModule's PropertyClass (explicit ParentName
+    //    or, when omitted by 12c XML, the subclassed ObjectGroup PropertyClass whose
+    //    WHEN-NEW-FORM-INSTANCE invokes a program unit defined by this form).
+    let find_pc_triggers = |pc_name: &str| -> Option<Vec<TriggerInfo>> {
+        if let Some(pc) = index.property_class_details.iter().find(|c| c.name.eq_ignore_ascii_case(pc_name)) {
+            if pc.triggers.iter().any(|t| t.source_text.is_some()) {
+                return Some(pc.triggers.clone());
+            }
+        }
+        for p_mod in parents.values() {
+            if let Some(pc) = p_mod.property_class_details.iter().find(|c| c.name.eq_ignore_ascii_case(pc_name)) {
+                if pc.triggers.iter().any(|t| t.source_text.is_some()) {
+                    return Some(pc.triggers.clone());
+                }
+            }
+        }
+        None
+    };
+
+    let form_pc_triggers = index
+        .extra_attrs
+        .get("ParentName")
+        .or_else(|| index.extra_attrs.get("PropertyClassName"))
+        .and_then(|pc_name| find_pc_triggers(pc_name))
+        .or_else(|| {
+            let has_wnfi = index
+                .triggers
+                .iter()
+                .any(|t| t.level == TriggerLevel::Form && t.name.eq_ignore_ascii_case("WHEN-NEW-FORM-INSTANCE"));
+            if has_wnfi {
+                return None;
+            }
+            for og in &index.object_groups {
+                let Some(inh) = og_inheritance(og) else { continue };
+                let Some(p_mod) = find_parent_module(&parents, &inh) else { continue };
+                for child in &og.children {
+                    if let Some(p_pc) = p_mod.property_class_details.iter().find(|c| c.name.eq_ignore_ascii_case(&child.name)) {
+                        let matches_pu = p_pc.triggers.iter().any(|t| {
+                            t.name.eq_ignore_ascii_case("WHEN-NEW-FORM-INSTANCE")
+                                && t.source_text.as_deref().is_some_and(|src| {
+                                    let upper_src = src.to_ascii_uppercase();
+                                    index.program_units.iter().any(|pu| upper_src.contains(&pu.name.to_ascii_uppercase()))
+                                })
+                        });
+                        if matches_pu {
+                            return Some(p_pc.triggers.clone());
+                        }
+                    }
+                }
+            }
+            None
+        });
+
+    if let Some(pc_trigs) = form_pc_triggers {
+        for mut trig in pc_trigs {
+            if trig.source_text.is_none() {
+                continue;
+            }
+            let already = index
+                .triggers
+                .iter()
+                .any(|t| t.level == TriggerLevel::Form && t.name.eq_ignore_ascii_case(&trig.name));
+            if !already {
+                trig.level = TriggerLevel::Form;
+                trig.block_name = None;
+                trig.item_name = None;
+                index.triggers.push(trig);
             }
         }
     }
@@ -2059,6 +2223,55 @@ mod disk_save_tests {
         let (libs, missing) = service.resolve_all_libraries_in(&module, &[extra.clone()]);
         assert!(missing.is_empty(), "expected all libs resolved, missing={missing:?}");
         assert_eq!(libs.len(), 2);
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn resolves_aliased_versioned_library_and_tolerates_unreferenced_inherited_canvas_and_query_length() {
+        let dir = std::env::temp_dir().join(format!("ofw-item13-parity-{}", std::process::id()));
+        let extra = dir.join("extra");
+        let cache = dir.join("cache");
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&extra).unwrap();
+
+        fs::write(extra.join("base_lib.pld"), "PACKAGE OLD_PKG IS PROCEDURE old_proc; END;\n").unwrap();
+        fs::write(extra.join("base_lib_v2.pld"), "PACKAGE NEW_PKG IS PROCEDURE new_proc; END;\n").unwrap();
+        let parent_xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<Module version="12.2.1.3.0" xmlns="http://xmlns.oracle.com/Forms">
+  <FormModule Name="PARENT_LIB">
+    <Block Name="CAL_BLK">
+      <Item Name="CAL_ITEM" CanvasName="UNREF_CANVAS" QueryLength="6" MaximumLength="6"/>
+    </Block>
+    <Canvas Name="UNREF_CANVAS"/>
+  </FormModule>
+</Module>"#;
+        let child_xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<Module version="12.2.1.3.0" xmlns="http://xmlns.oracle.com/Forms">
+  <FormModule Name="CHILD_FORM">
+    <AttachedLibrary Name="BASE_LIB" LibraryLocation="base_lib"/>
+    <Block Name="CAL_BLK" ParentModule="PARENT_LIB" ParentFilename="parent_lib">
+      <Item Name="CAL_ITEM" SubclassSubObject="true" CanvasName="UNREF_CANVAS" QueryLength="6" MaximumLength="10"/>
+    </Block>
+    <Canvas Name="MAIN_CANVAS"/>
+  </FormModule>
+</Module>"#;
+        fs::write(extra.join("parent_lib_fmb.xml"), parent_xml).unwrap();
+        let child_path = extra.join("child_form_fmb.xml");
+        fs::write(&child_path, child_xml).unwrap();
+
+        let service = FormsService::new(&cache);
+        let module = service.load_module(&child_path).unwrap();
+        let item = &module.blocks[0].items[0];
+        assert_eq!(item.canvas_name, None, "unreferenced inherited canvas should be cleared");
+        assert_eq!(item.dml.as_ref().and_then(|d| d.maximum_length), Some(10), "MaximumLength=10 override should load cleanly even when QueryLength=6 is present in XML");
+
+        unsafe { std::env::set_var("OFW_LIBRARY_ALIASES", "base_lib=base_lib_v2"); }
+        let (libs, missing) = service.resolve_all_libraries_in(&module, &[extra.clone()]);
+        unsafe { std::env::remove_var("OFW_LIBRARY_ALIASES"); }
+        assert!(missing.is_empty());
+        assert_eq!(libs[0].key.name, "BASE_LIB");
+        assert!(libs[0].program_units.iter().any(|p| p.name.eq_ignore_ascii_case("NEW_PKG")));
 
         let _ = fs::remove_dir_all(&dir);
     }

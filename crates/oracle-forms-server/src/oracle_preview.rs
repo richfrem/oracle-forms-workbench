@@ -410,6 +410,11 @@ pub(crate) fn formsweb_otherparams(section: &str) -> Vec<(String, String)> {
     parse_formsweb_otherparams(&text, section)
 }
 
+pub(crate) fn app_setting(name: &str) -> Option<String> {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().ok()?;
+    setting(&root, name)
+}
+
 /// Launches an already-compiled `.fmx` directly via `launch_fsal.py` without running `XML2Forms` or `frmcmp_batch`.
 pub fn launch_precompiled(module_name: &str, forms_config: Option<&str>, launch_params: Option<&str>) -> Result<(String, String), String> {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().map_err(|e| e.to_string())?;

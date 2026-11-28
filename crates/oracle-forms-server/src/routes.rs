@@ -405,7 +405,10 @@ async fn start_session(State(service): State<FormsService>, Json(req): Json<Star
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .map(str::to_string)
-        .or_else(|| std::env::var("OFW_APP_NAME").ok().filter(|s| !s.trim().is_empty()));
+        .or_else(|| std::env::var("OFW_FORMS_CONFIG").ok().filter(|s| !s.trim().is_empty()))
+        .or_else(|| std::env::var("OFW_APP_NAME").ok().filter(|s| !s.trim().is_empty()))
+        .or_else(|| crate::oracle_preview::app_setting("OFW_FORMS_CONFIG"))
+        .or_else(|| crate::oracle_preview::app_setting("OFW_APP_NAME"));
     if let Some(sec) = cfg_section {
         for (k, v) in crate::oracle_preview::formsweb_otherparams(&sec) {
             merged_params.insert(k, v);

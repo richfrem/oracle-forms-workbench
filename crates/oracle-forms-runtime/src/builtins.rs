@@ -34,7 +34,7 @@ pub const FORMS_CONSTANTS: &[&str] = &[
     "DML_DATA_TARGET_NAME", "WINDOW_STATE", "TITLE", "MAXIMIZE", "MINIMIZE", "NORMAL", "TOPMOST_TAB_PAGE",
     "LOV_NAME", "VALIDATE_FROM_LIST", "AUTO_SKIP", "CONCEAL_DATA", "CASE_RESTRICTION",
     "NO_VALIDATE", "DO_COMMIT", "NO_COMMIT", "FULL_ROLLBACK", "ASK_COMMIT", "NO_SCREEN",
-    "PRIMARY_KEY", "LOCKING_MODE", "ITEM_IS_VALID", "STATUS", "RECORD_STATUS", "CURRENT_FORM",
+    "PRIMARY_KEY", "LOCKING_MODE", "ITEM_IS_VALID", "STATUS", "RECORD_STATUS", "CURRENT_FORM", "CURRENT_FORM_NAME",
     "USERNAME", "PASSWORD", "CONNECT_STRING", "OPERATING_SYSTEM", "USER_INTERFACE", "CALLING_FORM",
     "NO_ACKNOWLEDGE", "ACKNOWLEDGE", "QUERY_ONLY", "NO_QUERY_ONLY", "ACTIVATE", "NO_ACTIVATE", "SESSION",
     "NEW_STATUS", "INSERT_STATUS", "QUERY_STATUS", "CHANGED_STATUS", "CHECKED", "ICON_NAME",
@@ -43,6 +43,7 @@ pub const FORMS_CONSTANTS: &[&str] = &[
     "AUTO_REFRESH", "FILTER_BEFORE_DISPLAY", "TEXT_PARAMETER", "DATA_PARAMETER", "ALERT_MESSAGE_TEXT",
     "BUTTON1", "BUTTON2", "BUTTON3", "ALL_RECORDS", "FIRST_RECORD", "NEXT_RECORD", "LAST_RECORD",
     "HIDE", "NO_HIDE", "DO_REPLACE", "NO_REPLACE", "FORMS_BUILTIN", "FORMS_MDI_WINDOW", "PROPERTY_ON", "PROPERTY_OFF",
+    "CURSOR_STYLE", "SHARE_LIBRARY_DATA", "NO_SHARE_LIBRARY_DATA",
 ];
 
 /// `WEB.SHOW_DOCUMENT(url [, target])`: asks the browser to open a document. Only `http`,
@@ -192,7 +193,9 @@ pub fn dispatch(name: &str, args: &[OracleValue], session: &mut FormSession) -> 
         "FORM_SUCCESS" => BuiltinResult::Value(OracleValue::boolean(!session.last_builtin_failed)),
         "FORM_FAILURE" => BuiltinResult::Value(OracleValue::boolean(session.last_builtin_failed)),
         "FORM_FATAL" => BuiltinResult::Value(OracleValue::boolean(false)),
-        "ERROR_TEXT" => BuiltinResult::Value(OracleValue::varchar2(session.last_error_text.clone().unwrap_or_default())),
+        "ERROR_TEXT" | "DBMS_ERROR_TEXT" => BuiltinResult::Value(OracleValue::varchar2(session.last_error_text.clone().unwrap_or_default())),
+        "ERROR_CODE" | "DBMS_ERROR_CODE" => BuiltinResult::Value(OracleValue::number(if session.last_builtin_failed { 1.0 } else { 0.0 })),
+        "ERROR_TYPE" => BuiltinResult::Value(OracleValue::varchar2(if session.last_builtin_failed { "FRM" } else { "" })),
         "MESSAGE_TEXT" => BuiltinResult::Value(OracleValue::varchar2(session.messages.last().cloned().unwrap_or_default())),
 
         // Messages & alerts
@@ -420,7 +423,12 @@ pub fn dispatch(name: &str, args: &[OracleValue], session: &mut FormSession) -> 
         }
 
         // Object lookup: ids are represented by the object name.
-        "FIND_ITEM" | "FIND_BLOCK" | "FIND_ALERT" | "FIND_WINDOW" | "FIND_CANVAS" | "FIND_VIEW"
+        "FIND_ALERT" => {
+            let found = arg_text(args, 0)
+                .and_then(|name| session.alerts.keys().find(|k| k.eq_ignore_ascii_case(&name)).cloned());
+            BuiltinResult::Value(found.map(OracleValue::varchar2).unwrap_or(OracleValue::Null))
+        }
+        "FIND_ITEM" | "FIND_BLOCK" | "FIND_WINDOW" | "FIND_CANVAS" | "FIND_VIEW"
         | "FIND_TAB_PAGE" | "FIND_RELATION" => {
             BuiltinResult::Value(args.first().cloned().unwrap_or(OracleValue::Null))
         }

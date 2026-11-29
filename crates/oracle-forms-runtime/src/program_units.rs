@@ -30,6 +30,7 @@ pub struct Routine {
     pub body: Vec<Statement>,
     pub exception_handlers: Vec<ExceptionHandler>,
     pub is_function: bool,
+    pub return_type: Option<oracle_forms_plsql::ast::DataType>,
     /// Where it came from (form or library name), for diagnostics.
     pub origin: String,
 }
@@ -43,8 +44,9 @@ pub struct PackageDef {
 
 #[derive(Debug, Clone, Default)]
 pub struct ProgramRegistry {
-    /// Keyed by `NAME` (standalone) or `PKG.NAME` (packaged). First definition wins.
-    routines: HashMap<String, Arc<Routine>>,
+    /// Keyed by `NAME` (standalone) or `PKG.NAME` (packaged). Supports overloaded
+    /// routines within the same module/library; earlier origins shadow later ones.
+    routines: HashMap<String, Vec<Arc<Routine>>>,
     packages: HashMap<String, PackageDef>,
     collection_types: HashSet<String>,
     /// Parse problems, reported rather than silently ignored.
@@ -82,7 +84,10 @@ impl ProgramRegistry {
     }
 
     fn insert(&mut self, key: String, routine: Routine) {
-        self.routines.entry(key).or_insert_with(|| Arc::new(routine));
+        let entry = self.routines.entry(key).or_default();
+        if entry.is_empty() || entry[0].origin == routine.origin {
+            entry.push(Arc::new(routine));
+        }
     }
 
     fn add_unit(&mut self, origin: &str, unit: PlsqlUnit) {
@@ -99,6 +104,7 @@ impl ProgramRegistry {
                         body: p.body,
                         exception_handlers: p.exception_handlers,
                         is_function: false,
+                        return_type: None,
                         origin: origin.to_string(),
                     },
                 );
@@ -115,6 +121,7 @@ impl ProgramRegistry {
                         body: f.body,
                         exception_handlers: f.exception_handlers,
                         is_function: true,
+                        return_type: Some(f.return_type),
                         origin: origin.to_string(),
                     },
                 );
@@ -145,6 +152,7 @@ impl ProgramRegistry {
                                     body: p.body,
                                     exception_handlers: p.exception_handlers,
                                     is_function: false,
+                                    return_type: None,
                                     origin: origin.to_string(),
                                 },
                             );
@@ -161,6 +169,7 @@ impl ProgramRegistry {
                                     body: f.body,
                                     exception_handlers: f.exception_handlers,
                                     is_function: true,
+                                    return_type: Some(f.return_type),
                                     origin: origin.to_string(),
                                 },
                             );
@@ -186,15 +195,20 @@ impl ProgramRegistry {
     /// Resolves a call target. `current_package` lets unqualified names inside a package
     /// body find sibling routines.
     pub fn resolve(&self, name: &str, current_package: Option<&str>) -> Option<Arc<Routine>> {
+        self.resolve_all(name, current_package).first().cloned()
+    }
+
+    /// Resolves all overloads of a call target in the winning origin.
+    pub fn resolve_all(&self, name: &str, current_package: Option<&str>) -> &[Arc<Routine>] {
         let upper = name.to_ascii_uppercase();
         if !upper.contains('.') {
             if let Some(pkg) = current_package {
-                if let Some(r) = self.routines.get(&format!("{}.{}", pkg, upper)) {
-                    return Some(r.clone());
+                if let Some(list) = self.routines.get(&format!("{}.{}", pkg, upper)) {
+                    return list.as_slice();
                 }
             }
         }
-        self.routines.get(&upper).cloned()
+        self.routines.get(&upper).map(Vec::as_slice).unwrap_or(&[])
     }
 
     pub fn package(&self, name: &str) -> Option<&PackageDef> {

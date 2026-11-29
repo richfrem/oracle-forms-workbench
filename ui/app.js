@@ -3047,6 +3047,8 @@
     queryRecordsByBlock.clear();
     activeRecordIndexByBlock.clear();
     preview.reset();
+    preview.runtimeLists = {};
+    preview.runtimeItemProps = {};
     setRuntimeUi(null);
     renderCanvasSvg();
   }
@@ -3217,6 +3219,7 @@
     }
     preview.reset();
     preview.runtimeLists = state.listElements || {};
+    preview.runtimeItemProps = state.itemProperties || {};
     for (const b of state.blocks || []) applyRecordsToBlock(b.name);
     if (state.cursorBlock) updateRecordNavigator(state.cursorBlock);
 
@@ -3599,13 +3602,25 @@
     }
 
     for (const { block, item, isFallbackLayout } of visualItems) {
-      if (previewEnabled && (item.visible === false || item.canvasVisible === false || isFallbackLayout)) continue;
+      const rtProps = (typeof preview !== 'undefined' && preview?.runtimeItemProps) ? preview.runtimeItemProps[`${block.name}.${item.name}`.toUpperCase()] : undefined;
+      const rtFlag = (v, dflt) => v == null ? dflt : (v === true || String(v).toUpperCase() === 'TRUE' || Number(v) === 1 || Number(v) === 4);
+      const rtDisp = rtProps?.DISPLAYED ?? rtProps?.VISIBLE;
+      const effVisible = rtDisp != null ? rtFlag(rtDisp, true) : (item.visible !== false);
+      if (previewEnabled && (!effVisible || item.canvasVisible === false || isFallbackLayout)) continue;
+      const coordSys = (mod.coordinate?.coordinateSystem || '').toLowerCase();
+      const coordUnit = (mod.coordinate?.realUnit || '').toLowerCase();
+      const rtPropScale = (coordSys === 'real' || canvas.width > 2000 || canvas.height > 2000)
+        ? (coordUnit.includes('centimeter') || coordUnit === 'cm' ? 37.79527559
+          : coordUnit.includes('inch') || coordUnit === 'in' ? 96
+          : coordUnit.includes('point') || coordUnit === 'pt' ? 1.333333
+          : 1)
+        : 1;
       // Determine layout position
       const autoPos = resolvedPositions.get(`${block.name}.${item.name}`);
-      let x = autoPos ? autoPos.x : scale(item.xPosition);
-      let y = autoPos ? autoPos.y : scale(item.yPosition);
-      let rawW = scale(item.width);
-      let rawH = scale(item.height);
+      let x = rtProps?.X_POS != null ? Number(rtProps.X_POS) * rtPropScale : (autoPos ? autoPos.x : scale(item.xPosition));
+      let y = rtProps?.Y_POS != null ? Number(rtProps.Y_POS) * rtPropScale : (autoPos ? autoPos.y : scale(item.yPosition));
+      let rawW = rtProps?.WIDTH != null ? Number(rtProps.WIDTH) * rtPropScale : scale(item.width);
+      let rawH = rtProps?.HEIGHT != null ? Number(rtProps.HEIGHT) * rtPropScale : scale(item.height);
 
       const itemType = (item.itemType || '').toLowerCase();
       const nameUpper = (item.name || '').toUpperCase();
@@ -4026,6 +4041,7 @@
         const block = mod.blocks.find(b => b.name === object.dataset.previewBlock);
         const item = block.items.find(i => i.name === object.dataset.previewItem);
         const row = Number(object.dataset.previewRow);
+        preview.coordScale = coordScale;
         const control = preview.control(block, item, row);
         // Highlight the current record of multi-record blocks (Forms' current-record VA).
         if ((block.recordsDisplayed || 1) > 1

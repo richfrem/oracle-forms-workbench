@@ -63,8 +63,10 @@ window.FormsPreview = class FormsPreview {
     const dml = this.properties(item);
     const type = (item.itemType || '').toLowerCase();
     const entities = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
-    const label = (item.label || item.prompt || item.name)
-      .replace(/&(lt|gt|amp|quot|apos);/g, (_, name) => entities[name]);
+    const rtProps = this.runtimeItemProps?.[`${block.name}.${item.name}`.toUpperCase()];
+    const rtFlag = (v, dflt) => v == null ? dflt : (v === true || String(v).toUpperCase() === 'TRUE' || Number(v) === 1 || Number(v) === 4);
+    const rawLabel = rtProps?.LABEL != null && rtProps.LABEL !== '' ? String(rtProps.LABEL) : (item.label || item.prompt || item.name);
+    const label = rawLabel.replace(/&(lt|gt|amp|quot|apos);/g, (_, name) => entities[name]);
     const button = type.includes('button') || item.name.toUpperCase().startsWith('BTN');
     const checkbox = type.includes('check');
     const radio = type.includes('radio');
@@ -90,6 +92,7 @@ window.FormsPreview = class FormsPreview {
       control = document.createElement('button');
       control.type = 'button';
       control.textContent = label;
+      control.disabled = !rtFlag(rtProps?.ENABLED, item.enabled !== false);
       control.addEventListener('click', () => this.onAction(block, item, row));
     } else if (isList) {
       const curVal = this.values.get(key) || (colKey ? this.values.get(colKey) : null);
@@ -146,8 +149,24 @@ window.FormsPreview = class FormsPreview {
         control.title = 'List item';
       }
     } else {
-      control = document.createElement('input');
-      control.type = checkbox ? 'checkbox' : radio ? 'radio' : (item.concealData ? 'password' : 'text');
+      const scaledH = (item.height || 0) * (this.coordScale || 1);
+      const isMultiline = !checkbox && !radio && (
+        item.multiLine === true || dml.multiLine === true || item.showVerticalScrollbar === true || scaledH >= 40
+      );
+      if (isMultiline) {
+        control = document.createElement('textarea');
+        control.style.whiteSpace = 'pre-wrap';
+        control.style.resize = 'none';
+        control.style.overflowY = 'auto';
+        control.style.fontFamily = 'inherit';
+        control.style.fontSize = 'inherit';
+        control.style.width = '100%';
+        control.style.height = '100%';
+        control.style.boxSizing = 'border-box';
+      } else {
+        control = document.createElement('input');
+        control.type = checkbox ? 'checkbox' : radio ? 'radio' : (item.concealData ? 'password' : 'text');
+      }
       if (checkbox || radio) {
         control.checked = !!this.values.get(key);
         control.addEventListener('change', () => {

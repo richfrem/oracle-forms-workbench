@@ -69,6 +69,18 @@ pub fn dispatch(name_upper: &str, args: &[OracleValue], session: &mut FormSessio
         }
         "WEBUTIL_CLIENTINFO.GET_LANGUAGE" => Some(BuiltinResult::Value(OracleValue::varchar2("AMERICAN"))),
         "WEBUTIL_CLIENTINFO.GET_TIME_ZONE" => Some(BuiltinResult::Value(OracleValue::varchar2("UTC"))),
+        "WEBUTIL_CLIENTINFO.GET_SYSTEM_PROPERTY" => {
+            let prop = arg_text(args, 0).unwrap_or_default().trim().to_ascii_lowercase();
+            let val = match prop.as_str() {
+                "user.name" => session.db_username.clone().unwrap_or_else(|| "user".to_string()),
+                "os.name" => std::env::consts::OS.to_string(),
+                "file.separator" => "/".to_string(),
+                "path.separator" => ":".to_string(),
+                "user.home" | "java.io.tmpdir" => "/tmp".to_string(),
+                _ => String::new(),
+            };
+            Some(BuiltinResult::Value(OracleValue::varchar2(val)))
+        }
         "WEBUTIL_CLIENTINFO.GET_DATE_TIME" => {
             let secs = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)

@@ -243,6 +243,7 @@ impl SessionManager {
         let params = opts.parameters;
         std::thread::Builder::new()
             .name(format!("form-session-{}", id))
+            .stack_size(16 * 1024 * 1024)
             .spawn(move || {
                 std::thread::sleep(startup_delay);
                 crate::form_app::run(init, root, params, ready_tx);

@@ -179,6 +179,24 @@ pub fn call(name: &str, args: &[OracleValue]) -> Option<Result<OracleValue, Valu
                 }
                 None => OracleValue::Null,
             },
+            "TRANSLATE" if args.len() >= 3 => match (text(&a(0)), text(&a(1)), text(&a(2))) {
+                (Some(s), Some(from), Some(to)) => {
+                    let from_chars: Vec<char> = from.chars().collect();
+                    let to_chars: Vec<char> = to.chars().collect();
+                    let mut out = String::with_capacity(s.len());
+                    for ch in s.chars() {
+                        if let Some(idx) = from_chars.iter().position(|&c| c == ch) {
+                            if let Some(&rep) = to_chars.get(idx) {
+                                out.push(rep);
+                            }
+                        } else {
+                            out.push(ch);
+                        }
+                    }
+                    OracleValue::varchar2(out)
+                }
+                _ => OracleValue::Null,
+            },
             "CONCAT" if args.len() == 2 => OracleValue::varchar2(format!("{}{}", a(0).to_string_lossy(), a(1).to_string_lossy())),
             "CHR" => match int_arg(args, 0)? {
                 Some(n) => char::from_u32(n as u32).map(|c| OracleValue::varchar2(c.to_string())).unwrap_or_default(),

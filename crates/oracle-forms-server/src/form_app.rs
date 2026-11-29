@@ -212,6 +212,12 @@ fn build_session(app: &AppRef, id: u32, loaded: LoadedForm, params: &[(String, S
     };
     let is_own_none = matches!(&own_driver, Some(None));
     let driver = own_driver.unwrap_or(driver_shared);
+    let alert_titles: HashMap<String, String> = loaded
+        .module
+        .alerts
+        .iter()
+        .filter_map(|a| a.title.clone().filter(|t| !t.is_empty()).map(|t| (a.name.to_ascii_uppercase(), t)))
+        .collect();
     let mut s = FormSession::new(loaded.module);
     s.cancel = cancel;
     for lib in &loaded.libraries {
@@ -259,7 +265,7 @@ fn build_session(app: &AppRef, id: u32, loaded: LoadedForm, params: &[(String, S
     for (k, v) in params {
         s.global_variables.insert(format!("PARAMETER.{}", k.to_ascii_uppercase()), OracleValue::varchar2(v.clone()));
     }
-    s.set_interaction_handler(interaction_handler(app, id));
+    s.set_interaction_handler(interaction_handler(app, id, alert_titles));
     if has_loader {
         let weak = Rc::downgrade(app);
         s.nav_handler = Some(Box::new(move |caller, spec| call_form(&weak, caller, spec)));
@@ -269,7 +275,7 @@ fn build_session(app: &AppRef, id: u32, loaded: LoadedForm, params: &[(String, S
 
 /// `SHOW_ALERT` / `SHOW_LOV`: hand the question to the waiting HTTP request, then block until
 /// the browser answers.
-fn interaction_handler(app: &AppRef, form_id: u32) -> oracle_forms_runtime::InteractionHandler {
+fn interaction_handler(app: &AppRef, form_id: u32, alert_titles: HashMap<String, String>) -> oracle_forms_runtime::InteractionHandler {
     let weak: Weak<RefCell<App>> = Rc::downgrade(app);
     let (shared, answer_rx, session_id) = {
         let a = app.borrow();
@@ -281,7 +287,7 @@ fn interaction_handler(app: &AppRef, form_id: u32) -> oracle_forms_runtime::Inte
             InteractionRequest::ShowAlert { alert_name, message, button1, button2, button3, default_button } => (
                 Awaiting::Alert,
                 json!({ "alert": {
-                    "alertName": alert_name, "message": message,
+                    "alertName": alert_name, "title": alert_titles.get(alert_name), "message": message,
                     "button1": button1, "button2": button2, "button3": button3, "defaultButton": default_button,
                 } }),
             ),

@@ -1435,3 +1435,20 @@ fn execute_trigger_runs_named_triggers_and_item_properties_accept_unqualified_na
     assert_eq!((global(&s, "HIT"), global(&s, "F")), ("yes".into(), "failed".into()), "{:?}", s.trace_log);
     assert_eq!(s.get_item_property(&format!("{block}.{item}"), "LABEL").to_string_lossy(), "L");
 }
+
+#[test]
+fn cursor_style_round_trips_and_alert_button_labels_can_change() {
+    let mut s = objects_session();
+    exec(
+        &mut s,
+        "BEGIN :GLOBAL.BEFORE := GET_APPLICATION_PROPERTY(CURSOR_STYLE); SET_APPLICATION_PROPERTY(CURSOR_STYLE, 'BUSY'); \
+           :GLOBAL.DURING := GET_APPLICATION_PROPERTY(CURSOR_STYLE); \
+           SET_APPLICATION_PROPERTY(CURSOR_STYLE, :GLOBAL.BEFORE); :GLOBAL.AFTER := GET_APPLICATION_PROPERTY(CURSOR_STYLE); END;",
+    );
+    assert_eq!((global(&s, "BEFORE"), global(&s, "DURING"), global(&s, "AFTER")), ("DEFAULT".into(), "BUSY".into(), "DEFAULT".into()));
+    let alert = s.alerts.keys().next().cloned();
+    if let Some(a) = alert {
+        exec(&mut s, &format!("BEGIN SET_ALERT_BUTTON_PROPERTY('{a}', ALERT_BUTTON1, LABEL, 'Go'); END;"));
+        assert_eq!(s.alerts[&a].button1, "Go");
+    }
+}

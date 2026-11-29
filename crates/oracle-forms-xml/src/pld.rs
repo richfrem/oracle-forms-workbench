@@ -112,6 +112,8 @@ impl PldParser {
             runtime_comp: None,
             title: None,
             console_window: None,
+            horizontal_toolbar_canvas: None,
+            vertical_toolbar_canvas: None,
             object_groups: Vec::new(),
             form_reports: Vec::new(),
             extra_attrs: Default::default(),

@@ -397,8 +397,9 @@ fn aggregate(app: &AppRef, id: u32) -> Value {
     let Some(slot) = a.slots.iter_mut().find(|s| s.id == id) else {
         return json!({ "sessionId": sid, "error": "The form is no longer open", "forms": forms, "activeForm": active });
     };
-    let mut state = match &slot.session {
+    let mut state = match &mut slot.session {
         Some(s) => {
+            oracle_forms_runtime::windows::sync_focus(s);
             let mut v = snapshot(s, &sid, &backend, &mut slot.cursor, &slot.missing);
             v["sourceFile"] = json!(s.module.source_file);
             v

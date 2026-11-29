@@ -159,6 +159,7 @@ pub fn generate_2column_layout(
         visual_attribute: None,
         inherited: None,
         tab_pages: Vec::new(),
+        ..Default::default()
     };
 
     let window = WindowInfo {
@@ -169,6 +170,7 @@ pub fn generate_2column_layout(
         height: Some(max_canvas_height),
         horizontal_toolbar_canvas_name: None,
         vertical_toolbar_canvas_name: None,
+        ..Default::default()
     };
 
     GeneratedLayout {

@@ -955,7 +955,7 @@ fn menu_item_lookup_is_strict_once_a_custom_menu_is_loaded() {
     let mut s = objects_session();
     s.module.menus.push(oracle_forms_core::model::MenuInfo {
         name: "MAIN".into(),
-        items: vec![oracle_forms_core::model::MenuItemInfo { name: "SAVE".into(), label: Some("Save".into()), command_type: None, sub_menu_name: None, menu_item_type: None, command_ref: None, command_text: None, text_encoding: Default::default() }],
+        items: vec![oracle_forms_core::model::MenuItemInfo { name: "SAVE".into(), label: Some("Save".into()), ..Default::default() }],
     });
     exec(&mut s, "BEGIN :GLOBAL.LB := GET_MENU_ITEM_PROPERTY('MAIN.SAVE', LABEL); IF ID_NULL(FIND_MENU_ITEM('MAIN.GONE')) THEN :GLOBAL.G := 'null'; END IF; SET_MENU_ITEM_PROPERTY('MAIN.GONE', ENABLED, PROPERTY_FALSE); IF FORM_FAILURE THEN :GLOBAL.F := 'failed'; END IF; END;");
     assert_eq!((global(&s, "LB"), global(&s, "G"), global(&s, "F")), ("Save".into(), "null".into(), "failed".into()));
@@ -964,7 +964,7 @@ fn menu_item_lookup_is_strict_once_a_custom_menu_is_loaded() {
 #[test]
 fn menu_paths_are_validated_in_full_and_same_named_items_stay_distinct() {
     use oracle_forms_core::model::{MenuInfo, MenuItemInfo};
-    let item = |n: &str, l: &str| MenuItemInfo { name: n.into(), label: Some(l.into()), command_type: None, sub_menu_name: None, menu_item_type: None, command_ref: None, command_text: None, text_encoding: Default::default() };
+    let item = |n: &str, l: &str| MenuItemInfo { name: n.into(), label: Some(l.into()), ..Default::default() };
     let mut s = objects_session();
     s.module.menus.push(MenuInfo { name: "MENU_A".into(), items: vec![item("SAVE", "Save A"), item("ONLY_A", "Only A")] });
     s.module.menus.push(MenuInfo { name: "MENU_B".into(), items: vec![item("SAVE", "Save B"), item("ONLY_B", "Only B")] });
@@ -1224,7 +1224,7 @@ fn forms_mdi_window_constant_is_recognized_in_window_properties() {
     );
     assert_eq!(st, ExecutionStatus::Success(None), "{:?} {:?}", s.trace_log, s.messages);
     assert_eq!(global(&s, "W"), "MDI");
-    assert!(s.trace_log.iter().any(|t| t == "UI_PROPERTY_NOT_RENDERED: SET_WINDOW_PROPERTY"));
+    assert!(s.trace_log.iter().any(|t| t == "BUILTIN: SET_WINDOW_PROPERTY"));
 }
 
 #[test]
@@ -1417,4 +1417,21 @@ fn overloaded_handle_vs_varchar2_dispatches_to_handle_without_recursion() {
     let st = exec(&mut s, "BEGIN WIN_HELPER.CENTER('MAIN_WIN'); END;");
     assert_eq!(st, ExecutionStatus::Success(None), "{:?} {:?}", s.trace_log, s.messages);
     assert_eq!(global(&s, "KIND"), "HANDLE");
+}
+
+#[test]
+fn execute_trigger_runs_named_triggers_and_item_properties_accept_unqualified_names() {
+    use oracle_forms_core::model::{TriggerInfo, TriggerLevel};
+    let mut s = objects_session();
+    let mut t: TriggerInfo = s.module.triggers[0].clone();
+    t.name = "OPEN_DETAIL".into();
+    t.level = TriggerLevel::Form;
+    t.block_name = None;
+    t.item_name = None;
+    t.source_text = Some(":GLOBAL.HIT := 'yes';".into());
+    s.module.triggers.push(t);
+    let (block, item) = { let b = &s.module.blocks[0]; (b.name.clone(), b.items[0].name.clone()) };
+    exec(&mut s, &format!("BEGIN EXECUTE_TRIGGER('OPEN_DETAIL'); SET_ITEM_PROPERTY('{item}', LABEL, 'L'); EXECUTE_TRIGGER('NOPE'); IF FORM_FAILURE THEN :GLOBAL.F := 'failed'; END IF; END;"));
+    assert_eq!((global(&s, "HIT"), global(&s, "F")), ("yes".into(), "failed".into()), "{:?}", s.trace_log);
+    assert_eq!(s.get_item_property(&format!("{block}.{item}"), "LABEL").to_string_lossy(), "L");
 }

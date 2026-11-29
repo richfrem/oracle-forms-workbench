@@ -39,7 +39,13 @@ struct BlockBuilder {
     next_navigation_block_name: Option<String>,
     previous_navigation_block_name: Option<String>,
     show_scrollbar: Option<bool>,
+    scrollbar_canvas_name: Option<String>,
+    scrollbar_x_position: Option<i32>,
+    scrollbar_y_position: Option<i32>,
+    scrollbar_width: Option<i32>,
+    scrollbar_length: Option<i32>,
     visual_attribute: Option<String>,
+    record_visual_attribute: Option<String>,
     dml_data_type: Option<String>,
     query_data_source_type: Option<String>,
     extra_attrs: BTreeMap<String, String>,
@@ -85,10 +91,14 @@ struct ItemBuilder {
     font_weight: Option<String>,
     font_style: Option<String>,
     visual_attribute: Option<String>,
+    prompt_visual_attribute: Option<String>,
+    record_visual_attribute: Option<String>,
     prompt_fore_color: Option<String>,
     prompt_font_name: Option<String>,
     prompt_font_size: Option<i32>,
     prompt_font_weight: Option<String>,
+    multi_line: Option<bool>,
+    show_vertical_scrollbar: Option<bool>,
     radio_buttons: Vec<RadioButtonInfo>,
     list_elements: Vec<ListItemElementInfo>,
     enabled: bool,
@@ -121,6 +131,7 @@ struct CanvasBuilder {
     back_color: Option<String>,
     visual_attribute: Option<String>,
     inherited: Option<InheritanceRef>,
+    visible: Option<bool>,
     tab_pages: Vec<TabPageInfo>,
 }
 
@@ -129,6 +140,12 @@ pub struct FormsXmlParser;
 impl FormsXmlParser {
     pub fn parse(key: &ModuleKey, converted_file: &Path, module_cache_dir: &Path) -> Result<ModuleIndex> {
         let content_bytes = fs::read(converted_file)?;
+        Self::parse_bytes(key, &content_bytes, converted_file, module_cache_dir)
+    }
+
+    /// Parses `content_bytes` as the content of `converted_file` (used for inheritance-resolved text, whose line
+    /// numbers match the file on disk).
+    pub fn parse_bytes(key: &ModuleKey, content_bytes: &[u8], converted_file: &Path, module_cache_dir: &Path) -> Result<ModuleIndex> {
         let xml_path = cache_relative(converted_file, module_cache_dir);
         let mut sidecars = PlsqlSidecars::new(module_cache_dir);
 
@@ -190,7 +207,7 @@ impl FormsXmlParser {
 
         let mut stack: Vec<Frame> = Vec::new();
 
-        let mut reader = Reader::from_reader(content_bytes.as_slice());
+        let mut reader = Reader::from_reader(content_bytes);
         reader.config_mut().trim_text(true);
 
         let mut buf = Vec::new();
@@ -358,10 +375,24 @@ impl FormsXmlParser {
             c
         }).collect();
 
+        let classed_windows = windows.into_iter().map(|mut w| {
+            w.property_class = w.property_class.filter(|s| declared.contains(&s.to_ascii_uppercase()));
+            w
+        }).collect();
+
         let classed_details = property_class_details.into_iter().map(|mut d| {
             d.property_class = d.property_class.filter(|s| declared.contains(&s.to_ascii_uppercase()));
             d
         }).collect();
+
+        let horizontal_toolbar_canvas = module_extra_attrs
+            .get("HorizontalToolbarCanvas")
+            .or_else(|| module_extra_attrs.get("HorizontalToolbarCanvasName"))
+            .cloned();
+        let vertical_toolbar_canvas = module_extra_attrs
+            .get("VerticalToolbarCanvas")
+            .or_else(|| module_extra_attrs.get("VerticalToolbarCanvasName"))
+            .cloned();
 
         let now = chrono_iso_now();
 
@@ -380,7 +411,7 @@ impl FormsXmlParser {
             attached_libraries,
             lovs,
             record_groups,
-            windows,
+            windows: classed_windows,
             canvases: classed_canvases,
             graphics,
             alerts,
@@ -398,6 +429,8 @@ impl FormsXmlParser {
             runtime_comp,
             title: module_title,
             console_window,
+            horizontal_toolbar_canvas,
+            vertical_toolbar_canvas,
             object_groups,
             form_reports,
             extra_attrs: module_extra_attrs,
@@ -505,10 +538,11 @@ impl FormsXmlParser {
             "Block" => {
                 if matches!(parent_element.as_deref(), Some("FormModule") | Some("ObjectLibraryTab")) {
                     let source = get_attr(e, "QueryDataSourceName").map(|s| decode_double_escaped(&s));
-                    let records_disp = get_int_attr(e, "RecordsDisplayCount")
-                        .or_else(|| get_int_attr(e, "RecordsDisplayed"))
-                        .unwrap_or(1);
-                    let dist = get_int_attr(e, "DistanceBetweenRecords").unwrap_or(0);
+                    let raw_records_disp = get_int_attr(e, "RecordsDisplayCount")
+                        .or_else(|| get_int_attr(e, "RecordsDisplayed"));
+                    let records_disp = raw_records_disp.unwrap_or(1);
+                    let raw_dist = get_int_attr(e, "DistanceBetweenRecords");
+                    let dist = raw_dist.unwrap_or(0);
                     let orient = get_attr(e, "RecordOrientation").unwrap_or_else(|| "Vertical".to_string());
 
                     *current_block = Some(BlockBuilder {
@@ -528,7 +562,13 @@ impl FormsXmlParser {
                         next_navigation_block_name: get_attr(e, "NextNavigationBlockName"),
                         previous_navigation_block_name: get_attr(e, "PreviousNavigationBlockName"),
                         show_scrollbar: get_bool_attr(e, "ShowScrollbar"),
+                        scrollbar_canvas_name: get_attr(e, "ScrollbarCanvasName"),
+                        scrollbar_x_position: get_int_attr(e, "ScrollbarXPosition"),
+                        scrollbar_y_position: get_int_attr(e, "ScrollbarYPosition"),
+                        scrollbar_width: get_int_attr(e, "ScrollbarWidth"),
+                        scrollbar_length: get_int_attr(e, "ScrollbarLength"),
                         visual_attribute: get_attr(e, "VisualAttributeName"),
+                        record_visual_attribute: get_attr(e, "RecordVisualAttributeGroupName"),
                         dml_data_type: get_attr(e, "DMLDataType"),
                         query_data_source_type: get_attr(e, "QueryDataSourceType"),
                         extra_attrs: collect_attrs(e),
@@ -578,7 +618,8 @@ impl FormsXmlParser {
                     let block_dist = current_block.as_ref().map(|b| b.distance_between_records).unwrap_or(0);
                     let raw_items_disp = get_int_attr(e, "ItemsDisplay")
                         .or_else(|| get_int_attr(e, "ItemsDisplayed"));
-                    let dist = get_int_attr(e, "DistanceBetweenRecords").unwrap_or(block_dist);
+                    let raw_dist = get_int_attr(e, "DistanceBetweenRecords");
+                    let dist = raw_dist.unwrap_or(block_dist);
 
                     let raw_type = get_attr(e, "ItemType");
                     let parent_name = get_attr(e, "ParentName").unwrap_or_default();
@@ -587,6 +628,8 @@ impl FormsXmlParser {
                     let name_upper = name.as_deref().unwrap_or("").to_ascii_uppercase();
                     let parent_upper = parent_name.to_ascii_uppercase();
 
+                    // A caption alone suggests a button, but not on an item that stores data.
+                    let is_data_item = ["MaximumLength", "DataType", "ColumnName", "QueryLength"].iter().any(|a| get_attr(e, a).is_some());
                     let resolved_type = raw_type.or_else(|| {
                         if name_upper.starts_with("CHK") || parent_upper.contains("CHECK") {
                             Some("Check Box".to_string())
@@ -595,7 +638,7 @@ impl FormsXmlParser {
                         } else if name_upper.starts_with("BTN")
                             || name_upper.contains("BUTTON")
                             || parent_upper.contains("BUTTON")
-                            || (label.is_some() && prompt.is_none())
+                            || (label.is_some() && prompt.is_none() && !is_data_item)
                         {
                             Some("Push Button".to_string())
                         } else {
@@ -630,6 +673,11 @@ impl FormsXmlParser {
                     let raw_prompt_edge = get_attr(e, "PromptAttachmentEdge");
                     let raw_prompt_offset = get_int_attr(e, "PromptAttachmentOffset");
                     let raw_prompt_align = get_attr(e, "PromptAlign");
+                    let default_edge = if raw_prompt_edge.is_none() && !is_push_button && block_records > 1 && items_disp > 1 {
+                        "Top".to_string()
+                    } else {
+                        "Start".to_string()
+                    };
 
                     *current_item = Some(ItemBuilder {
                         name: name.clone().unwrap_or_default(),
@@ -655,7 +703,7 @@ impl FormsXmlParser {
                         prompt_edge_set: raw_prompt_edge.is_some(),
                         prompt_offset_set: raw_prompt_offset.is_some(),
                         prompt_align_set: raw_prompt_align.is_some(),
-                        prompt_attachment_edge: raw_prompt_edge.unwrap_or_else(|| "Start".to_string()),
+                        prompt_attachment_edge: raw_prompt_edge.unwrap_or(default_edge),
                         prompt_attachment_offset: raw_prompt_offset.unwrap_or(5),
                         prompt_align: raw_prompt_align.unwrap_or_else(|| "Start".to_string()),
                         prompt_align_offset: get_int_attr(e, "PromptAlignOffset").unwrap_or(0),
@@ -670,10 +718,14 @@ impl FormsXmlParser {
                         font_weight: get_attr(e, "FontWeight"),
                         font_style: get_attr(e, "FontStyle"),
                         visual_attribute: get_attr(e, "VisualAttributeName"),
+                        prompt_visual_attribute: get_attr(e, "PromptVisualAttributeName"),
+                        record_visual_attribute: get_attr(e, "RecordVisualAttributeGroupName"),
                         prompt_fore_color: get_attr(e, "PromptForegroundColor"),
                         prompt_font_name: get_attr(e, "PromptFontName"),
                         prompt_font_size: get_int_attr(e, "PromptFontSize"),
                         prompt_font_weight: get_attr(e, "PromptFontWeight"),
+                        multi_line: get_bool_attr(e, "MultiLine"),
+                        show_vertical_scrollbar: get_bool_attr(e, "ShowVerticalScrollbar"),
                         radio_buttons: Vec::new(),
                         list_elements: Vec::new(),
                         enabled,
@@ -723,6 +775,7 @@ impl FormsXmlParser {
                     canvas_type: get_attr(e, "CanvasType"),
                     window_name: get_attr(e, "WindowName"),
                     property_class: local_parent_name(e, module_name),
+                    visible: get_bool_attr(e, "Visible"),
                     raise_on_enter: get_bool_attr(e, "RaiseOnEnter"),
                     width: get_int_attr(e, "Width").unwrap_or(800),
                     height: get_int_attr(e, "Height").unwrap_or(600),
@@ -813,7 +866,9 @@ impl FormsXmlParser {
                 if parent_element.as_deref() == Some("CompoundText") {
                     if let Some(g) = graphics.last_mut() {
                         let seg_text = get_attr(e, "Text").map(|s| decode_double_escaped(&s).text);
-                        if let Some(ref st) = seg_text {
+                        // GraphicsText already holds the whole text; segments only add style then.
+                        let has_text = g.extra_attrs.contains_key("GraphicsText") || g.extra_attrs.contains_key("Text");
+                        if let Some(st) = seg_text.as_ref().filter(|_| !has_text) {
                             match g.graphics_text {
                                 Some(ref mut existing) if !existing.is_empty() => {
                                     existing.push('\n');
@@ -1034,6 +1089,19 @@ impl FormsXmlParser {
                     height: get_int_attr(e, "Height"),
                     horizontal_toolbar_canvas_name: get_attr(e, "HorizontalToolbarCanvasName"),
                     vertical_toolbar_canvas_name: get_attr(e, "VerticalToolbarCanvasName"),
+                    property_class: local_parent_name(e, module_name),
+                    inherited,
+                    minimize_allowed: get_bool_attr(e, "MinimizeAllowed"),
+                    maximize_allowed: get_bool_attr(e, "MaximizeAllowed"),
+                    resize_allowed: get_bool_attr(e, "ResizeAllowed"),
+                    window_style: get_attr(e, "WindowStyle"),
+                    visual_attribute: get_attr(e, "VisualAttributeName"),
+                    back_color: get_attr(e, "BackColor"),
+                    x_position: get_int_attr(e, "XPosition"),
+                    y_position: get_int_attr(e, "YPosition"),
+                    close_allowed: get_bool_attr(e, "ClearAllowed"),
+                    hide_on_exit: get_bool_attr(e, "HideOnExit"),
+                    primary_canvas: get_attr(e, "PrimaryCanvas"),
                 });
             }
             "Alert" => {
@@ -1138,6 +1206,9 @@ impl FormsXmlParser {
                         command_type: get_attr(e, "CommandType"),
                         sub_menu_name: get_attr(e, "SubMenuName"),
                         menu_item_type: get_attr(e, "MenuItemType"),
+                        visible: get_bool_attr(e, "Visible"),
+                        enabled: get_bool_attr(e, "Enabled"),
+                        magic_item: get_attr(e, "MagicItem"),
                         command_ref,
                         command_text: command.as_ref().map(|c| c.text.clone()),
                         text_encoding: command.map(|c| c.encoding).unwrap_or_default(),
@@ -1280,7 +1351,13 @@ impl FormsXmlParser {
                         next_navigation_block_name: b.next_navigation_block_name,
                         previous_navigation_block_name: b.previous_navigation_block_name,
                         show_scrollbar: b.show_scrollbar,
+                        scrollbar_canvas_name: b.scrollbar_canvas_name,
+                        scrollbar_x_position: b.scrollbar_x_position,
+                        scrollbar_y_position: b.scrollbar_y_position,
+                        scrollbar_width: b.scrollbar_width,
+                        scrollbar_length: b.scrollbar_length,
                         visual_attribute: b.visual_attribute,
+                        record_visual_attribute: b.record_visual_attribute,
                         dml_data_type: b.dml_data_type,
                         query_data_source_type: b.query_data_source_type,
                         extra_attrs: b.extra_attrs,
@@ -1331,10 +1408,14 @@ impl FormsXmlParser {
                             font_weight: i.font_weight,
                             font_style: i.font_style,
                             visual_attribute: i.visual_attribute,
+                            prompt_visual_attribute: i.prompt_visual_attribute,
+                            record_visual_attribute: i.record_visual_attribute,
                             prompt_fore_color: i.prompt_fore_color,
                             prompt_font_name: i.prompt_font_name,
                             prompt_font_size: i.prompt_font_size,
                             prompt_font_weight: i.prompt_font_weight,
+                            multi_line: i.multi_line,
+                            show_vertical_scrollbar: i.show_vertical_scrollbar,
                             radio_buttons: i.radio_buttons,
                             list_elements: i.list_elements,
                             enabled: i.enabled,
@@ -1358,6 +1439,7 @@ impl FormsXmlParser {
                         canvas_type: c.canvas_type,
                         window_name: c.window_name,
                         property_class: c.property_class,
+                        visible: c.visible,
                         raise_on_enter: c.raise_on_enter,
                         width: c.width,
                         height: c.height,

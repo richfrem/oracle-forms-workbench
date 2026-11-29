@@ -224,6 +224,8 @@ pub struct RuntimeObjects {
     pub menu_items: HashMap<String, HashMap<String, OracleValue>>,
     /// `SET_RECORD_PROPERTY(VISUAL_ATTRIBUTE)` (`BLOCK.record` -> attribute name).
     pub record_visuals: HashMap<String, String>,
+    /// Windows, views and images as form code and navigation left them.
+    pub display: crate::windows::DisplayState,
     started: Instant,
     skew_ms: i64,
     anonymous: u64,
@@ -243,6 +245,7 @@ impl Default for RuntimeObjects {
             list_elements: HashMap::new(),
             menu_items: HashMap::new(),
             record_visuals: HashMap::new(),
+            display: Default::default(),
             started: Instant::now(),
             skew_ms: 0,
             anonymous: 0,
@@ -254,7 +257,7 @@ impl RuntimeObjects {
     /// Creates the design-time record groups of `module` (the `DEFAULT` parameter list
     /// does not exist until a form creates it).
     pub fn from_module(module: &ModuleIndex) -> Self {
-        let mut o = Self::default();
+        let mut o = Self { display: crate::windows::DisplayState::from_module(module), ..Self::default() };
         for rg in &module.record_groups {
             o.record_groups.insert(rg.name.to_ascii_uppercase(), RecordGroup::from_definition(rg));
         }

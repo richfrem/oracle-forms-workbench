@@ -68,6 +68,8 @@ Symptom, cause, fix. Windows-only problems (WSL, `/mnt/c`, the Podman runtime di
 | The Rust app: `Address already in use` | Another copy holds port 7070 | `lsof -i :7070`; stop only a process you started |
 | Preview in Oracle reports a check as missing | A container, the servlet, Java, or Python is not available to the server | `GET http://127.0.0.1:7070/api/forms/oracle-preview/readiness`; the list of what must be true first is in [windows-podman-status-log.md](windows-podman-status-log.md) |
 | Samples keep appearing as `samples/*_edited_N_fmb.xml` | An old running app, or Save & launch used for testing | Restart the app on the current build; do not use Save & launch to test |
+| Live form in the Rust app has wrong sizes, colours, item types or windows | The XML export has no `ParentName` links (12c export without its parent modules) | Re-export with 14c Forms2XML beside the dependencies; see `inheriting-forms-and-xml-roundtrip.md` section 4b |
+| Message icon or other `READ_IMAGE_FILE` image is missing | The file is not in a folder the server searches | Put it in a `public*` or `images` folder of `OFW_WORK_DIR`, beside the form, or list folders in `OFW_IMAGES_DIR` |
 
 ## Dependency lookup and external databases
 

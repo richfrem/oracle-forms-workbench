@@ -43,3 +43,10 @@ rust-embed = { version = "8.5", features = ["interpolate-folder-path"] }
 mime_guess = "2.0"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# Forms XML (with its parent modules) is parsed on every open; unoptimized parsing takes seconds on large forms.
+[profile.dev.package.oracle-forms-xml]
+opt-level = 2
+
+[profile.dev.package.quick-xml]
+opt-level = 2

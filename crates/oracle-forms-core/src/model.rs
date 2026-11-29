@@ -506,6 +506,10 @@ pub struct ItemInfo {
     #[serde(default)]
     pub visual_attribute: Option<String>,
     #[serde(default)]
+    pub prompt_visual_attribute: Option<String>,
+    #[serde(default)]
+    pub record_visual_attribute: Option<String>,
+    #[serde(default)]
     pub prompt_fore_color: Option<String>,
     #[serde(default)]
     pub prompt_font_name: Option<String>,
@@ -513,6 +517,10 @@ pub struct ItemInfo {
     pub prompt_font_size: Option<i32>,
     #[serde(default)]
     pub prompt_font_weight: Option<String>,
+    #[serde(default)]
+    pub multi_line: Option<bool>,
+    #[serde(default)]
+    pub show_vertical_scrollbar: Option<bool>,
     #[serde(default)]
     pub radio_buttons: Vec<RadioButtonInfo>,
     #[serde(default)]
@@ -581,10 +589,14 @@ impl Default for ItemInfo {
             font_weight: None,
             font_style: None,
             visual_attribute: None,
+            prompt_visual_attribute: None,
+            record_visual_attribute: None,
             prompt_fore_color: None,
             prompt_font_name: None,
             prompt_font_size: None,
             prompt_font_weight: None,
+            multi_line: None,
+            show_vertical_scrollbar: None,
             radio_buttons: vec![],
             list_elements: vec![],
             enabled: true,
@@ -639,7 +651,19 @@ pub struct BlockInfo {
     #[serde(default)]
     pub show_scrollbar: Option<bool>,
     #[serde(default)]
+    pub scrollbar_canvas_name: Option<String>,
+    #[serde(default)]
+    pub scrollbar_x_position: Option<i32>,
+    #[serde(default)]
+    pub scrollbar_y_position: Option<i32>,
+    #[serde(default)]
+    pub scrollbar_width: Option<i32>,
+    #[serde(default)]
+    pub scrollbar_length: Option<i32>,
+    #[serde(default)]
     pub visual_attribute: Option<String>,
+    #[serde(default)]
+    pub record_visual_attribute: Option<String>,
     #[serde(default)]
     pub dml_data_type: Option<String>,
     #[serde(default)]
@@ -670,7 +694,13 @@ impl Default for BlockInfo {
             next_navigation_block_name: None,
             previous_navigation_block_name: None,
             show_scrollbar: None,
+            scrollbar_canvas_name: None,
+            scrollbar_x_position: None,
+            scrollbar_y_position: None,
+            scrollbar_width: None,
+            scrollbar_length: None,
             visual_attribute: None,
+            record_visual_attribute: None,
             dml_data_type: None,
             query_data_source_type: None,
             extra_attrs: BTreeMap::new(),
@@ -723,6 +753,33 @@ pub struct CanvasInfo {
     pub inherited: Option<InheritanceRef>,
     #[serde(default)]
     pub tab_pages: Vec<TabPageInfo>,
+    #[serde(default)]
+    pub visible: Option<bool>,
+}
+
+impl Default for CanvasInfo {
+    fn default() -> Self {
+        Self {
+            name: String::new(),
+            canvas_type: None,
+            window_name: None,
+            property_class: None,
+            raise_on_enter: None,
+            width: default_canvas_width(),
+            height: default_canvas_height(),
+            viewport_width: None,
+            viewport_height: None,
+            viewport_x_position: 0,
+            viewport_y_position: 0,
+            viewport_x_position_on_canvas: None,
+            viewport_y_position_on_canvas: None,
+            back_color: None,
+            visual_attribute: None,
+            inherited: None,
+            tab_pages: Vec::new(),
+            visible: None,
+        }
+    }
 }
 
 fn default_canvas_width() -> i32 { 800 }
@@ -1009,7 +1066,7 @@ pub struct RecordGroupColumnInfo {
     pub rows: Vec<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct WindowInfo {
     pub name: String,
@@ -1019,6 +1076,32 @@ pub struct WindowInfo {
     pub height: Option<i32>,
     pub horizontal_toolbar_canvas_name: Option<String>,
     pub vertical_toolbar_canvas_name: Option<String>,
+    #[serde(default)]
+    pub property_class: Option<String>,
+    #[serde(default)]
+    pub inherited: Option<InheritanceRef>,
+    #[serde(default)]
+    pub minimize_allowed: Option<bool>,
+    #[serde(default)]
+    pub maximize_allowed: Option<bool>,
+    #[serde(default)]
+    pub resize_allowed: Option<bool>,
+    #[serde(default)]
+    pub window_style: Option<String>,
+    #[serde(default)]
+    pub visual_attribute: Option<String>,
+    #[serde(default)]
+    pub back_color: Option<String>,
+    #[serde(default)]
+    pub x_position: Option<i32>,
+    #[serde(default)]
+    pub y_position: Option<i32>,
+    #[serde(default)]
+    pub close_allowed: Option<bool>,
+    #[serde(default)]
+    pub hide_on_exit: Option<bool>,
+    #[serde(default)]
+    pub primary_canvas: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -1083,7 +1166,7 @@ pub struct PropertyClassInfo {
     pub extra_attrs: BTreeMap<String, String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct MenuItemInfo {
     pub name: String,
@@ -1093,6 +1176,12 @@ pub struct MenuItemInfo {
     pub sub_menu_name: Option<String>,
     #[serde(default)]
     pub menu_item_type: Option<String>,
+    #[serde(default)]
+    pub visible: Option<bool>,
+    #[serde(default)]
+    pub enabled: Option<bool>,
+    #[serde(default)]
+    pub magic_item: Option<String>,
     pub command_ref: Option<SourceRef>,
     #[serde(default)]
     pub command_text: Option<String>,
@@ -1195,6 +1284,10 @@ pub struct ModuleIndex {
     pub title: Option<String>,
     #[serde(default)]
     pub console_window: Option<String>,
+    #[serde(default)]
+    pub horizontal_toolbar_canvas: Option<String>,
+    #[serde(default)]
+    pub vertical_toolbar_canvas: Option<String>,
     #[serde(default)]
     pub object_groups: Vec<ObjectGroupInfo>,
     #[serde(default)]

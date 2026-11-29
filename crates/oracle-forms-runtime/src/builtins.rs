@@ -44,7 +44,7 @@ pub const FORMS_CONSTANTS: &[&str] = &[
     "BUTTON1", "BUTTON2", "BUTTON3", "ALL_RECORDS", "FIRST_RECORD", "NEXT_RECORD", "LAST_RECORD",
     "HIDE", "NO_HIDE", "DO_REPLACE", "NO_REPLACE", "FORMS_BUILTIN", "FORMS_MDI_WINDOW", "PROPERTY_ON", "PROPERTY_OFF",
     "CURSOR_STYLE", "SHARE_LIBRARY_DATA", "NO_SHARE_LIBRARY_DATA", "NEXT_NAVIGATION_ITEM", "PREVIOUS_NAVIGATION_ITEM",
-    "ITEM_CANVAS", "BLOCK_NAME", "NAVIGATION_STYLE",
+    "ITEM_CANVAS", "BLOCK_NAME", "WINDOW_SIZE", "HIDE_ON_EXIT", "WINDOW_NAME", "VIEW_SIZE", "DISPLAY_POSITION", "VIEWPORT_X_POS", "VIEWPORT_Y_POS", "NAVIGATION_STYLE",
 ];
 
 /// `WEB.SHOW_DOCUMENT(url [, target])`: asks the browser to open a document. Only `http`,
@@ -205,12 +205,30 @@ pub fn dispatch(name: &str, args: &[OracleValue], session: &mut FormSession) -> 
             Some(key) => nav(session.do_key(&key)),
             None => BuiltinResult::Failure("DO_KEY requires a built-in name".into()),
         },
-        "SYNCHRONIZE" => BuiltinResult::Void,
+        // Runs a user-named (or any) trigger in the current item's scope.
+        "EXECUTE_TRIGGER" => match arg_text(args, 0).filter(|t| !t.trim().is_empty()) {
+            Some(name) => {
+                let name = name.trim().to_ascii_uppercase();
+                if !session.module.triggers.iter().any(|t| t.name.eq_ignore_ascii_case(&name)) {
+                    BuiltinResult::Failure(format!("FRM-41028: Unknown trigger {name}."))
+                } else {
+                    let (block, item) = session
+                        .system
+                        .cursor_item
+                        .as_deref()
+                        .and_then(|ci| ci.split_once('.'))
+                        .map(|(b, i)| (Some(b.to_string()), Some(i.to_string())))
+                        .unwrap_or((None, None));
+                    match session.dispatch_event(&name, item.as_deref(), block.as_deref()) {
+                        crate::trigger::TriggerResult::Success => BuiltinResult::Void,
+                        crate::trigger::TriggerResult::Failure(m) | crate::trigger::TriggerResult::UnhandledException(m) => BuiltinResult::Failure(m),
+                    }
+                }
+            }
+            None => BuiltinResult::Failure("EXECUTE_TRIGGER requires a trigger name".into()),
+        },
+        "SYNCHRONIZE" | "VALIDATE" | "DISPLAY_ERROR" => BuiltinResult::Void,
         "BELL" | "PAUSE" | "REDISPLAY" => BuiltinResult::Void,
-        "READ_IMAGE_FILE" => {
-            session.trace_log.push("UI_PROPERTY_NOT_RENDERED: READ_IMAGE_FILE".to_string());
-            BuiltinResult::Void
-        }
         "CHECK_PACKAGE_FAILURE" => {
             if session.last_builtin_failed {
                 BuiltinResult::Raise {
@@ -230,6 +248,9 @@ pub fn dispatch(name: &str, args: &[OracleValue], session: &mut FormSession) -> 
         "ERROR_TEXT" | "DBMS_ERROR_TEXT" => BuiltinResult::Value(OracleValue::varchar2(session.last_error_text.clone().unwrap_or_default())),
         "ERROR_CODE" | "DBMS_ERROR_CODE" => BuiltinResult::Value(OracleValue::number(if session.last_builtin_failed { 1.0 } else { 0.0 })),
         "ERROR_TYPE" => BuiltinResult::Value(OracleValue::varchar2(if session.last_builtin_failed { "FRM" } else { "" })),
+        // Workbench messages carry no FRM number; 0 is what Forms reports when there is none.
+        "MESSAGE_CODE" => BuiltinResult::Value(OracleValue::int(0)),
+        "MESSAGE_TYPE" => BuiltinResult::Value(OracleValue::varchar2(if session.messages.is_empty() { "" } else { "FRM" })),
         "MESSAGE_TEXT" => BuiltinResult::Value(OracleValue::varchar2(session.messages.last().cloned().unwrap_or_default())),
 
         // Messages & alerts
@@ -332,7 +353,18 @@ pub fn dispatch(name: &str, args: &[OracleValue], session: &mut FormSession) -> 
             }
         }
         "GET_ITEM_PROPERTY" => match (arg_text(args, 0), arg_text(args, 1)) {
-            (Some(item), Some(prop)) => BuiltinResult::Value(session.get_item_property(&item, &prop)),
+            (Some(item), Some(prop)) => {
+                let up = prop.trim().to_ascii_uppercase();
+                // Set under one name, read under either.
+                let key = if up == "VISIBLE" { "DISPLAYED" } else { up.as_str() };
+                let set = session.get_item_property(&item, key);
+                BuiltinResult::Value(match (key, set.as_text().as_deref()) {
+                    (_, None) => crate::windows::item_property(session, &item, key),
+                    ("ENABLED" | "DISPLAYED" | "NAVIGABLE" | "UPDATEABLE" | "UPDATE_ALLOWED" | "INSERT_ALLOWED" | "REQUIRED" | "QUERYABLE", Some("4")) => OracleValue::varchar2("TRUE"),
+                    ("ENABLED" | "DISPLAYED" | "NAVIGABLE" | "UPDATEABLE" | "UPDATE_ALLOWED" | "INSERT_ALLOWED" | "REQUIRED" | "QUERYABLE", Some("5")) => OracleValue::varchar2("FALSE"),
+                    _ => set,
+                })
+            }
             _ => BuiltinResult::Value(OracleValue::Null),
         },
         "SET_BLOCK_PROPERTY" => match (arg_text(args, 0), arg_text(args, 1)) {
@@ -457,14 +489,9 @@ pub fn dispatch(name: &str, args: &[OracleValue], session: &mut FormSession) -> 
             }
         }
         // Visual-only properties: accepted so form logic continues; recorded in the trace.
-        "SET_WINDOW_PROPERTY" | "SET_CANVAS_PROPERTY" | "SET_VIEW_PROPERTY" | "SET_TAB_PAGE_PROPERTY"
-        | "SET_RADIO_BUTTON_PROPERTY" | "SET_FORM_PROPERTY" | "SHOW_VIEW" | "HIDE_VIEW"
-        | "SHOW_WINDOW" | "HIDE_WINDOW" | "SET_APPLICATION_PROPERTY" => {
+        "SET_TAB_PAGE_PROPERTY" | "SET_RADIO_BUTTON_PROPERTY" | "SET_FORM_PROPERTY" | "SET_APPLICATION_PROPERTY" => {
             session.trace_log.push(format!("UI_PROPERTY_NOT_RENDERED: {}", name_upper));
             BuiltinResult::Void
-        }
-        "GET_WINDOW_PROPERTY" | "GET_CANVAS_PROPERTY" | "GET_VIEW_PROPERTY" => {
-            BuiltinResult::Value(OracleValue::Null)
         }
 
         // Object lookup: ids are represented by the object name.
@@ -473,7 +500,7 @@ pub fn dispatch(name: &str, args: &[OracleValue], session: &mut FormSession) -> 
                 .and_then(|name| session.alerts.keys().find(|k| k.eq_ignore_ascii_case(&name)).cloned());
             BuiltinResult::Value(found.map(OracleValue::varchar2).unwrap_or(OracleValue::Null))
         }
-        "FIND_ITEM" | "FIND_BLOCK" | "FIND_WINDOW" | "FIND_CANVAS" | "FIND_VIEW"
+        "FIND_ITEM" | "FIND_BLOCK" | "FIND_CANVAS" | "FIND_VIEW"
         | "FIND_TAB_PAGE" | "FIND_RELATION" => {
             BuiltinResult::Value(args.first().cloned().unwrap_or(OracleValue::Null))
         }
@@ -489,6 +516,7 @@ pub fn dispatch(name: &str, args: &[OracleValue], session: &mut FormSession) -> 
                 .or_else(|| crate::textio::dispatch(name, args, session))
                 .or_else(|| crate::host::dispatch(name, args, session))
                 .or_else(|| crate::ui_builtins::dispatch(name, args, session))
+                .or_else(|| crate::windows::dispatch(name, args, session))
                 .or_else(|| show_document(name, args, session))
             {
                 Some(r) => r,

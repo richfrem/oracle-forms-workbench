@@ -848,6 +848,7 @@ pub fn decode_ros60050_module(bytes: &[u8]) -> Option<DecodedRosModule> {
                     visual_attribute: prop_str(rec, &vbytes, 0x0148),
                     inherited: None,
                     tab_pages: Vec::new(),
+                    ..Default::default()
                 });
             }
             0x58 => {
@@ -922,6 +923,7 @@ pub fn decode_ros60050_module(bytes: &[u8]) -> Option<DecodedRosModule> {
                     modal: prop_bool(rec, 0x00c2),
                     horizontal_toolbar_canvas_name: prop_str(rec, &vbytes, 0x007e),
                     vertical_toolbar_canvas_name: None,
+                    ..Default::default()
                 });
             }
             0x24 => {
@@ -1032,6 +1034,7 @@ pub fn decode_ros60050_module(bytes: &[u8]) -> Option<DecodedRosModule> {
                         command_ref: None,
                         command_text: (!body.is_empty()).then_some(body),
                         text_encoding: TextEncoding::Original,
+                        ..Default::default()
                     },
                 ));
             }

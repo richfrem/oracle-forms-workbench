@@ -54,6 +54,22 @@ When converting XML, stage referenced parent form and object-library sources bef
 
 Hand edits via XML are acceptable only for forms with no inheritance, or for throwaway diagnostic copies kept in a work folder outside the repository and external source tree.
 
+## 4b. The Rust runtime needs the parent links too
+
+The Rust runtime draws and runs a form from its XML, so it has the same problem: a 12c export made without the parent modules
+at hand omits `ParentName` / `ParentModule` on items, canvases and windows (and the form's own property class). The form then
+runs with default sizes, colours, item types and window styles, whatever the renderer does. Check before debugging layout:
+
+```bash
+grep -o '<Canvas [^>]*>\|<Window [^>]*>' <form>_fmb.xml | head   # expect ParentName="..." on subclassed objects
+```
+
+If the links are missing, export the original binary again with 14c Forms2XML from a folder that also holds its `.olb`, parent
+forms and attached libraries, and put that output folder first in `OFW_FORMS_PATH_EXTRA` (it is searched before
+`$OFW_WORK_DIR/source`). The server and `oracle-forms-cli` then resolve every inherited attribute, sub-object and trigger body
+(`crates/oracle-forms-xml/src/inherit.rs`). Verified 2026-11-28 on a login form chain: window position and size, modal style,
+colours, fonts, prompts and button sizes matched the 14c screens.
+
 ## 5. Run, and pass form parameters
 
 ```sh

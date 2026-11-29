@@ -2980,3 +2980,125 @@ input[type="range"] {
 .dropdown-item.menu-disabled { opacity: 0.45; pointer-events: auto; cursor: not-allowed; }
 .dropdown-item.menu-checked > span::before { content: "\2713  "; }
 .dropdown-item[hidden] { display: none !important; }
+
+/* ==================== LIVE SESSION: MDI DESKTOP (mdi.js) ==================== */
+.oracle-window-shell.mdi-live {
+  background: #fff;
+  border: 1px solid #8fa6c4;
+  border-radius: 8px;
+}
+
+.mdi-live .oracle-title-bar { background: #fff; color: #4a4a4a; border-bottom: 1px solid #e3e3e3; order: -1; }
+.mdi-live .oracle-title-icon,
+.mdi-live .oracle-title-controls,
+.mdi-live .oracle-menu-items .ora-db-tag { display: none; }
+.mdi-live .oracle-menu-bar { background: #fff; border-bottom: 0; color: #3c3c3c; }
+/* The workbench keeps Stop, LOV, Save and the session badges; form toolbars come from the form itself. */
+.mdi-live .oracle-action-toolbar { background: #f6f8fb; border-bottom: 1px solid #dde5f0; font-size: 11px; order: -2; }
+.mdi-live .oracle-action-toolbar > .tool-btn:not(#runtimeLovBtn):not(#runtimeCommitBtn),
+.mdi-live .oracle-action-toolbar > .tool-sep,
+.mdi-live .ora-14c-pill { display: none; }
+
+.mdi-root { overflow: auto; background: #fff; }
+.mdi-desktop { position: relative; background: #fff; overflow: hidden; }
+.mdi-layer { position: absolute; inset: 0; }
+.mdi-layer.suspended .mdi-canvas { filter: saturate(0.55); opacity: 0.62; }
+.mdi-layer.suspended { background: transparent; }
+
+.mdi-window {
+  position: absolute;
+  border: 1px solid #4d6f9e;
+  border-radius: 4px 4px 3px 3px;
+  background: #c0c0c0;
+  box-shadow: inset 0 0 0 1px #fff;
+  overflow: hidden;
+}
+
+.mdi-title {
+  display: flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 4px 0 8px;
+  background: #a5c0de;
+  color: #eef4fb;
+  font: 14px "Lucida Grande", "DejaVu Sans", "Lucida Sans Unicode", Verdana, sans-serif;
+  cursor: default;
+  user-select: none;
+}
+
+.mdi-layer:not(.suspended) .mdi-window.active .mdi-title { background: #4682c0; color: #fff; }
+.mdi-title-text { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+.mdi-btn {
+  width: 13px;
+  height: 13px;
+  margin-left: 3px;
+  padding: 0;
+  border: 0;
+  border-radius: 1px;
+  background: #d9e6f4;
+  color: #2d6ca8;
+  font: bold 12px/12px Arial, sans-serif;
+}
+
+.mdi-canvas { display: block; font-family: "Lucida Grande", "DejaVu Sans", "Lucida Sans Unicode", Verdana, sans-serif; }
+.mdi-toolbar { background: #eaeef4; overflow: hidden; }
+.mdi-toolbar svg { display: block; }
+
+.mdi-root .preview-widget { font: 12px "Lucida Grande", "DejaVu Sans", "Lucida Sans Unicode", Verdana, sans-serif; }
+.mdi-root .preview-widget input[type="text"],
+.mdi-root .preview-widget input[type="password"],
+.mdi-root .preview-widget select,
+.mdi-root .preview-widget textarea {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 0 1px;
+  border: 1px solid #b4c4d8;
+  border-top-color: #8fa3bd;
+  border-radius: 2px;
+  background: #fff;
+  color: #000;
+  color-scheme: light;
+  outline-offset: -1px;
+}
+.mdi-root .preview-widget textarea { overflow-y: scroll; line-height: 1.32; }
+.mdi-root .preview-widget input[list] {
+  background-image: linear-gradient(45deg, transparent 50%, #51677f 50%), linear-gradient(-45deg, transparent 50%, #51677f 50%);
+  background-size: 4px 4px;
+  background-position: right 7px center, right 3px center;
+  background-repeat: no-repeat;
+}
+.mdi-root .preview-widget button {
+  padding: 0 3px;
+  border: 1px solid #fff;
+  border-right-color: #6f8db5;
+  border-bottom-color: #6f8db5;
+  outline: 1px solid #a9bbd2;
+  outline-offset: -1px;
+  border-radius: 2px;
+  background: #d4e0ee;
+  color: #000;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mdi-root .preview-widget button:focus { outline: 1px dotted #000; outline-offset: -4px; border-color: #3b5b8c; box-shadow: 0 0 0 1px #3b5b8c; }
+.mdi-root .preview-widget input:focus,
+.mdi-root .preview-widget textarea:focus { outline: 1px solid #6b93c4; }
+.mdi-root .preview-widget button:disabled { color: #8d9296 !important; text-shadow: 1px 1px 0 #fff; }
+.mdi-root .preview-image { max-width: 100%; max-height: 100%; }
+
+.mdi-root .block-scrollbar { display: flex; flex-direction: column; justify-content: space-between; height: 100%; box-sizing: border-box; border: 1px solid #c2cfdf; border-radius: 5px; background: #eef2f8; }
+.mdi-root .block-scrollbar button { border: 0; height: 13px; padding: 0; background: transparent; color: #51677f; font-size: 7px; }
+
+.mdi-live .oracle-status-bar { display: block; background: #e8edf4; border-top: 1px solid #9eb6d3; padding: 0; font: 11px "Lucida Grande", Verdana, sans-serif; }
+.mdi-live .status-msg { border: 0; background: transparent; min-height: 14px; margin: 0; }
+.mdi-live .status-record { border-top: 1px solid #c8d6e8; padding: 1px 6px; min-height: 14px; }
+.mdi-live .status-lamps { display: none; }
+
+.mdi-root textarea::-webkit-scrollbar { width: 13px; }
+.mdi-root textarea::-webkit-scrollbar-track { background: #eef2f8; border: 1px solid #c2cfdf; border-radius: 5px; }
+.mdi-root textarea::-webkit-scrollbar-thumb { background: #d3deec; border-radius: 5px; border: 2px solid #eef2f8; }
+.mdi-live .menu-item[hidden], .mdi-live .dropdown-item[hidden] { display: none; }
+.mdi-root .svg-item-selected { outline: none; filter: none; }

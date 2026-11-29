@@ -51,6 +51,7 @@ pub fn app_router_with_security(service: FormsService, security_cfg: SecurityCon
         .route("/api/reports/run", post(run_report_endpoint))
         .route("/api/reports/{name}/definition", get(get_report_definition))
         .route("/api/reports/{name}/html", get(get_report_html))
+        .route("/api/images/{name}", get(form_image))
         .route("/api/sessions", post(start_session))
         .route("/api/sessions/{id}", get(session_state).delete(end_session))
         .route("/api/sessions/{id}/events", post(session_event))
@@ -571,6 +572,29 @@ async fn session_file_upload(State(service): State<FormsService>, AxumPath((id, 
         Ok(FileReply::Stored(key, size)) => Json(serde_json::json!({ "path": key, "size": size })).into_response(),
         Ok(_) => session_error(500, "Unexpected file reply".to_string()),
         Err((c, msg)) => session_error(c, msg),
+    }
+}
+
+#[derive(Deserialize)]
+struct ImageQuery {
+    module: Option<String>,
+}
+
+/// `GET /api/images/{name}`: an image a form asked for with `READ_IMAGE_FILE`, found by file name only (never by
+/// the path the form gave) in the module's folder and the configured image folders.
+async fn form_image(State(service): State<FormsService>, AxumPath(name): AxumPath<String>, Query(q): Query<ImageQuery>) -> Response {
+    const TYPES: &[(&str, &str)] = &[("bmp", "image/bmp"), ("gif", "image/gif"), ("png", "image/png"), ("jpg", "image/jpeg"), ("jpeg", "image/jpeg")];
+    let base = name.rsplit(['/', '\\']).next().unwrap_or("");
+    let ext = base.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase()).unwrap_or_default();
+    let Some((_, mime)) = TYPES.iter().find(|(e, _)| *e == ext) else {
+        return session_error(404, "Not an image".to_string());
+    };
+    let file = service.image_search_dirs(q.module.as_deref()).into_iter().find_map(|d| {
+        std::fs::read_dir(d).ok()?.flatten().find(|e| e.file_name().to_string_lossy().eq_ignore_ascii_case(base) && e.path().is_file()).map(|e| e.path())
+    });
+    match file.and_then(|p| std::fs::read(p).ok()) {
+        Some(bytes) => ([(axum::http::header::CONTENT_TYPE, *mime)], bytes).into_response(),
+        None => session_error(404, format!("Image {base} not found")),
     }
 }
 

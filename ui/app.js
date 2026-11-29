@@ -4041,7 +4041,7 @@
         const block = mod.blocks.find(b => b.name === object.dataset.previewBlock);
         const item = block.items.find(i => i.name === object.dataset.previewItem);
         const row = Number(object.dataset.previewRow);
-        preview.coordScale = coordScale;
+        preview.renderedHeight = Number(object.getAttribute('height')) || 0;
         const control = preview.control(block, item, row);
         // Highlight the current record of multi-record blocks (Forms' current-record VA).
         if ((block.recordsDisplayed || 1) > 1

@@ -3637,7 +3637,9 @@
       const isMultiRow = recordsToDisplay > 1 && item.itemsDisplay !== 1 && (!isButton || (item.itemsDisplay || 0) > 1);
       const dist = scale(block.distanceBetweenRecords || item.distanceBetweenRecords || 4);
 
-      let w = autoPos ? autoPos.w : (rawW || (isButton ? 140 : 100));
+      const btnLabelText = String((rtProps?.LABEL != null && rtProps.LABEL !== '') ? rtProps.LABEL : (item.label || item.name));
+      const btnAutoW = Math.max(56, Math.min(140, btnLabelText.length * 9 + 28));
+      let w = autoPos ? autoPos.w : (rawW || (isButton ? btnAutoW : 100));
       let h = autoPos ? autoPos.h : (rawH || (isButton ? 33 : 20));
       if (isButton && h < 26) h = 33;
 
@@ -3653,12 +3655,13 @@
 
         // Prompt Rendering (only for first row, and NOT for buttons/checkboxes/headers!)
         if (isFirstRow && item.prompt && !isButton && !isCheckOrRadio && !isHeaderLabel) {
-          const edge = (item.promptAttachmentEdge || 'Start').toLowerCase();
+          const edge = (item.promptAttachmentEdge || (recordsToDisplay > 1 ? 'Top' : 'Start')).toLowerCase();
           const pColor = normalizeOracleColor(item.promptForeColor) || '#222';
           const pFont = item.promptFontName || 'Segoe UI, Tahoma, sans-serif';
           const pSize = normalizeOracleFontSize(item.promptFontSize, 11);
           const pWeight = item.promptFontWeight || (edge === 'top' ? '600' : 'normal');
-          const pLayout = computePromptLayout(x, rowY, w, h, item, coordScale, pSize);
+          const promptItem = item.promptAttachmentEdge ? item : { ...item, promptAttachmentEdge: recordsToDisplay > 1 ? 'Top' : 'Start' };
+          const pLayout = computePromptLayout(x, rowY, w, h, promptItem, coordScale, pSize);
 
           svgHtml += renderSvgMultilineText(
             pLayout.px,

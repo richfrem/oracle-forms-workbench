@@ -3606,7 +3606,7 @@
       const rtFlag = (v, dflt) => v == null ? dflt : (v === true || String(v).toUpperCase() === 'TRUE' || Number(v) === 1 || Number(v) === 4);
       const rtDisp = rtProps?.DISPLAYED ?? rtProps?.VISIBLE;
       const effVisible = rtDisp != null ? rtFlag(rtDisp, true) : (item.visible !== false);
-      if (previewEnabled && (!effVisible || item.canvasVisible === false || isFallbackLayout)) continue;
+      if (previewEnabled && (!effVisible || (rtDisp == null && item.canvasVisible === false) || isFallbackLayout)) continue;
       const coordSys = (mod.coordinate?.coordinateSystem || '').toLowerCase();
       const coordUnit = (mod.coordinate?.realUnit || '').toLowerCase();
       const rtPropScale = (coordSys === 'real' || canvas.width > 2000 || canvas.height > 2000)

@@ -149,9 +149,8 @@ window.FormsPreview = class FormsPreview {
         control.title = 'List item';
       }
     } else {
-      const scaledH = (item.height || 0) * (this.coordScale || 1);
       const isMultiline = !checkbox && !radio && (
-        item.multiLine === true || dml.multiLine === true || item.showVerticalScrollbar === true || scaledH >= 40
+        item.multiLine === true || dml.multiLine === true || item.showVerticalScrollbar === true || (this.renderedHeight || 0) >= 40
       );
       if (isMultiline) {
         control = document.createElement('textarea');

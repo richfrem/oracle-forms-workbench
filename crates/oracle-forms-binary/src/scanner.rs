@@ -469,6 +469,8 @@ impl BinaryFmbParser {
             runtime_comp,
             title,
             console_window,
+            horizontal_toolbar_canvas: None,
+            vertical_toolbar_canvas: None,
             object_groups,
             form_reports: Vec::new(),
             extra_attrs,

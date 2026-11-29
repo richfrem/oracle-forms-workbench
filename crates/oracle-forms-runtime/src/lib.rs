@@ -25,6 +25,7 @@ pub mod trigger;
 pub mod ui_builtins;
 pub mod value;
 pub mod webutil;
+pub mod windows;
 
 pub use builtins::{ALERT_BUTTON1, ALERT_BUTTON2, ALERT_BUTTON3, PROPERTY_FALSE, PROPERTY_TRUE};
 pub use interpreter::{ExecutionStatus, InteractionRequest, InteractionResponse, Interpreter, RaisedException};

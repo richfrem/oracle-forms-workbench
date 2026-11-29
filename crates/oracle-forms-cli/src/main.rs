@@ -181,6 +181,24 @@ enum ReportAction {
     },
 }
 
+/// Parses a form XML with inherited properties and trigger code resolved from parent modules next to it.
+fn parse_xml(key: &ModuleKey, path: &Path, cache_dir: &Path) -> oracle_forms_core::error::Result<ModuleIndex> {
+    let dir = path.parent().map(Path::to_path_buf).unwrap_or_default();
+    let find = |q: &oracle_forms_xml::ParentQuery| {
+        let raw = q.file.or(q.module)?;
+        let stem = Path::new(raw.trim()).file_stem()?.to_string_lossy().to_ascii_lowercase();
+        ["olb", "fmb", "mmb"].iter().map(|e| dir.join(format!("{stem}_{e}.xml"))).find(|p| p.is_file())
+    };
+    if let Ok(text) = fs::read_to_string(path) {
+        if let Ok(index) = oracle_forms_xml::effective_xml(&text, &find)
+            .and_then(|x| FormsXmlParser::parse_bytes(key, x.as_bytes(), path, cache_dir))
+        {
+            return Ok(index);
+        }
+    }
+    FormsXmlParser::parse(key, path, cache_dir)
+}
+
 fn parse_file(file: &Path, cache_dir: &Path) -> Result<ModuleIndex> {
     if !file.is_file() {
         return Err(FormsError::NotFound(format!("File '{}' not found", file.display())));
@@ -194,7 +212,7 @@ fn parse_file(file: &Path, cache_dir: &Path) -> Result<ModuleIndex> {
     if lower.ends_with(".pld") {
         PldParser::parse(&key, file, cache_dir)
     } else if lower.ends_with(".xml") {
-        FormsXmlParser::parse(&key, file, cache_dir)
+        parse_xml(&key, file, cache_dir)
     } else {
         // Binary form (.fmb, .mmb, .olb)
         // Check for sibling XML if present
@@ -217,7 +235,7 @@ fn parse_file(file: &Path, cache_dir: &Path) -> Result<ModuleIndex> {
             }
         }
         if let Some(xml_path) = found_xml {
-            FormsXmlParser::parse(&key, &xml_path, cache_dir)
+            parse_xml(&key, &xml_path, cache_dir)
         } else {
             BinaryFmbParser::parse(&key, file, cache_dir)
         }

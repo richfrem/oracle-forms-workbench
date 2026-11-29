@@ -88,23 +88,34 @@ impl FormsService {
         PathBuf::from("samples")
     }
 
+    fn read_env_or_dotenv(key: &str) -> Option<String> {
+        if let Ok(val) = std::env::var(key) {
+            if !val.trim().is_empty() {
+                return Some(val);
+            }
+        }
+        let prefix = format!("{key}=");
+        let env_path = Self::samples_dir()
+            .parent()
+            .map(|p| p.join(".env"))
+            .unwrap_or_else(|| PathBuf::from(".env"));
+        fs::read_to_string(env_path).ok().and_then(|text| {
+            text.lines().find_map(|line| {
+                let val = line
+                    .trim()
+                    .strip_prefix(&prefix)?
+                    .trim()
+                    .trim_matches('"')
+                    .trim_matches('\'');
+                (!val.is_empty()).then(|| val.to_string())
+            })
+        })
+    }
+
     /// Extra host/WSL directories from `OFW_FORMS_PATH_EXTRA` (env or `.env`, colon-separated).
     /// Read-only source locations for loading external forms without copying them into `samples/`.
     pub fn extra_forms_dirs() -> Vec<PathBuf> {
-        let read_env_key = |key_prefix: &str| -> Option<String> {
-            let env_path = Self::samples_dir().parent().map(|p| p.join(".env")).unwrap_or_else(|| PathBuf::from(".env"));
-            fs::read_to_string(env_path).ok().and_then(|text| {
-                text.lines().find_map(|line| {
-                    let val = line.trim().strip_prefix(key_prefix)?.trim().trim_matches('"').trim_matches('\'');
-                    (!val.is_empty()).then(|| val.to_string())
-                })
-            })
-        };
-        let raw = std::env::var("OFW_FORMS_PATH_EXTRA")
-            .ok()
-            .filter(|v| !v.trim().is_empty())
-            .or_else(|| read_env_key("OFW_FORMS_PATH_EXTRA="));
-        let mut dirs: Vec<PathBuf> = raw
+        let mut dirs: Vec<PathBuf> = Self::read_env_or_dotenv("OFW_FORMS_PATH_EXTRA")
             .unwrap_or_default()
             .split(':')
             .map(str::trim)
@@ -112,11 +123,7 @@ impl FormsService {
             .map(PathBuf::from)
             .filter(|p| p.is_dir())
             .collect();
-        if let Some(work) = std::env::var("OFW_WORK_DIR")
-            .ok()
-            .filter(|v| !v.trim().is_empty())
-            .or_else(|| read_env_key("OFW_WORK_DIR="))
-        {
+        if let Some(work) = Self::read_env_or_dotenv("OFW_WORK_DIR") {
             let src = PathBuf::from(work).join("source");
             if src.is_dir() && !dirs.contains(&src) {
                 dirs.push(src);
@@ -126,16 +133,54 @@ impl FormsService {
     }
 
     fn staged_build_dir() -> Option<PathBuf> {
-        let env_path = Self::samples_dir().parent().map(|p| p.join(".env")).unwrap_or_else(|| PathBuf::from(".env"));
-        let from_env_file = fs::read_to_string(env_path).ok().and_then(|text| {
-            text.lines().find_map(|line| {
-                let val = line.trim().strip_prefix("OFW_WORK_DIR=")?.trim().trim_matches('"').trim_matches('\'');
-                (!val.is_empty()).then(|| val.to_string())
-            })
-        });
-        let work = std::env::var("OFW_WORK_DIR").ok().filter(|v| !v.trim().is_empty()).or(from_env_file)?;
+        let work = Self::read_env_or_dotenv("OFW_WORK_DIR")?;
         let stage = PathBuf::from(work).join("build").join("stage");
         stage.is_dir().then_some(stage)
+    }
+
+    /// Directories searched when resolving `READ_IMAGE_FILE` assets safely on disk.
+    pub fn image_search_dirs(&self, module_name: Option<&str>) -> Vec<PathBuf> {
+        let mut dirs = Vec::new();
+        let mut push_dir = |p: PathBuf| {
+            if p.is_dir() && !dirs.contains(&p) {
+                dirs.push(p);
+            }
+        };
+        if let Some(name) = module_name {
+            let st = self.state.read().unwrap();
+            let key = name.to_ascii_uppercase();
+            for map in [&st.source_files, &st.converted_files] {
+                if let Some(parent) = map.get(&key).and_then(|p| p.parent()) {
+                    let dir = if parent.as_os_str().is_empty() { PathBuf::from(".") } else { parent.to_path_buf() };
+                    push_dir(dir.clone());
+                    push_dir(dir.join("images"));
+                }
+            }
+        }
+        if let Some(raw) = Self::read_env_or_dotenv("OFW_IMAGES_DIR") {
+            for part in raw.split(':').map(str::trim).filter(|s| !s.is_empty()) {
+                push_dir(PathBuf::from(part));
+            }
+        }
+        if let Some(work) = Self::read_env_or_dotenv("OFW_WORK_DIR") {
+            let work_path = PathBuf::from(work);
+            if let Ok(entries) = fs::read_dir(&work_path) {
+                // Folders named public* hold the files the application server shares with forms.
+                for e in entries.flatten().filter(|e| e.file_name().to_string_lossy().starts_with("public")) {
+                    push_dir(e.path());
+                }
+            }
+            push_dir(work_path.join("images"));
+            push_dir(work_path.join("build").join("stage"));
+        }
+        for d in Self::extra_forms_dirs() {
+            push_dir(d.clone());
+            push_dir(d.join("images"));
+        }
+        let samples = Self::samples_dir();
+        push_dir(samples.clone());
+        push_dir(samples.join("images"));
+        dirs
     }
 
     fn library_aliases() -> HashMap<String, String> {
@@ -216,13 +261,13 @@ impl FormsService {
         let (mut index, effective_path) = if lower_name.ends_with(".pld") {
             (PldParser::parse(&key, file_path, &target_cache_dir)?, file_path.to_path_buf())
         } else if lower_name.ends_with(".xml") {
-            (FormsXmlParser::parse(&key, file_path, &target_cache_dir)?, file_path.to_path_buf())
+            (parse_effective_xml(&key, file_path, &target_cache_dir)?, file_path.to_path_buf())
         } else {
             // Binary form (.fmb, .mmb, .olb)
             // Check if sibling XML exists in known candidate paths (matches Kotlin ModuleConverter)
             if let Some(sibling_xml) = Self::find_sibling_xml(file_path, &key) {
                 tracing::info!("Resolved sibling XML for {}: {:?}", file_name, sibling_xml);
-                (FormsXmlParser::parse(&key, &sibling_xml, &target_cache_dir)?, sibling_xml)
+                (parse_effective_xml(&key, &sibling_xml, &target_cache_dir)?, sibling_xml)
             } else {
                 // Direct Binary parsing
                 (BinaryFmbParser::parse(&key, file_path, &target_cache_dir)?, file_path.to_path_buf())
@@ -1320,6 +1365,37 @@ fn find_parent_xml(source_path: &Path, inh: &InheritanceRef) -> Option<PathBuf> 
         }
     }
     None
+}
+
+/// Parses a form with the properties it inherits from property classes, object libraries and parent forms
+/// resolved (see `oracle_forms_xml::inherit`). Falls back to the plain export when that text cannot be parsed.
+fn parse_effective_xml(key: &ModuleKey, path: &Path, cache_dir: &Path) -> Result<ModuleIndex> {
+    let raw = fs::read(path)?;
+    let find = |q: &oracle_forms_xml::ParentQuery| {
+        find_parent_xml(path, &InheritanceRef {
+            file: q.file.map(str::to_string),
+            module: q.module.map(str::to_string),
+            name: None,
+            owner_path: None,
+            object_group: None,
+            parent_type: None,
+            sub_object: false,
+        })
+    };
+    let resolved = std::str::from_utf8(&raw).ok().and_then(|t| match oracle_forms_xml::effective_xml(t, &find) {
+        Ok(x) => Some(x),
+        Err(e) => {
+            tracing::warn!("Inheritance not resolved for {:?}: {}", path, e);
+            None
+        }
+    });
+    if let Some(text) = resolved {
+        match FormsXmlParser::parse_bytes(key, text.as_bytes(), path, cache_dir) {
+            Ok(index) => return Ok(index),
+            Err(e) => tracing::warn!("Resolved XML of {:?} does not parse: {}", path, e),
+        }
+    }
+    FormsXmlParser::parse(key, path, cache_dir)
 }
 
 fn load_parent_modules(index: &ModuleIndex, source_path: &Path, cache_dir: &Path) -> HashMap<String, ModuleIndex> {

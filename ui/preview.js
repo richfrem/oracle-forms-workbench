@@ -36,6 +36,37 @@ window.FormsPreview = class FormsPreview {
     }
   }
 
+  /**
+   * Reports the value once when the user leaves the field with a different value than the form has. `change` alone is
+   * not enough: it does not fire for text a redraw restored, and it does fire when a redraw removes a focused field.
+   */
+  commitOnLeave(control, block, item, row) {
+    let committed = control.value;
+    const commit = () => {
+      if (this.redrawing || control.value === committed) return;
+      // Case Restriction changes the value, not just how it looks.
+      const rule = String(item.caseRestriction || item.extraAttrs?.CaseRestriction || '').toLowerCase();
+      if (rule === 'upper') control.value = control.value.toUpperCase();
+      else if (rule === 'lower') control.value = control.value.toLowerCase();
+      committed = control.value;
+      this.onEdit(block, item, row, control.value);
+    };
+    control.addEventListener('change', commit);
+    control.addEventListener('blur', commit);
+  }
+
+  /** Visual attribute by name (`SET_ITEM_PROPERTY(..., VISUAL_ATTRIBUTE, name)`). */
+  visualAttribute(name) {
+    const up = String(name || '').toUpperCase();
+    return up && up !== 'DEFAULT' ? (this.module?.visualAttributeDetails || []).find(v => v.name.toUpperCase() === up) : null;
+  }
+
+  /** CSS weight of a Forms font weight name. */
+  static cssWeight(w) {
+    if (!w) return null;
+    return /bold|black|heavy/i.test(w) ? 'bold' : 'normal';
+  }
+
   properties(item) {
     const classes = this.module?.propertyClassDetails || [];
     const seen = new Set();
@@ -88,10 +119,27 @@ window.FormsPreview = class FormsPreview {
     const wrapper = document.createElement('div');
     wrapper.className = 'preview-widget';
     let control;
-    if (button) {
+    if (this.live && type.includes('image')) {
+      control = document.createElement('img');
+      const file = this.runtimeImages?.[rtListKey];
+      control.alt = '';
+      if (file) {
+        const base = String(file).split(/[\\/]/).pop();
+        control.src = `/api/images/${encodeURIComponent(base)}?module=${encodeURIComponent(this.module?.key?.name || '')}`;
+      } else {
+        control.hidden = true;
+      }
+      control.className = 'preview-image';
+    } else if (button) {
       control = document.createElement('button');
       control.type = 'button';
       control.textContent = label;
+      const accessKey = item.extraAttrs?.AccessKey;
+      if (this.live && accessKey && window.FormsMdi) {
+        const esc = t => t.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+        control.innerHTML = window.FormsMdi.accessKeyHtml(label, accessKey, esc);
+      }
+      if (String(item.extraAttrs?.DefaultButton).toLowerCase() === 'true') control.dataset.defaultButton = 'true';
       control.disabled = !rtFlag(rtProps?.ENABLED, item.enabled !== false);
       control.addEventListener('click', () => this.onAction(block, item, row));
     } else if (isList) {
@@ -124,7 +172,7 @@ window.FormsPreview = class FormsPreview {
           wrapper.append(datalist);
         }
         control.addEventListener('input', () => this.values.set(key, control.value));
-        control.addEventListener('change', () => this.onEdit(block, item, row, control.value));
+        this.commitOnLeave(control, block, item, row);
         control.title = 'Combo box';
       } else {
         control = document.createElement('select');
@@ -180,46 +228,60 @@ window.FormsPreview = class FormsPreview {
         if (dml.maximumLength > 0) control.maxLength = dml.maximumLength;
         control.addEventListener('input', () => this.values.set(key, control.value));
         // Leaving the field commits the value (and fires WHEN-VALIDATE-ITEM in a live session).
-        control.addEventListener('change', () => this.onEdit(block, item, row, control.value));
+        this.commitOnLeave(control, block, item, row);
       }
       if (radio) {
         control.disabled = true;
         control.title = 'Radio choices are not available in the parsed index.';
       }
     }
-    const normColor = (c) => {
-      if (!c) return null;
-      const s = String(c).trim();
-      const lower = s.toLowerCase();
-      if (!s || ['automatic', 'default', 'transparent', 'none'].includes(lower)) return null;
-      const m = /^r(\d+)g(\d+)b(\d+)$/i.exec(s);
-      if (m) {
-        const scale = (Number(m[1]) <= 100 && Number(m[2]) <= 100 && Number(m[3]) <= 100 && s === lower) ? 2.55 : 1;
-        return `rgb(${Math.round(Number(m[1]) * scale)}, ${Math.round(Number(m[2]) * scale)}, ${Math.round(Number(m[3]) * scale)})`;
-      }
-      return s;
+    const normColor = this.normalizeColor || ((c) => {
+      const t = String(c ?? '').trim();
+      return !t || ['automatic', 'default', 'transparent', 'none'].includes(t.toLowerCase()) ? null : t;
+    });
+    // Runtime properties, then the visual attribute set at run time, then the design-time style.
+    const va = this.visualAttribute(rtProps?.VISUAL_ATTRIBUTE);
+    const style = {
+      back: rtProps?.BACKGROUND_COLOR || va?.backColor || item.backColor,
+      fore: rtProps?.FOREGROUND_COLOR || va?.foreColor || item.foreColor,
+      font: rtProps?.FONT_NAME || va?.fontName || item.fontName,
+      size: Number(rtProps?.FONT_SIZE) || va?.fontSize || item.fontSize,
+      weight: rtProps?.FONT_WEIGHT || va?.fontWeight || item.fontWeight,
+      slant: va?.fontStyle || item.fontStyle,
     };
-    const bg = normColor(item.backColor);
-    const fg = normColor(item.foreColor);
-    if (bg) control.style.background = bg;
+    const bg = normColor(style.back);
+    const fg = normColor(style.fore);
+    if (bg) control.style.backgroundColor = bg;
     if (fg) control.style.color = fg;
-    if (item.fontName) control.style.fontFamily = item.fontName;
-    if (item.fontSize && item.fontSize > 0) {
-      const pxSize = item.fontSize >= 100 ? Math.max(8, Math.round((item.fontSize / 100) * 1.25)) : item.fontSize;
+    if (this.live && type.includes('display') && !button) {
+      // A display item has no border unless it has a bevel, and shows the canvas unless it has a colour.
+      if (!item.bevel || /none/i.test(item.bevel)) control.style.border = '0';
+      if (!bg) control.style.backgroundColor = 'transparent';
+    } else if (this.live && /none/i.test(item.bevel || '')) {
+      control.style.border = '0';
+    }
+    const family = this.fontFamily ? this.fontFamily(style.font) : style.font;
+    if (family) control.style.fontFamily = family;
+    if (style.size > 0) {
+      const pxSize = style.size >= 100 ? Math.max(8, Math.round((style.size / 100) * (this.live ? 1.333 : 1.25))) : style.size;
       control.style.fontSize = `${pxSize}px`;
     }
-    if (item.fontWeight) control.style.fontWeight = item.fontWeight.toLowerCase();
-    if (item.fontStyle) control.style.fontStyle = item.fontStyle.toLowerCase();
+    const weight = FormsPreview.cssWeight(style.weight);
+    if (weight) control.style.fontWeight = weight;
+    if (style.slant) control.style.fontStyle = /italic|oblique/i.test(style.slant) ? 'italic' : 'normal';
     if (item.justification) {
       const j = item.justification.toLowerCase();
       control.style.textAlign = (j === 'end' || j === 'right') ? 'right' : (j === 'center' ? 'center' : 'left');
     }
-    if (item.caseRestriction) {
-      const cr = item.caseRestriction.toLowerCase();
+    const caseRule = item.caseRestriction || item.extraAttrs?.CaseRestriction;
+    if (caseRule) {
+      const cr = caseRule.toLowerCase();
       if (cr === 'upper') control.style.textTransform = 'uppercase';
       else if (cr === 'lower') control.style.textTransform = 'lowercase';
     }
-    control.disabled = control.disabled || item.enabled === false || dml.enabled === false;
+    // A runtime ENABLED wins over the design-time flag, which the branches above already applied.
+    const enabledNow = rtFlag(rtProps?.ENABLED, item.enabled !== false && dml.enabled !== false);
+    control.disabled = radio ? true : !enabledNow;
     control.setAttribute('aria-label', `${block.name}.${item.name}, record ${row + 1}`);
     control.dataset.block = block.name;
     control.dataset.item = item.name;

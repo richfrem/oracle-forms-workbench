@@ -32,7 +32,7 @@
         t.name.toUpperCase() === 'WHEN-BUTTON-PRESSED');
 
       // Handle explicit built-in or wizard-added in-form navigation buttons when no item trigger overrides them
-      if (!hasTrigger || builtin) {
+      if (runtime.active ? builtin : (!hasTrigger || builtin)) {
         if (builtin === 'PREVIOUS_RECORD' || nameUp.includes('BTN_PREV') || labelUp.includes('PREVIOUS') || labelUp === '< PREV') {
           if (!runtime.active && (queryRecordsByBlock.get(getActiveBlockName()) || []).length === 0) {
             await executeBlockQuery();
@@ -297,6 +297,23 @@
     if (sz >= 100) return Math.max(8, Math.round((sz / 100) * 1.25));
     return sz;
   }
+
+  /** Pixel size of a live form's font (1/100 points at 96 dpi). */
+  function liveFontSize(sz, fallback = 12) {
+    return sz >= 100 ? Math.max(8, Math.round((sz / 100) * 1.333)) : (sz > 0 ? sz : fallback);
+  }
+
+  // The Forms applet draws Windows UI fonts with Java's Dialog font (Registry.dat); this is its browser equivalent.
+  const APPLET_FONT = '"Lucida Grande", "DejaVu Sans", "Lucida Sans Unicode", Verdana, sans-serif';
+  function liveFontFamily(name) {
+    const n = String(name || '').toLowerCase();
+    if (/courier|mono|fixed/.test(n)) return '"Courier New", monospace';
+    if (/times|serif/.test(n) && !n.includes('sans')) return '"Times New Roman", serif';
+    return APPLET_FONT;
+  }
+  const isLive = () => typeof runtime !== 'undefined' && runtime.active;
+  const LIVE_CANVAS_BG = '#eaeef4';
+  const LIVE_FRAME = '#c5d0e6';
 
   // Extracted from frmall.jar: oracle.ewt.laf.generic.FixedColorScheme & oracle.ewt.laf.oracle.OracleSwanColorScheme
   const EWT_GENERIC_COLORS = {
@@ -1827,6 +1844,11 @@
   }
 
   function applyZoom() {
+    const mdiRoot = document.getElementById('mdiRoot');
+    if (mdiRoot && !mdiRoot.hidden) {
+      mdiRoot.style.zoom = zoomLevel;
+      return;
+    }
     if (previewEnabled && formsSvg.viewBox.baseVal.width) {
       // Native SVG scaling keeps HTML controls' hit regions aligned with the canvas.
       svgContainer.style.transform = 'none';
@@ -1840,11 +1862,12 @@
   function zoomFit() {
     if (!activeCanvas || !currentPayload) return;
     const viewport = document.getElementById('canvasViewport');
-    const width = formsSvg.viewBox.baseVal.width || 800;
-    const height = formsSvg.viewBox.baseVal.height || 600;
+    const desktop = document.querySelector('#mdiRoot:not([hidden]) .mdi-desktop');
+    const width = (desktop ? parseFloat(desktop.style.width) : formsSvg.viewBox.baseVal.width) || 800;
+    const height = (desktop ? parseFloat(desktop.style.height) : formsSvg.viewBox.baseVal.height) || 600;
     const pad = 60;
-    const frameWidth = previewEnabled ? Math.max(0, oracleWindowShell.offsetWidth - formsSvg.getBoundingClientRect().width) : 0;
-    const frameHeight = previewEnabled ? Math.max(0, oracleWindowShell.offsetHeight - formsSvg.getBoundingClientRect().height) : 0;
+    const frameWidth = desktop ? 8 : previewEnabled ? Math.max(0, oracleWindowShell.offsetWidth - formsSvg.getBoundingClientRect().width) : 0;
+    const frameHeight = desktop ? 130 : previewEnabled ? Math.max(0, oracleWindowShell.offsetHeight - formsSvg.getBoundingClientRect().height) : 0;
     const availW = Math.max(200, (viewport?.clientWidth || 800) - pad - frameWidth);
     const availH = Math.max(200, (viewport?.clientHeight || 600) - pad - frameHeight);
     const scaleW = availW / width;
@@ -2940,6 +2963,18 @@
       if (span && original != null) span.textContent = original;
     }
     touched.clear();
+    // Items of the form's own menu module, by MENU.ITEM.
+    document.querySelectorAll('.oracle-menu-bar [data-menu-key]').forEach(el => {
+      if (!state?.menuItems?.[el.dataset.menuKey]) return;
+      const st = window.FormsRuntime.menuItemStyle(state.menuItems, el.dataset.menuKey);
+      const span = el.querySelector('span');
+      touched.set(el, span ? span.textContent : null);
+      el.hidden = !st.displayed;
+      el.classList.toggle('menu-disabled', !st.enabled);
+      el.classList.toggle('menu-checked', st.checked);
+      if (!st.enabled) el.setAttribute('aria-disabled', 'true');
+      if (span && st.label) span.textContent = st.label.replace(/&/g, '');
+    });
     for (const u of window.FormsRuntime.menuUiUpdates(state?.menuItems)) {
       document.querySelectorAll(`.oracle-menu-bar .dropdown-item[data-ora-cmd="${u.cmd}"]`).forEach(el => {
         const span = el.querySelector('span');
@@ -3049,13 +3084,27 @@
     preview.reset();
     preview.runtimeLists = {};
     preview.runtimeItemProps = {};
+    preview.runtimeImages = {};
+    lastSessionState = null;
     setRuntimeUi(null);
     renderCanvasSvg();
   }
 
-  async function runtimeSend(event) {
+  /** Item whose value the event being answered stored (its answer must not steal focus). */
+  let lastStoredItem = null;
+  let sendQueue = Promise.resolve();
+  /** Events reach the form in the order the user caused them. */
+  function runtimeSend(event) {
+    sendQueue = sendQueue.then(() => sendNow(event));
+    return sendQueue;
+  }
+
+  async function sendNow(event) {
+    if (!runtime.active) return;
     try {
-      applySessionState(await runtime.send(event));
+      const state = await runtime.send(event);
+      lastStoredItem = event.kind === 'setItem' ? `${event.block}.${event.item}`.toUpperCase() : null;
+      applySessionState(state);
     } catch (err) {
       showBanner(err.message);
       if (/not found|expired|ended/i.test(err.message)) stopRuntimeSession();
@@ -3435,7 +3484,8 @@
     let svgHtml = '';
 
     // Canvas background (overlays only paint their own viewport)
-    const bgCol = normalizeOracleColor(canvas.backColor) || '#d4d0c8';
+    const live = isLive();
+    const bgCol = normalizeOracleColor(canvas.backColor) || (live ? LIVE_CANVAS_BG : '#d4d0c8');
     if (!opts.overlay) {
       svgHtml += `<rect x="0" y="0" width="${width}" height="${height}" fill="${bgCol}"/>`;
     }
@@ -3524,9 +3574,15 @@
         if (!g.frameTitleBackColor && /^#f{3,6}$/i.test(titleColor)) {
           titleColor = '#000000';
         }
-        const titleFont = g.frameTitleFontName || 'Segoe UI, Tahoma, sans-serif';
-        const titleSize = normalizeOracleFontSize(g.frameTitleFontSize, 11);
-        const titleWeight = g.frameTitleFontWeight || 'bold';
+        const titleFont = live ? liveFontFamily(g.frameTitleFontName) : (g.frameTitleFontName || 'Segoe UI, Tahoma, sans-serif');
+        const titleSize = live ? liveFontSize(g.frameTitleFontSize) : normalizeOracleFontSize(g.frameTitleFontSize, 11);
+        const titleWeight = live ? (FormsPreview.cssWeight(g.frameTitleFontWeight) || 'normal') : (g.frameTitleFontWeight || 'bold');
+        if (live) {
+          const titleX = gx + Math.max(8, scale(Number(g.extraAttrs?.FrameTitleOffset) || 0)) + 4;
+          svgHtml += `<g class="svg-graphic frame"><rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" fill="${fillCol}" stroke="${LIVE_FRAME}" stroke-width="1" rx="3"/>
+            ${title ? `<text x="${titleX}" y="${gy + Math.round(titleSize * 0.36)}" font-family='${titleFont}' font-size="${titleSize}" font-weight="${titleWeight}" fill="${escapeHtml(titleColor)}" stroke="${escapeHtml(bgCol)}" stroke-width="8" stroke-linejoin="round" paint-order="stroke">${escapeHtml(title)}</text>` : ''}</g>`;
+          continue;
+        }
         svgHtml += `
           <g class="svg-graphic frame ${isSelGraphic ? 'svg-item-selected' : ''}" style="cursor:pointer;" onclick="window.selectSvgGraphic('${escapeHtml(g.name)}')">
             <rect x="${gx}" y="${gy}" width="${gw}" height="${gh}" fill="${fillCol}" stroke="${isSelGraphic ? '#38bdf8' : edgeCol}" stroke-width="${Math.max(1.5, lw)}" rx="2"/>
@@ -3539,14 +3595,18 @@
         `;
       } else if (gTypeLower === 'text' || gType === '6') {
         const txtCol = normalizeOracleColor(g.foreColor) || '#000';
-        const txtFont = g.fontName || 'Segoe UI, Tahoma, sans-serif';
-        const txtSize = normalizeOracleFontSize(g.fontSize, 11);
-        const txtWeight = g.fontWeight || 'bold';
+        const seg = (g.compoundTexts || []).flatMap(ct => ct.textSegments || [])[0] || {};
+        const txtFont = live ? liveFontFamily(g.fontName || seg.fontName) : (g.fontName || 'Segoe UI, Tahoma, sans-serif');
+        const txtSize = live ? liveFontSize(g.fontSize || seg.fontSize) : normalizeOracleFontSize(g.fontSize, 11);
+        const txtWeight = live ? (FormsPreview.cssWeight(g.fontWeight || seg.fontWeight) || 'normal') : (g.fontWeight || 'bold');
+        // HorizontalOrigin says which point of the text XPosition is.
+        const origin = live ? String(g.extraAttrs?.HorizontalOrigin || '').toLowerCase() : '';
+        const txtAnchor = origin === 'right' ? 'end' : origin === 'center' ? 'middle' : 'start';
         svgHtml += renderSvgMultilineText(
           gx,
-          gy + 12,
+          gy + (live ? txtSize : 12),
           g.graphicsText || g.compoundTexts?.flatMap(ct => ct.textSegments || []).map(s => s.text).filter(Boolean).join('\n') || g.name,
-          `style="cursor:pointer;" onclick="window.selectSvgGraphic('${escapeHtml(g.name)}')" font-family="${escapeHtml(txtFont)}" font-size="${txtSize}" font-weight="${escapeHtml(txtWeight)}" fill="${escapeHtml(txtCol)}"`,
+          `text-anchor="${txtAnchor}" style="cursor:pointer;" onclick="window.selectSvgGraphic('${escapeHtml(g.name)}')" font-family="${escapeHtml(txtFont)}" font-size="${txtSize}" font-weight="${escapeHtml(txtWeight)}" fill="${escapeHtml(txtCol)}"`,
           txtSize + 3
         );
       } else if (gTypeLower === 'line' || gType === '2') {
@@ -3630,8 +3690,8 @@
         || (!hasExplicitType && (nameUpper.startsWith('CHK') || nameUpper.startsWith('RAD') || propUpper.includes('CHECK') || propUpper.includes('RADIO')));
       const isButton = itemType.includes('button')
         || (!hasExplicitType && !isCheckOrRadio && (nameUpper.startsWith('BTN') || nameUpper.includes('BUTTON') || propUpper.includes('BUTTON') || (item.label && !item.prompt)));
-      const isHidden = item.visible === false;
-      const isHeaderLabel = item.name === 'MIN_NAME' || (!item.columnName && !item.prompt && !isButton && !isCheckOrRadio && (item.bevel === 'None' || (!item.itemType && item.label)));
+      const isHidden = !effVisible;
+      const isHeaderLabel = !live && item.name === 'MIN_NAME' || (!live && !item.columnName && !item.prompt && !isButton && !isCheckOrRadio && (item.bevel === 'None' || (!item.itemType && item.label)));
 
       const recordsToDisplay = Math.max(1, block.recordsDisplayed || 1);
       const isMultiRow = recordsToDisplay > 1 && item.itemsDisplay !== 1 && (!isButton || (item.itemsDisplay || 0) > 1);
@@ -3641,7 +3701,12 @@
       const btnAutoW = Math.max(56, Math.min(140, btnLabelText.length * 9 + 28));
       let w = autoPos ? autoPos.w : (rawW || (isButton ? btnAutoW : 100));
       let h = autoPos ? autoPos.h : (rawH || (isButton ? 33 : 20));
-      if (isButton && h < 26) h = 33;
+      if (live) {
+        // A height the export omitted (or the unscaled parser default) becomes one text line.
+        if (h < 10) h = 21;
+      } else if (isButton && h < 26) {
+        h = 33;
+      }
 
       // Draw Multi-Record Grid rows. A single-record item of a multi-record block
       // (Number of Items Displayed = 1) shows the current record.
@@ -3654,12 +3719,12 @@
         const isFirstRow = (r === 0);
 
         // Prompt Rendering (only for first row, and NOT for buttons/checkboxes/headers!)
-        if (isFirstRow && item.prompt && !isButton && !isCheckOrRadio && !isHeaderLabel) {
+        if (isFirstRow && item.prompt && !isButton && !(isCheckOrRadio && !live) && !isHeaderLabel) {
           const edge = (item.promptAttachmentEdge || (recordsToDisplay > 1 ? 'Top' : 'Start')).toLowerCase();
           const pColor = normalizeOracleColor(item.promptForeColor) || '#222';
-          const pFont = item.promptFontName || 'Segoe UI, Tahoma, sans-serif';
-          const pSize = normalizeOracleFontSize(item.promptFontSize, 11);
-          const pWeight = item.promptFontWeight || (edge === 'top' ? '600' : 'normal');
+          const pFont = live ? liveFontFamily(item.promptFontName) : (item.promptFontName || 'Segoe UI, Tahoma, sans-serif');
+          const pSize = live ? liveFontSize(item.promptFontSize) : normalizeOracleFontSize(item.promptFontSize, 11);
+          const pWeight = live ? (FormsPreview.cssWeight(item.promptFontWeight) || 'normal') : (item.promptFontWeight || (edge === 'top' ? '600' : 'normal'));
           const promptItem = item.promptAttachmentEdge ? item : { ...item, promptAttachmentEdge: recordsToDisplay > 1 ? 'Top' : 'Start' };
           const pLayout = computePromptLayout(x, rowY, w, h, promptItem, coordScale, pSize);
 
@@ -3689,7 +3754,7 @@
 
         const isRadioWithButtons = itemType.includes('radio') && (item.radioButtons || []).length > 0;
         if (previewEnabled && !isHeaderLabel && !isRadioWithButtons) {
-          svgHtml += `<foreignObject x="${x}" y="${rowY}" width="${w}" height="${Math.max(h, 20)}"
+          svgHtml += `<foreignObject x="${x}" y="${rowY}" width="${w}" height="${live ? h : Math.max(h, 20)}"
             data-preview-block="${escapeHtml(block.name)}" data-preview-item="${escapeHtml(item.name)}" data-preview-row="${r + rowOffset}"></foreignObject>`;
         } else if (isHeaderLabel) {
           // Clean borderless display header (e.g. MIN_NAME)
@@ -3853,6 +3918,16 @@
     // Draw multi-record tabular scrollbars (matching classic Oracle Forms runtime)
     const multiRowBlocks = mod.blocks.filter(b => (b.recordsDisplayed || 1) > 1);
     for (const b of multiRowBlocks) {
+      if (live) {
+        const onCanvas = (b.scrollbarCanvasName || '').toUpperCase() === canvas.name.toUpperCase();
+        if (b.showScrollbar !== true || !onCanvas) continue;
+        const sx = scale(b.scrollbarXPosition);
+        const sy = scale(b.scrollbarYPosition);
+        const sw = Math.min(14, Math.max(11, scale(b.scrollbarWidth) || 13));
+        const sh = scale(b.scrollbarLength) || 100;
+        svgHtml += `<foreignObject x="${sx}" y="${sy}" width="${sw}" height="${sh}" data-scroll-block="${escapeHtml(b.name)}"></foreignObject>`;
+        continue;
+      }
       const bItems = visualItems.filter(v => {
         if (v.block.name !== b.name) return false;
         const iType = (v.item.itemType || '').toLowerCase();
@@ -3975,7 +4050,158 @@
     return result;
   }
 
+  /** A canvas with the stacked and tab canvases its window shows on top of it. */
+  function composeCanvas(canvas, tabPage) {
+    const base = buildCanvasLayer(canvas, tabPage);
+    let svgHtml = base.svgHtml;
+    let width = base.width;
+    let height = base.height;
+    const views = isLive() ? (lastSessionState?.views || {}) : {};
+    const overlays = overlayCanvasesFor(canvas, tabPage).filter(ov =>
+      !isLive() || (views[ov.name.toUpperCase()] ?? (ov.visible !== false)));
+    for (const ov of overlays) {
+      if (!overlayTabPage.has(ov.name) && ov.tabPages?.length) overlayTabPage.set(ov.name, ov.tabPages[0].name);
+      const layer = buildCanvasLayer(ov, overlayTabPage.get(ov.name) || null, { overlay: true, coordScale: base.coordScale });
+      const ox = Math.round((ov.viewportXPosition || 0) * base.coordScale);
+      const oy = Math.round((ov.viewportYPosition || 0) * base.coordScale);
+      const vw = Math.round((ov.viewportWidth || ov.width || 0) * base.coordScale) || layer.width;
+      const vh = Math.round((ov.viewportHeight || ov.height || 0) * base.coordScale) || layer.height;
+      const scrollX = Math.round((ov.viewportXPositionOnCanvas || 0) * base.coordScale);
+      const scrollY = Math.round((ov.viewportYPositionOnCanvas || 0) * base.coordScale);
+      const ovBg = normalizeOracleColor(ov.backColor) || (isLive() ? LIVE_CANVAS_BG : '#d4d0c8');
+      const ovClipId = `ov-clip-${ov.name.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+      svgHtml += `<defs><clipPath id="${ovClipId}"><rect x="0" y="0" width="${vw}" height="${vh}"/></clipPath></defs>
+        <g class="svg-overlay-canvas" data-canvas="${escapeHtml(ov.name)}" transform="translate(${ox},${oy})" clip-path="url(#${ovClipId})">
+        <rect x="0" y="0" width="${vw}" height="${vh}" fill="${escapeHtml(ovBg)}"/>
+        <g transform="translate(${-scrollX},${-scrollY})">${layer.svgHtml}</g></g>`;
+      width = Math.max(width, ox + vw + 10);
+      height = Math.max(height, oy + vh + 10);
+    }
+    const background = normalizeOracleColor(canvas.backColor) || LIVE_CANVAS_BG;
+    return { svgHtml, width, height, coordScale: base.coordScale, overlays, background };
+  }
+
+  /** Puts the form controls into the placeholders `buildCanvasLayer` left in `svg`. */
+  function hydrateControls(svg, mod) {
+    svg.querySelectorAll('foreignObject[data-preview-block]').forEach(object => {
+      const block = mod.blocks.find(b => b.name === object.dataset.previewBlock);
+      const item = block.items.find(i => i.name === object.dataset.previewItem);
+      const row = Number(object.dataset.previewRow);
+      preview.renderedHeight = Number(object.getAttribute('height')) || 0;
+      const control = preview.control(block, item, row);
+      const records = queryRecordsByBlock.get(block.name) || [];
+      if ((block.recordsDisplayed || 1) > 1 && records.length > 0
+        && topRecordIndex(block.name) + row === (activeRecordIndexByBlock.get(block.name) || 0)) {
+        if (isLive()) {
+          // Current Record Visual Attribute: the item's, else the block's; none means no highlight.
+          const va = preview.visualAttribute(item.recordVisualAttribute || block.recordVisualAttribute);
+          const input = control.querySelector('[data-item]');
+          if (va && input) {
+            if (va.backColor) input.style.background = normalizeOracleColor(va.backColor);
+            if (va.foreColor) input.style.color = normalizeOracleColor(va.foreColor);
+            const weight = FormsPreview.cssWeight(va.fontWeight);
+            if (weight) input.style.fontWeight = weight;
+          }
+        } else {
+          control.classList.add('current-record');
+        }
+      }
+      object.append(control);
+    });
+    svg.querySelectorAll('foreignObject[data-scroll-block]').forEach(object => {
+      const name = object.dataset.scrollBlock;
+      const bar = document.createElement('div');
+      bar.className = 'block-scrollbar';
+      for (const [kind, glyph] of [['previousRecord', '▲'], ['nextRecord', '▼']]) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.tabIndex = -1;
+        b.textContent = glyph;
+        b.setAttribute('aria-label', kind === 'nextRecord' ? `Next record of ${name}` : `Previous record of ${name}`);
+        b.addEventListener('click', async () => {
+          if ((lastSessionState?.cursorBlock || '').toUpperCase() === name.toUpperCase()) await runtimeSend({ kind });
+        });
+        bar.append(b);
+      }
+      object.append(bar);
+    });
+  }
+
+  let mdi = null;
+  /** The live session's desktop; created on first use. */
+  function mdiDesktop() {
+    const root = typeof document !== 'undefined' && document.getElementById?.('mdiRoot');
+    if (!mdi && root && window.FormsMdi) {
+      mdi = new window.FormsMdi(root, {
+        compose: canvas => composeCanvas(canvas, canvas === activeCanvas ? activeTabPage : null),
+        hydrate: hydrateControls,
+        redraw: () => renderCanvasSvg(),
+        unescape: unescapeXml,
+        zoom: () => zoomLevel,
+        onClose: name => runtimeSend({ kind: 'closeWindow', window: name }),
+      });
+    }
+    return mdi;
+  }
+
+  function renderMdi() {
+    const mod = currentPayload.moduleIndex;
+    const state = lastSessionState;
+    preview.live = true;
+    preview.runtimeImages = state.images || {};
+    preview.normalizeColor = normalizeOracleColor;
+    preview.fontFamily = liveFontFamily;
+    const root = document.getElementById('mdiRoot');
+    const entering = root.hidden;
+    root.hidden = false;
+    svgContainer.hidden = true;
+    formsSvg.replaceChildren();
+    oracleWindowShell.classList.add('mdi-live');
+    oracleWindowShell.classList.remove('modal-dialog');
+    root.style.zoom = zoomLevel;
+    if (oracleWindowTitle) oracleWindowTitle.textContent = state.mdiTitle || unescapeXml(mod.title || mod.key.name);
+    const recordLine = document.getElementById('oracleRecordLine');
+    recordLine.hidden = false;
+    recordLine.textContent = window.FormsMdi.recordLine(state);
+    if (oracleStatusMsg && !state.messages?.length) oracleStatusMsg.textContent = window.FormsMdi.hintFor(state, mod);
+    const cursorBlock = mod.blocks.find(b => b.name.toUpperCase() === (state.cursorBlock || '').toUpperCase());
+    const cursorRow = cursorBlock ? (activeRecordIndexByBlock.get(cursorBlock.name) || 0) - topRecordIndex(cursorBlock.name) : 0;
+    // Removing the focused field must not look like the user leaving it.
+    preview.redrawing = true;
+    try {
+      mdiDesktop().render(state, mod, { storedItem: lastStoredItem, cursorRow });
+    } finally {
+      preview.redrawing = false;
+    }
+    if (entering) zoomFit();
+    const shown = window.FormsMdi.shownWindows(state, mod);
+    canvasStats.textContent = `Windows: ${shown.map(w => w.name).join(', ') || 'none'} | LIVE: triggers and PL/SQL run on the server`;
+  }
+
+  /** Back to the single-canvas designer view. */
+  function leaveMdi() {
+    const root = typeof document !== 'undefined' && document.getElementById?.('mdiRoot');
+    if (!root || root.hidden) return;
+    preview.live = false;
+    preview.normalizeColor = normalizeOracleColor;
+    preview.fontFamily = null;
+    root.hidden = true;
+    svgContainer.hidden = false;
+    oracleWindowShell.classList.remove('mdi-live');
+    document.getElementById('oracleRecordLine').hidden = true;
+    mdi?.clear();
+  }
+
   function renderCanvasSvg() {
+    if (isLive() && previewEnabled && currentPayload && lastSessionState?.windows && mdiDesktop()) {
+      const shown = currentPayload.moduleIndex?.key?.name?.toUpperCase();
+      if (shown === String(lastSessionState.moduleName || '').toUpperCase()) {
+        renderMdi();
+        return;
+      }
+    } else {
+      leaveMdi();
+    }
     if (!currentPayload || !activeCanvas) {
       formsSvg.innerHTML = '<text x="20" y="30" fill="#666">No canvas selected</text>';
       canvasStats.textContent = 'Dimensions: -';
@@ -3988,31 +4214,7 @@
     const mod = currentPayload.moduleIndex;
     const canvas = activeCanvas;
 
-    const base = buildCanvasLayer(canvas, activeTabPage);
-    let svgHtml = base.svgHtml;
-    let width = base.width;
-    let height = base.height;
-
-    // A window shows its content canvas with stacked / tab canvases on top of it.
-    const activeOverlays = overlayCanvasesFor(canvas, activeTabPage);
-    for (const ov of activeOverlays) {
-      if (!overlayTabPage.has(ov.name) && ov.tabPages?.length) overlayTabPage.set(ov.name, ov.tabPages[0].name);
-      const layer = buildCanvasLayer(ov, overlayTabPage.get(ov.name) || null, { overlay: true, coordScale: base.coordScale });
-      const ox = Math.round((ov.viewportXPosition || 0) * base.coordScale);
-      const oy = Math.round((ov.viewportYPosition || 0) * base.coordScale);
-      const vw = Math.round((ov.viewportWidth || ov.width || 0) * base.coordScale) || layer.width;
-      const vh = Math.round((ov.viewportHeight || ov.height || 0) * base.coordScale) || layer.height;
-      const scrollX = Math.round((ov.viewportXPositionOnCanvas || 0) * base.coordScale);
-      const scrollY = Math.round((ov.viewportYPositionOnCanvas || 0) * base.coordScale);
-      const ovBg = normalizeOracleColor(ov.backColor) || '#d4d0c8';
-      const ovClipId = `ov-clip-${ov.name.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
-      svgHtml += `<defs><clipPath id="${ovClipId}"><rect x="0" y="0" width="${vw}" height="${vh}"/></clipPath></defs>
-        <g class="svg-overlay-canvas" data-canvas="${escapeHtml(ov.name)}" transform="translate(${ox},${oy})" clip-path="url(#${ovClipId})">
-        <rect x="0" y="0" width="${vw}" height="${vh}" fill="${escapeHtml(ovBg)}"/>
-        <g transform="translate(${-scrollX},${-scrollY})">${layer.svgHtml}</g></g>`;
-      width = Math.max(width, ox + vw + 10);
-      height = Math.max(height, oy + vh + 10);
-    }
+    const { svgHtml, width, height, overlays: activeOverlays } = composeCanvas(canvas, activeTabPage);
 
     formsSvg.setAttribute('width', width);
     formsSvg.setAttribute('height', height);
@@ -4027,34 +4229,21 @@
         ? `${realTitle}  —  [${winName} · ${canvas.name}]`
         : `${winName} - [${canvas.name}]`;
       const isModalDialog = Boolean(
-        winObj?.modal || (runtime.active && lastSessionState?.forms?.some(f => f.modal && f.active))
+        winObj?.modal || (isLive() && lastSessionState?.forms?.some(f => f.modal && f.active))
       );
       const winShell = document.getElementById('oracleWindowShell');
       const viewportEl = document.getElementById('canvasViewport');
       if (winShell) winShell.classList.toggle('modal-dialog', isModalDialog);
       if (viewportEl) viewportEl.classList.toggle('has-modal-dialog', isModalDialog);
     }
-    if (oracleStatusMsg && !selectedObject && !runtime.active) {
+    if (oracleStatusMsg && !selectedObject && !isLive()) {
       oracleStatusMsg.textContent = `Record: 1/1  Canvas: ${canvas.name}`;
     }
 
     formsSvg.innerHTML = svgHtml;
     if (previewEnabled) {
-      formsSvg.querySelectorAll('foreignObject[data-preview-block]').forEach(object => {
-        const block = mod.blocks.find(b => b.name === object.dataset.previewBlock);
-        const item = block.items.find(i => i.name === object.dataset.previewItem);
-        const row = Number(object.dataset.previewRow);
-        preview.renderedHeight = Number(object.getAttribute('height')) || 0;
-        const control = preview.control(block, item, row);
-        // Highlight the current record of multi-record blocks (Forms' current-record VA).
-        if ((block.recordsDisplayed || 1) > 1
-          && topRecordIndex(block.name) + row === (activeRecordIndexByBlock.get(block.name) || 0)
-          && (queryRecordsByBlock.get(block.name) || []).length > 0) {
-          control.classList.add('current-record');
-        }
-        object.append(control);
-      });
-      if (runtime.active) {
+      hydrateControls(formsSvg, mod);
+      if (isLive()) {
         canvasStats.textContent += ' | LIVE: triggers and PL/SQL run on the server';
       } else {
         canvasStats.textContent += ' | READY: click any form button or ▶ Run to execute live';
@@ -4300,7 +4489,10 @@
     const mmbBadgeName = (mod.menuModule || menuSourceModule || rootMenu.name).replace(/\.mmb$/i, '');
     let menuHtml = '';
 
+    const windowMenu = (rootMenu.items || []).find(i => unescapeXml(i.label || i.name).replace(/&/g, '').toUpperCase() === 'WINDOW');
     for (const item of (rootMenu.items || [])) {
+      // Magic and unlabeled items have nothing to show in a menu bar.
+      if (item.visible === false || item === windowMenu || (!item.label && !item.subMenuName)) continue;
       const label = unescapeXml(item.label || item.name).replace(/&/g, '');
       const subName = item.subMenuName ? item.subMenuName.toUpperCase() : null;
       const subMenu = subName ? menuMap.get(subName) : null;
@@ -4308,6 +4500,7 @@
       if (subMenu && subMenu.items && subMenu.items.length > 0) {
         let subHtml = '';
         for (const sub of subMenu.items) {
+          if (sub.visible === false) continue;
           if (sub.menuItemType === 'Separator' || sub.name.toUpperCase().startsWith('SEPARATOR') || (!sub.label && !sub.commandRef)) {
             subHtml += `<div class="dropdown-divider"></div>`;
           } else {
@@ -4315,7 +4508,7 @@
             const hasCode = !!sub.commandRef;
             const kbd = sub.keyboardAccelerator ? `<kbd>${escapeHtml(sub.keyboardAccelerator)}</kbd>` : (hasCode ? '<span class="item-tag" style="font-size:9px;color:#0066cc;">PL/SQL</span>' : '');
             subHtml += `
-              <div class="dropdown-item" data-menu="${escapeHtml(subMenu.name)}" data-item="${escapeHtml(sub.name)}" title="${hasCode ? 'Click to run custom .mmb PL/SQL command & inspect source' : ''}">
+              <div class="dropdown-item" data-menu-key="${escapeHtml(`${subMenu.name}.${sub.name}`.toUpperCase())}" data-menu="${escapeHtml(subMenu.name)}" data-item="${escapeHtml(sub.name)}" title="${hasCode ? 'Click to run custom .mmb PL/SQL command & inspect source' : ''}">
                 <span>${escapeHtml(subLabel)}</span>
                 ${kbd}
               </div>
@@ -4323,7 +4516,7 @@
           }
         }
         menuHtml += `
-          <div class="menu-item dropdown">
+          <div class="menu-item dropdown" data-menu-key="${escapeHtml(`${rootMenu.name}.${item.name}`.toUpperCase())}">
             <span>${escapeHtml(label)}</span>
             <div class="dropdown-menu">
               ${subHtml}
@@ -4373,7 +4566,7 @@
         if (targetItem) {
           selectedObject = { type: 'MENU_ITEM', item: targetItem, menu: targetMenu };
           renderPropertyInspector(selectedObject);
-          if (targetItem.commandRef) {
+          if (targetItem.commandRef && !runtime.active) {
             openBottomDrawer('drawerPlsql');
             loadCode(`Menu (${mmbBadgeName}.mmb): ${targetMenu.name}.${targetItem.name}`, targetItem.commandRef.file, 'MENU_ITEM (.mmb)', menuSourceModule, false);
           }

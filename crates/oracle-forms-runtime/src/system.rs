@@ -51,6 +51,8 @@ pub struct SystemVariables {
     pub message_level: u8,
     /// Suppresses runtime working indicators
     pub suppress_working: bool,
+    /// Window of the last window event (`:SYSTEM.EVENT_WINDOW`)
+    pub event_window: Option<String>,
 }
 
 impl Default for SystemVariables {
@@ -68,6 +70,7 @@ impl Default for SystemVariables {
             last_query: None,
             message_level: 0,
             suppress_working: false,
+            event_window: None,
         }
     }
 }
@@ -94,6 +97,7 @@ impl SystemVariables {
             "MODE" => Some(self.mode.as_str().to_string()),
             "LAST_QUERY" => self.last_query.clone(),
             "MESSAGE_LEVEL" => Some(self.message_level.to_string()),
+            "EVENT_WINDOW" => self.event_window.clone(),
             "SUPPRESS_WORKING" => Some(if self.suppress_working { "TRUE" } else { "FALSE" }.to_string()),
             _ => None,
         }

@@ -437,16 +437,39 @@ impl FormSession {
     /// Gets an item property.
     pub fn get_item_property(&self, item: &str, prop: &str) -> OracleValue {
         self.item_properties
-            .get(&item.to_ascii_uppercase())
+            .get(&self.item_key(item))
             .and_then(|p| p.get(&prop.to_ascii_uppercase()))
             .cloned()
             .unwrap_or(OracleValue::Null)
     }
 
+    /// `BLOCK.ITEM` for an item name; an unqualified name means the only item so named, else the one in the
+    /// current block.
+    pub fn item_key(&self, item: &str) -> String {
+        let up = item.trim().trim_start_matches(':').to_ascii_uppercase();
+        if up.contains('.') {
+            return up;
+        }
+        let owners: Vec<&str> = self
+            .module
+            .blocks
+            .iter()
+            .filter(|b| b.items.iter().any(|i| i.name.eq_ignore_ascii_case(&up)))
+            .map(|b| b.name.as_str())
+            .collect();
+        let current = self.active_block().filter(|c| owners.iter().any(|o| o.eq_ignore_ascii_case(c)));
+        match (owners.as_slice(), current) {
+            ([only], _) => format!("{}.{up}", only.to_ascii_uppercase()),
+            (_, Some(c)) => format!("{}.{up}", c.to_ascii_uppercase()),
+            _ => up,
+        }
+    }
+
     /// Sets an item property.
     pub fn set_item_property(&mut self, item: &str, prop: &str, val: OracleValue) {
+        let key = self.item_key(item);
         self.item_properties
-            .entry(item.to_ascii_uppercase())
+            .entry(key)
             .or_default()
             .insert(prop.to_ascii_uppercase(), val);
     }
@@ -721,6 +744,13 @@ impl FormSession {
             "NEXT_BLOCK" => "KEY-NXTBLK",
             "PREVIOUS_BLOCK" => "KEY-PRVBLK",
             "LIST_VALUES" => "KEY-LISTVAL",
+            "HELP" => "KEY-HELP",
+            "PRINT" => "KEY-PRINT",
+            "UP" => "KEY-UP",
+            "DOWN" => "KEY-DOWN",
+            "SCROLL_UP" => "KEY-SCRUP",
+            "SCROLL_DOWN" => "KEY-SCRDOWN",
+            "BLOCK_MENU" => "KEY-MENU",
             _ => "",
         };
         let block = self.active_block().map(str::to_string);
@@ -797,26 +827,35 @@ impl FormSession {
     /// WHEN-NEW-FORM-INSTANCE -> WHEN-NEW-BLOCK-INSTANCE ->
     /// WHEN-NEW-RECORD-INSTANCE -> WHEN-NEW-ITEM-INSTANCE
     pub fn start(&mut self) -> Result<(), RuntimeError> {
-        let first_block = self
+        // First Navigation Data Block, else the first block of the form.
+        let block = self
             .module
-            .blocks
-            .first()
-            .map(|b| b.name.clone())
+            .first_navigation_block_name
+            .as_deref()
+            .and_then(|n| self.module.blocks.iter().find(|b| b.name.eq_ignore_ascii_case(n)))
+            .or_else(|| self.module.blocks.first())
             .ok_or_else(|| RuntimeError::BlockNotFound("form has no blocks".to_string()))?;
-
-        let first_item = self
-            .module
-            .blocks
-            .first()
-            .and_then(|b| {
-                b.items.iter().find(|i| {
-                    !i.item_type
-                        .as_deref()
-                        .map(|t| t.eq_ignore_ascii_case("Push Button"))
-                        .unwrap_or(false)
-                })
-            })
-            .or_else(|| self.module.blocks.first().and_then(|b| b.items.first()))
+        let first_block = block.name.clone();
+        let is_type = |i: &oracle_forms_core::model::ItemInfo, names: &[&str]| {
+            i.item_type.as_deref().is_some_and(|t| names.iter().any(|n| t.eq_ignore_ascii_case(n)))
+        };
+        // Focus starts on an item the user can enter: text and choice items first, then push buttons.
+        let enterable = |i: &oracle_forms_core::model::ItemInfo| {
+            !is_type(i, &["Image", "Display Item", "Bean Area", "Chart Item", "Sound", "User Area"])
+                && i.enabled
+                && i.visible != Some(false)
+                && i.dml.as_ref().and_then(|d| d.keyboard_navigable) != Some(false)
+        };
+        let shown = |i: &oracle_forms_core::model::ItemInfo| enterable(i) && i.canvas_name.as_deref().is_some_and(|c| !c.is_empty());
+        let first_item = block
+            .items
+            .iter()
+            .find(|i| !is_type(i, &["Push Button"]) && shown(i))
+            .or_else(|| block.items.iter().find(|i| shown(i)))
+            .or_else(|| block.items.iter().find(|i| !is_type(i, &["Push Button"]) && enterable(i)))
+            .or_else(|| block.items.iter().find(|i| enterable(i)))
+            .or_else(|| block.items.iter().find(|i| !is_type(i, &["Push Button"])))
+            .or_else(|| block.items.first())
             .map(|i| i.name.clone())
             .unwrap_or_default();
 

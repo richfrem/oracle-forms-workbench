@@ -446,10 +446,13 @@
                 <div id="svgContainer" class="svg-container">
                   <svg id="formsSvg" xmlns="http://www.w3.org/2000/svg"></svg>
                 </div>
+                <!-- Live session: the form's windows on an MDI desktop (mdi.js) -->
+                <div id="mdiRoot" class="mdi-root" hidden></div>
 
                 <!-- Status Bar -->
                 <div class="oracle-status-bar">
                   <div id="oracleStatusMsg" class="status-msg">Record: 1/1</div>
+                  <div id="oracleRecordLine" class="status-record" hidden></div>
                   <div class="status-lamps">
                     <span class="lamp" data-ora-cmd="showTrace" style="cursor:pointer;" title="Click to open Session & SQL Trace">Trace</span>
                     <span class="lamp active">&lt;Replace&gt;</span>
@@ -1150,6 +1153,7 @@ python3 plugins/oracle-forms/.apm/skills/setting-up-oracle-testbed/scripts/healt
 
   <script src="preview.js"></script>
   <script src="runtime.js"></script>
+  <script src="mdi.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

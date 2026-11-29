@@ -61,6 +61,8 @@ pub enum SessionEvent {
     /// Make a form of the application the active one (tab click).
     #[serde(rename_all = "camelCase")]
     ActivateForm { form_id: u32 },
+    /// The close button of a window: WHEN-WINDOW-CLOSED (Forms closes nothing by itself).
+    CloseWindow { window: String },
     /// `DO_KEY(name)`: runs the KEY- trigger if defined, else the default action.
     Key { name: String },
 }
@@ -441,6 +443,10 @@ pub(crate) fn run_event(session: &mut FormSession, event: SessionEvent) -> Optio
             }
         }
         SessionEvent::Navigate { block, item, record } => goto(session, &block, &item, record),
+        SessionEvent::CloseWindow { window } => {
+            session.system.event_window = Some(window.to_ascii_uppercase());
+            trig(session.dispatch_event("WHEN-WINDOW-CLOSED", None, None))
+        }
         SessionEvent::PickLov => rt(session.do_key("LIST_VALUES")),
         // Handled by the application (no form code runs).
         SessionEvent::ActivateForm { .. } => None,
@@ -467,6 +473,22 @@ pub(crate) struct Cursors {
     actions: usize,
     messages: usize,
     trace: usize,
+}
+
+/// Windows bottom to top, in module file units, for the browser's MDI desktop.
+fn windows_json(session: &FormSession) -> Value {
+    Value::Array(
+        session
+            .objects
+            .display
+            .windows
+            .iter()
+            .map(|w| {
+                json!({ "name": w.name, "title": w.title, "x": w.x, "y": w.y, "width": w.width, "height": w.height,
+                    "visible": w.visible, "state": w.state, "canvas": w.canvas })
+            })
+            .collect(),
+    )
 }
 
 pub(crate) fn snapshot(session: &FormSession, id: &str, backend: &str, cursor: &mut Cursors, missing_libraries: &[String]) -> Value {
@@ -528,6 +550,10 @@ pub(crate) fn snapshot(session: &FormSession, id: &str, backend: &str, cursor: &
         "lov": Value::Null,
         "listElements": session.objects.list_elements.iter().map(|(k, v)| (k.clone(), Value::Array(v.iter().map(|e| json!({ "label": e.label, "value": e.value })).collect()))).collect::<serde_json::Map<String, Value>>(),
         "menuItems": session.objects.menu_items.iter().map(|(k, m)| (k.clone(), Value::Object(m.iter().map(|(p, v)| (p.clone(), v.to_json())).collect()))).collect::<serde_json::Map<String, Value>>(),
+        "mdiTitle": oracle_forms_runtime::windows::mdi_title(session),
+        "windows": windows_json(session),
+        "views": session.objects.display.views,
+        "images": session.objects.display.images,
         "actions": session.actions.iter().skip(cursor.actions).collect::<Vec<_>>(),
         "sandboxFiles": session.objects.files.iter().map(|(p, b)| json!({ "path": p, "size": b.len() })).collect::<Vec<_>>(),
         "nextTimerMs": session.next_timer_due_in_ms(),

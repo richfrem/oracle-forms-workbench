@@ -2,6 +2,8 @@
 //! Key Input Dependencies: clap, oracle_forms_binary, oracle_forms_core, oracle_forms_xml
 //! Index: Cli, Commands, ReportAction, parse_file, main
 
+mod play;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use clap::{Parser, Subcommand};
@@ -114,6 +116,41 @@ enum Commands {
         /// Output full PreflightReport as JSON
         #[arg(long)]
         json: bool,
+    },
+
+    /// Headless scripted session runner (no browser/server) for form startup, triggers, and navigation
+    Play {
+        /// Path to the entry form file (.fmb, .xml)
+        file: PathBuf,
+        /// Additional directories to search for attached libraries (.pld, .txt, .pll) and child forms
+        #[arg(long = "lib-dir")]
+        lib_dirs: Vec<PathBuf>,
+        /// Library alias mapping (e.g. base_lib=base_lib_v2)
+        #[arg(long = "alias")]
+        aliases: Vec<String>,
+        /// Form parameter (NAME=VALUE), repeatable
+        #[arg(long = "param")]
+        params: Vec<String>,
+        /// Database backend: 'none', 'mock', 'sqlite', or 'oracle-thin'
+        #[arg(long, default_value = "none")]
+        backend: String,
+        #[arg(long)]
+        host: Option<String>,
+        #[arg(long)]
+        port: Option<u16>,
+        #[arg(long)]
+        service: Option<String>,
+        #[arg(long)]
+        user: Option<String>,
+        /// Allow DML/role/procedure writes in the session
+        #[arg(long)]
+        allow_writes: bool,
+        /// Scripted actions: 'set:BLOCK.ITEM=VAL', 'press:BLOCK.BTN', 'select:BLOCK=ROW', 'alert:1', 'key:KEY'
+        #[arg(long = "step")]
+        steps: Vec<String>,
+        /// Print full runtime trace log
+        #[arg(long)]
+        trace: bool,
     },
 }
 
@@ -584,6 +621,36 @@ async fn main() -> std::result::Result<(), Box<dyn std::error::Error>> {
                 }
                 println!("============================================================");
             }
+        }
+
+        Commands::Play {
+            file,
+            lib_dirs,
+            aliases,
+            params,
+            backend,
+            host,
+            port,
+            service,
+            user,
+            allow_writes,
+            steps,
+            trace,
+        } => {
+            play::run_play(play::PlayConfig {
+                file,
+                lib_dirs,
+                aliases,
+                params,
+                backend,
+                host,
+                port,
+                service,
+                user,
+                allow_writes,
+                steps,
+                trace,
+            })?;
         }
     }
 

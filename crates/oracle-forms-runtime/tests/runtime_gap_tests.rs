@@ -1324,3 +1324,97 @@ fn find_alert_and_id_null_on_alert_variable() {
     assert_eq!(global(&s, "M"), "null", "trace: {:?}", s.trace_log);
     assert!(s.trace_log.iter().any(|t| t == "BUILTIN: ID_NULL"), "trace: {:?}", s.trace_log);
 }
+
+#[test]
+fn overloaded_package_routines_dispatch_by_arity_and_argument_type() {
+    let mut s = objects_session();
+    let mut module = s.module.clone();
+    module.program_units.push(unit(
+        "STK_OVERLOAD",
+        ProgramUnitType::PackageSpec,
+        "PACKAGE STK_OVERLOAD IS
+           FUNCTION TOP(id IN NUMBER) RETURN VARCHAR2;
+           FUNCTION TOP(name IN VARCHAR2) RETURN VARCHAR2;
+         END STK_OVERLOAD;",
+    ));
+    module.program_units.push(unit(
+        "STK_OVERLOAD",
+        ProgramUnitType::PackageBody,
+        "PACKAGE BODY STK_OVERLOAD IS
+           FUNCTION TOP(id IN NUMBER) RETURN VARCHAR2 IS BEGIN RETURN 'NUM:' || TO_CHAR(id); END;
+           FUNCTION TOP(name IN VARCHAR2) RETURN VARCHAR2 IS BEGIN RETURN 'STR:' || name; END;
+         END STK_OVERLOAD;",
+    ));
+    s = FormSession::new(module);
+    s.start().unwrap();
+    let st = exec(
+        &mut s,
+        "BEGIN \
+           :GLOBAL.A := STK_OVERLOAD.TOP('MessageBoxList'); \
+           :GLOBAL.B := STK_OVERLOAD.TOP(42); \
+         END;",
+    );
+    assert_eq!(st, ExecutionStatus::Success(None), "{:?} {:?}", s.trace_log, s.messages);
+    assert_eq!(global(&s, "A"), "STR:MessageBoxList");
+    assert_eq!(global(&s, "B"), "NUM:42");
+}
+
+#[test]
+fn insert_column_names_and_update_lhs_are_not_bound_as_local_variables() {
+    let mut s = objects_session();
+    s.read_only = false;
+    let drv = oracle_forms_db::create_driver(&oracle_forms_db::DbConfig::sqlite_memory()).unwrap();
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    rt.block_on(drv.execute(&oracle_forms_db::BoundSql::new("CREATE TABLE demo_log (id INTEGER, path TEXT, status TEXT)"))).unwrap();
+    s.set_database_driver(drv.into());
+    let st = exec(
+        &mut s,
+        "DECLARE
+           path VARCHAR2(20) := '/tmp/a';
+           status VARCHAR2(20) := 'OPEN';
+         BEGIN
+           INSERT INTO demo_log (id, path, status) VALUES (1, path, status);
+           UPDATE demo_log SET path = '/tmp/b', status = status WHERE id = 1;
+         END;",
+    );
+    assert_eq!(st, ExecutionStatus::Success(None), "{:?} {:?}", s.trace_log, s.messages);
+    let dmls: Vec<&String> = s.trace_log.iter().filter(|l| l.starts_with("SQL_DML:")).collect();
+    assert_eq!(dmls.len(), 2, "{:?}", s.trace_log);
+    assert!(dmls[0].contains("(id, path, status)"), "{}", dmls[0]);
+    assert!(dmls[0].contains("VALUES (1, ?1, ?2)"), "{}", dmls[0]);
+    assert!(dmls[1].contains("SET path = '/tmp/b', status = ?1"), "{}", dmls[1]);
+}
+
+#[test]
+fn overloaded_handle_vs_varchar2_dispatches_to_handle_without_recursion() {
+    let mut s = objects_session();
+    let mut module = s.module.clone();
+    module.program_units.push(unit(
+        "WIN_HELPER",
+        ProgramUnitType::PackageSpec,
+        "PACKAGE WIN_HELPER IS
+           PROCEDURE CENTER(w_id IN WINDOW);
+           PROCEDURE CENTER(w_name IN VARCHAR2);
+         END WIN_HELPER;",
+    ));
+    module.program_units.push(unit(
+        "WIN_HELPER",
+        ProgramUnitType::PackageBody,
+        "PACKAGE BODY WIN_HELPER IS
+           FUNCTION WINDOW_ID(w_name IN VARCHAR2) RETURN WINDOW IS
+           BEGIN
+             RETURN FIND_WINDOW(w_name);
+           END;
+           PROCEDURE CENTER(w_id IN WINDOW) IS BEGIN :GLOBAL.KIND := 'HANDLE'; END;
+           PROCEDURE CENTER(w_name IN VARCHAR2) IS
+           BEGIN
+             CENTER(WINDOW_ID(w_name));
+           END;
+         END WIN_HELPER;",
+    ));
+    s = FormSession::new(module);
+    s.start().unwrap();
+    let st = exec(&mut s, "BEGIN WIN_HELPER.CENTER('MAIN_WIN'); END;");
+    assert_eq!(st, ExecutionStatus::Success(None), "{:?} {:?}", s.trace_log, s.messages);
+    assert_eq!(global(&s, "KIND"), "HANDLE");
+}

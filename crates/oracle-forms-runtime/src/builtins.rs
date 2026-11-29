@@ -43,7 +43,8 @@ pub const FORMS_CONSTANTS: &[&str] = &[
     "AUTO_REFRESH", "FILTER_BEFORE_DISPLAY", "TEXT_PARAMETER", "DATA_PARAMETER", "ALERT_MESSAGE_TEXT",
     "BUTTON1", "BUTTON2", "BUTTON3", "ALL_RECORDS", "FIRST_RECORD", "NEXT_RECORD", "LAST_RECORD",
     "HIDE", "NO_HIDE", "DO_REPLACE", "NO_REPLACE", "FORMS_BUILTIN", "FORMS_MDI_WINDOW", "PROPERTY_ON", "PROPERTY_OFF",
-    "CURSOR_STYLE", "SHARE_LIBRARY_DATA", "NO_SHARE_LIBRARY_DATA",
+    "CURSOR_STYLE", "SHARE_LIBRARY_DATA", "NO_SHARE_LIBRARY_DATA", "NEXT_NAVIGATION_ITEM", "PREVIOUS_NAVIGATION_ITEM",
+    "ITEM_CANVAS", "BLOCK_NAME", "NAVIGATION_STYLE",
 ];
 
 /// `WEB.SHOW_DOCUMENT(url [, target])`: asks the browser to open a document. Only `http`,
@@ -153,6 +154,24 @@ pub fn dispatch(name: &str, args: &[OracleValue], session: &mut FormSession) -> 
         },
         "NEXT_ITEM" => nav(session.next_item()),
         "PREVIOUS_ITEM" => nav(session.previous_item()),
+        "NEXT_BLOCK" | "PREVIOUS_BLOCK" => {
+            let blocks: Vec<String> = session.module.blocks.iter().map(|b| b.name.clone()).collect();
+            let cur = session.active_block().map(str::to_string);
+            let target = cur.and_then(|c| {
+                let idx = blocks.iter().position(|b| b.eq_ignore_ascii_case(&c))?;
+                if name_upper == "NEXT_BLOCK" {
+                    blocks.get(idx + 1).cloned()
+                } else if idx > 0 {
+                    blocks.get(idx - 1).cloned()
+                } else {
+                    None
+                }
+            });
+            match target {
+                Some(b) => nav(session.go_block(&b)),
+                None => BuiltinResult::Failure(format!("{}: no target block", name_upper)),
+            }
+        }
         "NEXT_RECORD" => nav(session.next_record()),
         "PREVIOUS_RECORD" => nav(session.previous_record()),
         "FIRST_RECORD" => nav(session.first_record()),
@@ -188,6 +207,21 @@ pub fn dispatch(name: &str, args: &[OracleValue], session: &mut FormSession) -> 
         },
         "SYNCHRONIZE" => BuiltinResult::Void,
         "BELL" | "PAUSE" | "REDISPLAY" => BuiltinResult::Void,
+        "READ_IMAGE_FILE" => {
+            session.trace_log.push("UI_PROPERTY_NOT_RENDERED: READ_IMAGE_FILE".to_string());
+            BuiltinResult::Void
+        }
+        "CHECK_PACKAGE_FAILURE" => {
+            if session.last_builtin_failed {
+                BuiltinResult::Raise {
+                    name: "FORM_TRIGGER_FAILURE".to_string(),
+                    code: -100501,
+                    message: "FORM_TRIGGER_FAILURE".to_string(),
+                }
+            } else {
+                BuiltinResult::Void
+            }
+        }
 
         // Status
         "FORM_SUCCESS" => BuiltinResult::Value(OracleValue::boolean(!session.last_builtin_failed)),
@@ -279,8 +313,19 @@ pub fn dispatch(name: &str, args: &[OracleValue], session: &mut FormSession) -> 
         "SET_ITEM_PROPERTY" | "SET_ITEM_INSTANCE_PROPERTY" => {
             match (arg_text(args, 0), arg_text(args, 1)) {
                 (Some(item), Some(prop)) => {
-                    let value = args.get(2).cloned().unwrap_or(OracleValue::Null);
-                    session.set_item_property(&item, &prop, value);
+                    let prop_up = prop.trim().to_ascii_uppercase();
+                    if prop_up == "POSITION" {
+                        if let Some(x) = args.get(2).cloned() {
+                            session.set_item_property(&item, "X_POS", x);
+                        }
+                        if let Some(y) = args.get(3).cloned() {
+                            session.set_item_property(&item, "Y_POS", y);
+                        }
+                    } else {
+                        let norm_prop = if prop_up == "VISIBLE" { "DISPLAYED" } else { prop_up.as_str() };
+                        let value = args.get(2).cloned().unwrap_or(OracleValue::Null);
+                        session.set_item_property(&item, norm_prop, value);
+                    }
                     BuiltinResult::Void
                 }
                 _ => BuiltinResult::Failure(format!("{} requires item, property and value", name_upper)),

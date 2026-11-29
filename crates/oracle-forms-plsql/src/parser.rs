@@ -1110,9 +1110,9 @@ impl Parser {
 
         let reverse = self.match_token(&TokenKind::Reverse);
 
-        let lower = self.parse_primary_expr()?;
+        let lower = self.parse_expr()?;
         self.expect(&TokenKind::DotDot)?;
-        let upper = self.parse_primary_expr()?;
+        let upper = self.parse_expr()?;
 
         self.expect(&TokenKind::Loop)?;
         let mut body = Vec::new();

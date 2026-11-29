@@ -324,6 +324,51 @@ impl Interpreter {
         self.visible_frames().find_map(|f| f.vars.get(&key).cloned())
     }
 
+    fn lookup_var_type(&self, name: &str) -> Option<String> {
+        let key = upper(name);
+        self.visible_frames().find_map(|f| f.types.get(&key).cloned())
+    }
+
+    fn expr_declared_type(&self, expr: &Expr, session: &FormSession) -> Option<String> {
+        let inner = match expr {
+            Expr::NamedArg { value, .. } => value,
+            other => other,
+        };
+        match inner {
+            Expr::Identifier(n) => self.lookup_var_type(n),
+            Expr::FunctionCall { name, .. } => {
+                let u = upper(name);
+                let builtin_ty = match u.as_str() {
+                    "FIND_WINDOW" => Some("WINDOW"),
+                    "FIND_ITEM" => Some("ITEM"),
+                    "FIND_BLOCK" => Some("BLOCK"),
+                    "FIND_ALERT" => Some("ALERT"),
+                    "FIND_LOV" => Some("LOV"),
+                    "FIND_CANVAS" => Some("CANVAS"),
+                    "FIND_TIMER" | "CREATE_TIMER" => Some("TIMER"),
+                    "FIND_MENU_ITEM" => Some("MENUITEM"),
+                    "FIND_GROUP" | "CREATE_GROUP" | "CREATE_GROUP_FROM_QUERY" => Some("RECORDGROUP"),
+                    "GET_PARAMETER_LIST" | "CREATE_PARAMETER_LIST" => Some("PARAMLIST"),
+                    _ => None,
+                };
+                if let Some(t) = builtin_ty {
+                    return Some(t.to_string());
+                }
+                let r = self
+                    .visible_frames()
+                    .find_map(|f| f.local_routines.get(&u).cloned())
+                    .or_else(|| session.programs.resolve_all(name, self.current_package().as_deref()).into_iter().next().cloned())?;
+                r.return_type.as_ref().and_then(|dt| match dt {
+                    oracle_forms_plsql::ast::DataType::Primitive(t) | oracle_forms_plsql::ast::DataType::Custom(t) => {
+                        Some(t.trim().to_ascii_uppercase())
+                    }
+                    _ => None,
+                })
+            }
+            _ => None,
+        }
+    }
+
     fn set_var(&mut self, name: &str, value: OracleValue) -> bool {
         let key = upper(name);
         let boundary = self.frames.iter().rposition(|f| f.boundary).unwrap_or(0);
@@ -463,6 +508,7 @@ impl Interpreter {
                                 body: p.body.clone(),
                                 exception_handlers: p.exception_handlers.clone(),
                                 is_function: false,
+                                return_type: None,
                                 origin: "<local>".to_string(),
                             }),
                         );
@@ -482,6 +528,7 @@ impl Interpreter {
                                 body: func.body.clone(),
                                 exception_handlers: func.exception_handlers.clone(),
                                 is_function: true,
+                                return_type: Some(func.return_type.clone()),
                                 origin: "<local>".to_string(),
                             }),
                         );
@@ -942,6 +989,11 @@ impl Interpreter {
         let mut out = String::with_capacity(sql.len());
         let mut binds = Vec::new();
         let mut i = 0;
+        let mut paren_depth: usize = 0;
+        let mut saw_insert = false;
+        let mut in_insert_cols = false;
+        let mut saw_update = false;
+        let mut in_update_set = false;
         while i < chars.len() {
             let c = chars[i];
             // Skip literals, quoted identifiers and comments verbatim.
@@ -987,11 +1039,32 @@ impl Interpreter {
                     i += 1;
                 }
                 let word: String = chars[start..i].iter().collect();
+                if paren_depth == 0 {
+                    if word.eq_ignore_ascii_case("INSERT") {
+                        saw_insert = true;
+                        in_insert_cols = false;
+                    } else if saw_insert && (word.eq_ignore_ascii_case("VALUES") || word.eq_ignore_ascii_case("SELECT")) {
+                        saw_insert = false;
+                        in_insert_cols = false;
+                    } else if word.eq_ignore_ascii_case("UPDATE") {
+                        saw_update = true;
+                        in_update_set = false;
+                    } else if saw_update && word.eq_ignore_ascii_case("SET") {
+                        saw_update = false;
+                        in_update_set = true;
+                    } else if in_update_set && word.eq_ignore_ascii_case("WHERE") {
+                        in_update_set = false;
+                    }
+                }
                 let prev = out.trim_end().chars().last();
                 let next_char = chars[i..].iter().find(|ch| !ch.is_whitespace()).copied();
                 let qualified_or_bind = matches!(prev, Some('.') | Some(':'));
                 let is_call = next_char == Some('(');
-                if !qualified_or_bind && !is_call {
+                let is_update_lhs = in_update_set
+                    && paren_depth == 0
+                    && next_char == Some('=')
+                    && !matches!(prev, Some('=') | Some('<') | Some('>') | Some('!'));
+                if !qualified_or_bind && !is_call && !in_insert_cols && !is_update_lhs {
                     let value = if let Some(v) = self.lookup_var(&word) {
                         Some(v)
                     } else if let Some(key) = self.package_var_key(&word, session) {
@@ -1012,6 +1085,17 @@ impl Interpreter {
                 }
                 out.push_str(&word);
                 continue;
+            }
+            if c == '(' {
+                if saw_insert && paren_depth == 0 {
+                    in_insert_cols = true;
+                }
+                paren_depth += 1;
+            } else if c == ')' {
+                paren_depth = paren_depth.saturating_sub(1);
+                if paren_depth == 0 {
+                    in_insert_cols = false;
+                }
             }
             out.push(c);
             i += 1;
@@ -1169,11 +1253,47 @@ impl Interpreter {
             return self.call_routine(&routine, args, session);
         }
         let programs = session.programs.clone();
-        if let Some(routine) = programs.resolve(name, self.current_package().as_deref()) {
-            if want_value && !routine.is_function {
-                return Err(unsupported(format!("PLS-00222: {} is a procedure, not a function", name)));
+        let candidates = programs.resolve_all(name, self.current_package().as_deref());
+        if !candidates.is_empty() {
+            let mut arity_ok: Vec<&Arc<Routine>> = candidates
+                .iter()
+                .filter(|r| (!want_value || r.is_function) && overload_accepts_args(r, args))
+                .collect();
+            if arity_ok.is_empty() {
+                let first = &candidates[0];
+                if want_value && !first.is_function {
+                    return Err(unsupported(format!("PLS-00222: {} is a procedure, not a function", name)));
+                }
+                return self.call_routine(first, args, session);
             }
-            return self.call_routine(&routine, args, session);
+            if arity_ok.len() == 1 {
+                return self.call_routine(arity_ok.remove(0), args, session);
+            }
+            let mut arg_vals = Vec::with_capacity(args.len());
+            for a in args {
+                let expr = match a {
+                    Expr::NamedArg { value, .. } => value,
+                    other => other,
+                };
+                match self.eval(expr, session)? {
+                    Ok(v) => arg_vals.push(v),
+                    Err(ex) => return Ok(Err(ex)),
+                }
+            }
+            let arg_types: Vec<Option<String>> = args
+                .iter()
+                .map(|a| self.expr_declared_type(a, session))
+                .collect();
+            let mut best = arity_ok[0];
+            let mut best_score = overload_type_score(best, args, &arg_vals, &arg_types);
+            for r in arity_ok.into_iter().skip(1) {
+                let s = overload_type_score(r, args, &arg_vals, &arg_types);
+                if s > best_score {
+                    best = r;
+                    best_score = s;
+                }
+            }
+            return self.call_routine_with_values(best, args, Some(&arg_vals), session);
         }
 
         // Built-ins with OUT parameters (GET_PARAMETER_ATTR): evaluate only the IN
@@ -1382,17 +1502,33 @@ impl Interpreter {
     }
 
     fn call_routine(&mut self, routine: &Arc<Routine>, args: &[Expr], session: &mut FormSession) -> Result<Result<Option<OracleValue>, RaisedException>, RuntimeError> {
+        self.call_routine_with_values(routine, args, None, session)
+    }
+
+    fn call_routine_with_values(
+        &mut self,
+        routine: &Arc<Routine>,
+        args: &[Expr],
+        pre_eval: Option<&[OracleValue]>,
+        session: &mut FormSession,
+    ) -> Result<Result<Option<OracleValue>, RaisedException>, RuntimeError> {
         let label = match &routine.package {
             Some(p) => format!("{}.{}", p, routine.name),
             None => routine.name.clone(),
         };
         self.call_chain.push(label);
-        let result = self.call_routine_inner(routine, args, session);
+        let result = self.call_routine_inner(routine, args, pre_eval, session);
         self.call_chain.pop();
         result
     }
 
-    fn call_routine_inner(&mut self, routine: &Arc<Routine>, args: &[Expr], session: &mut FormSession) -> Result<Result<Option<OracleValue>, RaisedException>, RuntimeError> {
+    fn call_routine_inner(
+        &mut self,
+        routine: &Arc<Routine>,
+        args: &[Expr],
+        pre_eval: Option<&[OracleValue]>,
+        session: &mut FormSession,
+    ) -> Result<Result<Option<OracleValue>, RaisedException>, RuntimeError> {
         let depth = self.frames.iter().filter(|f| f.boundary).count();
         if depth >= self.max_depth {
             return Err(RuntimeError::RecursionLimitExceeded);
@@ -1404,9 +1540,9 @@ impl Interpreter {
         }
 
         // Match actual arguments to formal parameters (positional, then named).
-        let mut bound: Vec<Option<&Expr>> = vec![None; routine.params.len()];
+        let mut bound: Vec<Option<(usize, &Expr)>> = vec![None; routine.params.len()];
         let mut positional = 0;
-        for a in args {
+        for (arg_idx, a) in args.iter().enumerate() {
             match a {
                 Expr::NamedArg { name, value } => {
                     let idx = routine
@@ -1414,13 +1550,13 @@ impl Interpreter {
                         .iter()
                         .position(|p| p.name.eq_ignore_ascii_case(name))
                         .ok_or_else(|| unsupported(format!("PLS-00306: {} has no parameter {}", routine.name, name)))?;
-                    bound[idx] = Some(value);
+                    bound[idx] = Some((arg_idx, value));
                 }
                 other => {
                     if positional >= bound.len() {
                         return Err(unsupported(format!("PLS-00306: wrong number of arguments in call to {}", routine.name)));
                     }
-                    bound[positional] = Some(other);
+                    bound[positional] = Some((arg_idx, other));
                     positional += 1;
                 }
             }
@@ -1434,21 +1570,31 @@ impl Interpreter {
         let mut out_targets: Vec<(String, &Expr)> = Vec::new();
         for (p, arg) in routine.params.iter().zip(&bound) {
             let value = match (p.mode, arg) {
-                (ParamMode::Out, Some(target)) => {
+                (ParamMode::Out, Some((_, target))) => {
                     out_targets.push((upper(&p.name), target));
                     OracleValue::Null
                 }
-                (ParamMode::InOut, Some(target)) => {
+                (ParamMode::InOut, Some((arg_idx, target))) => {
                     out_targets.push((upper(&p.name), target));
-                    match self.eval(target, session)? {
-                        Ok(v) => v,
-                        Err(ex) => return Ok(Err(ex)),
+                    if let Some(v) = pre_eval.and_then(|vals| vals.get(*arg_idx)) {
+                        v.clone()
+                    } else {
+                        match self.eval(target, session)? {
+                            Ok(v) => v,
+                            Err(ex) => return Ok(Err(ex)),
+                        }
                     }
                 }
-                (ParamMode::In, Some(e)) => match self.eval(e, session)? {
-                    Ok(v) => v,
-                    Err(ex) => return Ok(Err(ex)),
-                },
+                (ParamMode::In, Some((arg_idx, e))) => {
+                    if let Some(v) = pre_eval.and_then(|vals| vals.get(*arg_idx)) {
+                        v.clone()
+                    } else {
+                        match self.eval(e, session)? {
+                            Ok(v) => v,
+                            Err(ex) => return Ok(Err(ex)),
+                        }
+                    }
+                }
                 (_, None) => match &p.default_value {
                     Some(d) => match self.eval(d, session)? {
                         Ok(v) => v,
@@ -1764,4 +1910,109 @@ fn validate_params(params: &[ParameterDecl]) -> Result<(), RuntimeError> {
         }
     }
     Ok(())
+}
+
+fn overload_accepts_args(routine: &Routine, args: &[Expr]) -> bool {
+    let mut filled = vec![false; routine.params.len()];
+    let mut positional = 0usize;
+    for a in args {
+        match a {
+            Expr::NamedArg { name, .. } => {
+                let Some(idx) = routine.params.iter().position(|p| p.name.eq_ignore_ascii_case(name)) else {
+                    return false;
+                };
+                if filled[idx] {
+                    return false;
+                }
+                filled[idx] = true;
+            }
+            _ => {
+                if positional >= routine.params.len() || filled[positional] {
+                    return false;
+                }
+                filled[positional] = true;
+                positional += 1;
+            }
+        }
+    }
+    routine
+        .params
+        .iter()
+        .zip(filled)
+        .all(|(p, ok)| ok || p.default_value.is_some())
+}
+
+fn overload_type_score(routine: &Routine, args: &[Expr], vals: &[OracleValue], arg_types: &[Option<String>]) -> i32 {
+    let mut score = 0i32;
+    let mut positional = 0usize;
+    for ((arg, val), decl_ty) in args.iter().zip(vals.iter()).zip(arg_types.iter()) {
+        let idx = match arg {
+            Expr::NamedArg { name, .. } => match routine.params.iter().position(|p| p.name.eq_ignore_ascii_case(name)) {
+                Some(i) => i,
+                None => continue,
+            },
+            _ => {
+                let i = positional;
+                positional += 1;
+                i
+            }
+        };
+        let Some(p) = routine.params.get(idx) else { continue };
+        let ty = match &p.data_type {
+            oracle_forms_plsql::ast::DataType::Primitive(t) | oracle_forms_plsql::ast::DataType::Custom(t) => {
+                t.trim().to_ascii_uppercase()
+            }
+            _ => String::new(),
+        };
+        let base = ty.split(['(', ' ']).next().unwrap_or("");
+        if let Some(arg_ty) = decl_ty {
+            let arg_base = arg_ty.trim().to_ascii_uppercase();
+            let arg_base = arg_base.split(['(', ' ']).next().unwrap_or("");
+            if !arg_base.is_empty() && arg_base == base {
+                score += 4;
+                continue;
+            }
+        }
+        let is_num = matches!(
+            base,
+            "NUMBER"
+                | "INTEGER"
+                | "INT"
+                | "PLS_INTEGER"
+                | "BINARY_INTEGER"
+                | "NATURAL"
+                | "POSITIVE"
+                | "DECIMAL"
+                | "NUMERIC"
+                | "FLOAT"
+                | "REAL"
+                | "SMALLINT"
+                | "WINDOW"
+                | "ITEM"
+                | "BLOCK"
+                | "ALERT"
+                | "LOV"
+                | "CANVAS"
+                | "MENUITEM"
+                | "PARAMLIST"
+                | "RECORDGROUP"
+                | "TIMER"
+                | "TABPAGE"
+                | "VIEWPORT"
+                | "FORMMODULE"
+                | "REPORT_OBJECT"
+        );
+        let is_str = matches!(base, "VARCHAR2" | "VARCHAR" | "CHAR" | "NVARCHAR2" | "NCHAR" | "LONG");
+        let is_bool = base == "BOOLEAN";
+        let is_date = matches!(base, "DATE" | "DATETIME" | "TIMESTAMP");
+        score += match val {
+            OracleValue::Number(_) if is_num => 2,
+            OracleValue::Varchar2(_) if is_str => 2,
+            OracleValue::Boolean(_) if is_bool => 2,
+            OracleValue::Date(_) if is_date => 2,
+            OracleValue::Null => 1,
+            _ => 0,
+        };
+    }
+    score
 }

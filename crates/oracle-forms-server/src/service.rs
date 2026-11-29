@@ -754,7 +754,31 @@ impl FormsService {
         let mut resolved = Vec::new();
         let mut missing = Vec::new();
         let mut seen = HashSet::new();
-        let mut queue: Vec<String> = module.attached_libraries.iter().map(|l| l.name.clone()).collect();
+        let mut explicit = HashSet::new();
+        let mut queue: Vec<String> = Vec::new();
+        for l in &module.attached_libraries {
+            let stem = std::path::Path::new(l.name.trim())
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .unwrap_or(l.name.trim())
+                .to_ascii_uppercase();
+            if !stem.is_empty() {
+                explicit.insert(stem);
+            }
+            queue.push(l.name.clone());
+        }
+        // 12c XML exports can omit <AttachedLibrary> while preserving ObjectGroup ParentFilename
+        // or MenuModule references to a template form/library of the same stem (e.g. TMPL_LIB).
+        for og in &module.object_groups {
+            if let Some(inh) = og_inheritance(og) {
+                if let Some(name) = inh.file.or(inh.module) {
+                    queue.push(name);
+                }
+            }
+        }
+        if let Some(ref menu) = module.menu_module {
+            queue.push(menu.clone());
+        }
         while !queue.is_empty() {
             let next_name = queue.remove(0);
             let stem = std::path::Path::new(next_name.trim())
@@ -762,17 +786,29 @@ impl FormsService {
                 .and_then(|s| s.to_str())
                 .unwrap_or(next_name.trim())
                 .to_ascii_uppercase();
-            if stem.is_empty() || !seen.insert(stem) {
+            if stem.is_empty() || !seen.insert(stem.clone()) {
                 continue;
             }
             match self.resolve_library_in(&module.key.name, &next_name, extra_dirs) {
                 Some(idx) => {
                     for sub in &idx.attached_libraries {
+                        let sub_stem = std::path::Path::new(sub.name.trim())
+                            .file_stem()
+                            .and_then(|s| s.to_str())
+                            .unwrap_or(sub.name.trim())
+                            .to_ascii_uppercase();
+                        if !sub_stem.is_empty() {
+                            explicit.insert(sub_stem);
+                        }
                         queue.push(sub.name.clone());
                     }
                     resolved.push(idx);
                 }
-                None => missing.push(next_name),
+                None => {
+                    if explicit.contains(&stem) {
+                        missing.push(next_name);
+                    }
+                }
             }
         }
         (resolved, missing)
@@ -2272,6 +2308,38 @@ mod disk_save_tests {
         assert!(missing.is_empty());
         assert_eq!(libs[0].key.name, "BASE_LIB");
         assert!(libs[0].program_units.iter().any(|p| p.name.eq_ignore_ascii_case("NEW_PKG")));
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn resolves_undeclared_library_from_object_group_and_menu_module() {
+        let dir = std::env::temp_dir().join(format!("ofw-og-lib-{}", std::process::id()));
+        let cache = dir.join("cache");
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        fs::create_dir_all(&cache).unwrap();
+
+        fs::write(
+            dir.join("tmpl_lib.pld"),
+            "PROCEDURE InitTemplateItem (do_when in varchar2) IS BEGIN null; END;\n",
+        )
+        .unwrap();
+        let form_xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<Module version="122010300" xmlns="http://xmlns.oracle.com/Forms">
+  <FormModule Name="CALLED_FORM" MenuModule="tmpl_lib">
+    <ObjectGroup Name="MODULE_CLASSES" ParentModule="TMPL_LIB" ParentFilename="TMPL_LIB"/>
+  </FormModule>
+</Module>"#;
+        let form_path = dir.join("called_form_fmb.xml");
+        fs::write(&form_path, form_xml).unwrap();
+
+        let service = FormsService::new(&cache);
+        let module = service.load_module(&form_path).unwrap();
+        let (libs, missing) = service.resolve_all_libraries_in(&module, &[]);
+        assert!(missing.is_empty(), "missing={missing:?}");
+        assert_eq!(libs.len(), 1);
+        assert!(libs[0].program_units.iter().any(|p| p.name == "INITTEMPLATEITEM"));
 
         let _ = fs::remove_dir_all(&dir);
     }

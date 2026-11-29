@@ -1,142 +1,177 @@
-# 12: Test User Sign-In/Sign-Out, Role Impersonation & Dynamic Form Launcher
+# 12: Form Previewer: Launch Any Compiled Form as the Signed-In User
 
-> **Status:** Proposed reusable test utility. No launcher artifact or runtime behavior is
-> implemented or verified by this specification.
+> **Status:** Proposed. Nothing here is implemented or verified unless it says so.
+> **Revised:** 2026-11-28. The earlier version also specified user switching and role impersonation; section 2 says why
+> that is out. The file name is kept so existing links work.
 
 ## 1. Purpose
 
-Specify a synthetic utility form, `samples/ofw_session_launcher_fmb.xml`, its generated
-`.fmb` artifact, and companion Rust UI controls for exercising authorized test users and
-application roles in both Oracle Forms 14c FSAL and the native Rust workbench.
+After logging on through an application's normal entry form, a developer or tester picks any compiled form from a list and
+opens it, with the identity, roles and session state they already have, without finding the menu path that leads to it. The
+reference engine is Oracle Forms 14c. The native Rust workbench gets the same function later.
 
-The launcher is a development/test harness, not an authentication product or a way to bypass
-database authorization. It should make session setup, effective role state, and form navigation
-observable while keeping engine-specific execution boundaries explicit.
+## 2. Scope decision: no impersonation
 
-## 2. Core capabilities
+| Out | Why |
+|---|---|
+| Choosing another user, proxy authentication | Roles are often enabled by a logon handshake tied to the user; a swapped identity would not have them |
+| Choosing roles, `SET ROLE`, role-switch hooks | `SET ROLE` replaces the enabled set and can need passwords or keys; results would not match any real user |
+| Sign-in and sign-out inside the previewer | The application's entry form does this. To test as someone else, close the session and log on as them |
+| Arbitrary SQL or a typed file path | The form name must come from the catalog |
 
-### Sign-in, sign-out, and user switching
+The previewer never changes identity, roles or application context. It shows what the **current** session gives.
 
-- Authenticate to the configured development database with an explicitly selected test-user
-  profile.
-- Make the entry-form authentication and initialization sequence available before launching a
-  target form.
-- On sign-out, use Forms `LOGOUT` or reset/close the database session as appropriate, clear
-  `:GLOBAL.*` and `:PARAMETER.*` state, discard cached blocks and form-stack state, and release
-  session resources.
-- Switching to a different database user requires re-authentication or an explicitly approved
-  proxy-authentication flow; `SET ROLE` changes enabled roles, not the authenticated user.
-  Keep the workbench server process running while replacing the application session.
+**What a preview proves:** the form opens, how it looks, and what data the database lets this user see.
+**What it does not prove:** that the user can reach the form. Where access is enforced by hiding menus and buttons, opening a
+form directly bypasses that control. Every preview must say so.
 
-### Test-user and role selection
+## 3. Design for Forms 14c
 
-- Select an approved test-user profile and one or more roles from configured choices, with
-  manual entry limited by the administrator's allowlist policy.
-- Support generic profiles such as standard user, read-only auditor, and elevated or
-  superuser/admin-equivalent test role. Any elevated role is restricted to an isolated
-  development/test database.
-- Invoke configured role activation, proxy-authentication, or application-context hooks. A
-  requested role or identity is not treated as effective until confirmed by database
-  diagnostics.
-- Display the effective `SESSION_ROLES` and selected session context on the launcher.
+```text
+any form  ->  menu item "Preview a form..."  ->  picker form (CALL_FORM, modal)
+                                                    | user picks form, mode, parameters
+                                                    v
+              picker writes its choice to :GLOBAL.OFW_PV_* and exits
+                                                    |
+any form  <-  menu code reads the choice  ---------+
+     `--> OPEN_FORM / CALL_FORM / NEW_FORM  target form
+```
 
-Role activation may use approved `ALTER SESSION`, `DBMS_SESSION.SET_ROLE`, `SET ROLE`, or a
-custom PL/SQL context switcher. These are privileged operations: never expose arbitrary SQL
-execution through a free-form UI field. Use named, parameterized hooks and fail closed if a
-hook is absent, rejected, or unauthorized.
+**The picker returns a choice; the menu code launches.** The target is then opened by the form the user was in, as normal
+navigation is. Launching from inside the modal picker would leave the target behind a modal form.
 
-### Dynamic form selector
+### 3.1 Pieces
 
-- Populate a searchable/filterable selector or LOV from an explicitly configured forms directory
-  (`OFW_FORMS_PATH_EXTRA`), `<OFW_ORACLE_HOME>/forms_apps/<app_name>/`, or an approved session
-  catalog so QA can jump directly to any of 200+ modules across ~100 roles without clicking
-  through nested application menus.
-- Support launch-time module parameters (equivalent to `formsweb.cfg` `otherparams` and
-  JNLP `serverURL` query parameters) so entry forms and target forms take the same branch they
-  take in production.
-- Treat discovered external form files as read-only. Stage conversions and compile outputs in
-  the configured `OFW_WORK_DIR`; do not write external project artifacts into the repository.
-- Launch a selected module with optional parameters through `CALL_FORM` or `OPEN_FORM`.
-  Preserve the active database session, effective roles, approved application context, and
-  `:GLOBAL.*` state; return to the launcher on `EXIT_FORM` where the chosen transition allows it.
-- Show actionable errors for missing dependencies, invalid parameters, compilation failures,
-  and rejected session initialization.
+| Piece | What it is |
+|---|---|
+| `ofw_form_previewer.fmb` | Small modal form. No database blocks, no inheritance, no attached libraries |
+| Menu item | One item in the application's shared menu module, in a menu that is visible in every form |
+| Catalog file | Text file generated from the compiled-forms folder |
+| Preset file (optional) | Saved parameter values per form, kept outside the repository |
 
-## 3. Dual-engine implementation design
+### 3.2 Menu item
 
-### Oracle Forms 14c artifact
+Menus are loaded by name at run time, so one changed `.mmx` should reach every form that names that menu, without recompiling
+the forms. *To verify on 14c first; the design depends on it.*
 
-Author a standard, Forms 14c-schema-valid XML module at
-`samples/ofw_session_launcher_fmb.xml`. The proposed form includes:
+```sql
+DECLARE
+  l_form VARCHAR2(64);
+  l_mode VARCHAR2(20);
+  l_list PARAMLIST;
+BEGIN
+  IF GET_APPLICATION_PROPERTY(CALLING_FORM) IS NOT NULL THEN
+    MESSAGE('Close this dialog first, then preview a form.');
+    RAISE FORM_TRIGGER_FAILURE;
+  END IF;
+  COPY('', 'GLOBAL.OFW_PV_FORM');
+  CALL_FORM('ofw_form_previewer', NO_HIDE, NO_REPLACE);
+  l_form := NAME_IN('GLOBAL.OFW_PV_FORM');
+  IF l_form IS NULL THEN RETURN; END IF;                    -- cancelled
+  l_mode := NAME_IN('GLOBAL.OFW_PV_MODE');
+  l_list := GET_PARAMETER_LIST('OFW_PV_LIST');              -- built by the menu code from GLOBAL.OFW_PV_P1..Pn
+  ...
+END;
+```
 
-- Connection and test-user profile controls.
-- Role and approved impersonation-hook controls.
-- An active-session inspector for effective identity, `SESSION_ROLES`, and selected context.
-- A form selector populated from configured sources or an approved catalog.
-- `CALL_FORM` / `OPEN_FORM` actions with optional module parameters and an explicit return
-  path.
+Menu code cannot use `:GLOBAL` directly, so it uses `NAME_IN` and `COPY`. Parameter lists are built by the menu code, in the
+form that launches. Menu code should call the application's own open-form routine where it has one, so bookkeeping (open-form
+stacks, window titles) stays correct.
 
-Validate the XML against the repository's Forms 14c schema, convert and compile it through
-`compile_form.py`, and run it through FSAL. Keep generated binaries in the designated build
-output unless a reviewed fixture policy explicitly requires tracking them.
+### 3.3 Launch modes
 
-### Operational lessons from 14c multi-module testing
+| Mode | Use for | Built-in |
+|---|---|---|
+| Open, new session | Default when the application normally does this | `OPEN_FORM(form, ACTIVATE, SESSION, list)` |
+| Open, same session | Sharing the current transaction | `OPEN_FORM(form, ACTIVATE, NO_SESSION, list)` |
+| Call | Dialogs and forms that check for a caller | `CALL_FORM(form, NO_HIDE, NO_REPLACE, NO_QUERY_ONLY, list)` |
+| Call, query only | Looking without accidental saves | `CALL_FORM(form, NO_HIDE, NO_REPLACE, QUERY_ONLY, list)` |
+| Replace | Main-menu forms | `NEW_FORM(form, TO_SAVEPOINT, NO_QUERY_ONLY, list)` |
 
-Exercising a 250+ module legacy corpus in `forms-server-14c` surfaced four practical
-requirements that the launcher and container runtime must account for:
+The catalog suggests a mode per form; the user can change it. `QUERY_ONLY` limits block operations; SQL in triggers and
+packages can still write.
 
-1. **Per-app runtime isolation:** Publish compiled `.plx`, `.mmx`, and `.fmx` binaries into
-   `<OFW_ORACLE_HOME>/forms_apps/<app_name>/` (prepended ahead of `<OFW_ORACLE_HOME>/forms/`
-   in `envFile` `FORMS_PATH`), keeping `<OFW_ORACLE_HOME>/forms/` clean for Oracle 14c
-   product binaries.
-2. **Client JAR signing separation:** Legacy custom/third-party JARs must not overwrite 14c
-   `frmall.jar` or `frmwebutil.jar` and often have different signing certificates; load custom
-   JARs via a separate `<component-desc/>` JNLP extension (`webstart=enabled`,
-   `allowStaticHTML=true`, `webstartRequest=true`, `ifsessid=`).
-3. **Shared helper forms and runtime assets:** Protected forms frequently `CALL_FORM` shared
-   dialog/message modules or load `.bmp` icons from server directories; missing or stale
-   helper `.fmx`s or missing image directories surface as blank dialogs or `FRM-47109` at
-   launch time.
-4. **Linux case sensitivity:** On Linux containers, mixed-case `CALL_FORM`, `AttachedLibrary`,
-   and `ParentModule` references fail unless exact-case symlinks exist in both `stage/` and
-   `forms_apps/<app_name>/`.
+### 3.4 Picker
 
-### Native Rust runtime support
+- Search by module name or title; filter by application; sort.
+- Shows title, suggested mode, parameters, and whether the form reads `:GLOBAL` values.
+- Parameter grid: name, type, default, value. Load and save a preset.
+- A banner: "Opened outside the normal access path. Shows what your database roles allow, not what you can reach."
+- Buttons: **Open**, **Cancel**. The choice is recorded on screen (time, form, mode, parameter names), never values.
 
-The launcher depends on runtime behavior that must be implemented and tested before parity is
-claimed:
+### 3.5 Catalog
 
-- Dynamic list population, including `LIST_ITEMS` and `ADD_LIST_ELEMENT` where required.
-- Multi-form transitions: `CALL_FORM`, `OPEN_FORM`, `NEW_FORM`, and `EXIT_FORM`.
-- Parameter-list and `:GLOBAL.*` / `:PARAMETER.*` state propagation.
-- Approved role/context calls on the session-pinned database connection.
-- Accurate `GET_APPLICATION_PROPERTY` behavior for properties used by the launcher.
+Forms cannot list a server folder without `HOST`, so a script generates a delimited text file that the picker reads with
+`TEXT_IO` on the application server. No database objects are needed.
 
-`FORMS_DDL` and arbitrary role-changing SQL must not become unrestricted capabilities. Prefer
-named, allowlisted server-side hooks with validation and explicit development-only enablement.
-Unsupported or partially implemented built-ins must be surfaced rather than silently treated as
-successful.
+| Column | From |
+|---|---|
+| module, title | Compiled file name; form XML |
+| application, group | Name prefix map (configuration) |
+| suggested mode | Form property class, or how existing code opens the form |
+| parameters | `ModuleParameter` names, types, defaults, limited to those the form's code reads |
+| needs globals | `:GLOBAL` names the form reads |
+| menu module | So forms that cannot show the menu item are marked |
 
-## 4. Security guardrails
+Only modules with a compiled file are listed. Regenerate after each build. The script is generic
+(`plugins/oracle-forms/.apm/skills/compiling-and-running-oracle-forms/scripts/build_form_catalog.py`, to write) and its output
+goes to the app folder, never into this repository.
 
-- Restrict user switching, elevated roles, and role/context hooks to local development/testbed
-  use and authorized test accounts.
-- Never store test passwords, tokens, or external database connection strings in source,
-  samples, saved form XML, browser storage, reports, or logs.
-- Keep secrets in the established ignored configuration or secret provider; redact them from
-  diagnostics and errors.
-- Do not infer authorization from a selected profile. Verify the resulting database identity,
-  enabled roles, and application context.
-- Require administrator-approved role and hook allowlists; do not allow arbitrary SQL or
-  production impersonation.
-- Ensure sign-out invalidates the old connection and clears all application/session state before
-  another user is authenticated.
+## 4. Keep it out of the normal build
 
-## 5. Verification outline
+Run it as a **separate application configuration** so the baseline is untouched and removal is deleting a folder:
 
-Test sign-in and sign-out, user reconnection, role activation and denial, context initialization,
-dynamic list population, parameter passing, form return behavior, and state cleanup. Exercise
-the same approved scenario in FSAL and the native runtime against the same development database.
-Capture differences and failure states; a successful login or form launch alone is not a parity
-result. See [11: Dual-Runtime Legacy Application Parity & Dynamic Session Harness](11-DUAL-RUNTIME-DEV-PARITY-AND-SESSION-HARNESS.md)
-for the broader session contract and Phase H milestones.
+- `<OFW_ORACLE_HOME>/forms_apps/<app>_preview/` holds only the picker `.fmx`, the changed menu `.mmx` and the catalog.
+- A `[<app>_preview]` section in `formsweb.cfg` and its own env file put that folder **first** on `FORMS_PATH`, ahead of
+  `forms_apps/<app>/`.
+- The normal `[<app>]` configuration keeps its original menu.
+
+## 5. Guardrails
+
+- Development and test only. The menu code and the picker both check the connect string against an allowlist
+  and refuse otherwise. A missing check or value means refuse.
+- Never deployed to production or included in a release build. A build check fails if the picker module is in a release folder.
+- The form name must be in the catalog: plain name, letters, digits and underscore.
+- No passwords, role names with passwords, keys or connection strings in the picker, catalog, presets or logs.
+- Writes are real. The default mode follows the application, and the banner says that saving changes data.
+- Presets can hold record identifiers; keep them in the work folder with test data only.
+
+## 6. Native Rust workbench
+
+After 14c works: a **Launch form** control in a live session that lists catalog forms and sends the choice to the session.
+The server already loads forms by name for `OPEN_FORM`, `CALL_FORM` and `NEW_FORM`; it needs one new session event that queues
+the same navigation with parameters, on the current connection. Not required for the 14c previewer.
+
+## 7. Lessons from earlier 14c work that apply
+
+1. Keep compiled files per application under `forms_apps/<app>/`, not in the product folder.
+2. Missing helper forms, menus or images show up as blank dialogs or `FRM-47109` in the target, not in the previewer.
+3. On Linux, module names are case-sensitive: the catalog holds the exact file name.
+4. XML to binary can drop overridden code in inheriting modules. Give the picker no inheritance, and compare the rebuilt menu
+   with the original (convert back and diff) before using it.
+5. Never replace Oracle's own client JARs.
+
+## 8. Steps and acceptance
+
+| Step | Work | Accept when |
+|---|---|---|
+| P0 | Spike: copy a menu, add one item that shows a message, run it in a preview configuration | The item appears in unchanged forms, with no form recompiled |
+| P1 | Catalog script | Lists exactly the compiled modules; parameters match a hand-checked sample of ten |
+| P2 | Picker form in `samples/`, with a synthetic catalog | Validates against the Forms 14c schema, compiles, returns a choice and a cancel |
+| P3 | Menu code with launch modes and guardrails | Each mode opens and returns; refused on a connection that is not allowed |
+| P4 | Parameters and presets | Values reach `:PARAMETER.*`; a missing required parameter is reported before launch |
+| P5 | Sweep: open every catalog form once with no parameters and record the outcome | A table of opened, needs parameters, error; no unexplained failures |
+| P6 | Rust control | Same catalog and choice work in a live native session |
+
+Not a goal: making every form usable without its normal context. A form that needs parameters or globals may open empty or
+report an error. The sweep records that; it is a finding, not a previewer defect.
+
+## 9. Open questions
+
+- Does a menu change reach compiled forms without a recompile (P0)?
+- Does opening a form from a menu item in a form that was itself started with `CALL_FORM` behave well? Until tested, refuse.
+- In new-session mode, are the roles a form needs enabled in the second session by the form itself?
+
+Project-specific details (menu module, form counts, context globals, accounts) belong in the project's own repository; see
+[cross-project isolation](../../.agent/rules/cross-project-isolation.md). Related:
+[11: Dual-runtime parity and session harness](11-DUAL-RUNTIME-DEV-PARITY-AND-SESSION-HARNESS.md).

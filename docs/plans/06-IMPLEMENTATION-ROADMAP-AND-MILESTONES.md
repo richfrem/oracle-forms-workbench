@@ -103,7 +103,7 @@ against the same development database before their behavior can be compared.
 
 - [11: Dual-Runtime Legacy Application Parity & Dynamic Session Harness](11-DUAL-RUNTIME-DEV-PARITY-AND-SESSION-HARNESS.md)
   defines initialization contracts and H.1-H.4 milestones.
-- [12: Test User Sign-In/Sign-Out, Role Impersonation & Dynamic Form Launcher](12-ROLE-IMPERSONATION-AND-FORM-LAUNCHER-SPEC.md)
+- [12: Form Previewer (launch any compiled form as the signed-in user; no impersonation)](12-ROLE-IMPERSONATION-AND-FORM-LAUNCHER-SPEC.md)
   specifies a synthetic cross-engine launcher and its development-only guardrails.
 
 Neither document certifies current support for persistent session pinning, multi-form transitions,

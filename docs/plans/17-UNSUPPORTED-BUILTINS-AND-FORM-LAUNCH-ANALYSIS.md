@@ -21,8 +21,8 @@ must share one model.
    `formsweb.cfg`-style launch parameters already modelled by the FSAL launcher
    (`otherparams`, `userid`), and a `menu` override.
 3. Deep link: `/?form=<module>&p_NAME=value` opens the UI and starts the session.
-4. Role-impersonation launcher (plan 12): choose a user/role, then start a session with
-   the matching global/parameter seed.
+4. Form previewer (plan 12): after logon, open any compiled form in the current session with
+   optional parameters. No user or role switching.
 5. Headless `oracle-forms-cli run <module>` for tests (drives events from a script).
 
 ### A.2 In-form built-ins

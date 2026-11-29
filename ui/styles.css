@@ -3102,3 +3102,6 @@ input[type="range"] {
 .mdi-root textarea::-webkit-scrollbar-thumb { background: #d3deec; border-radius: 5px; border: 2px solid #eef2f8; }
 .mdi-live .menu-item[hidden], .mdi-live .dropdown-item[hidden] { display: none; }
 .mdi-root .svg-item-selected { outline: none; filter: none; }
+
+/* `hidden` must win over a class that sets display (alert buttons without a label). */
+.btn[hidden] { display: none; }

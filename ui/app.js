@@ -2138,7 +2138,11 @@
         method: 'POST',
         body: formData
       });
-      handleOpenResponse(res);
+      await handleOpenResponse(res);
+      // An upload is a copy in a temporary folder. The workspace may hold a better export of the same form.
+      if (res.ok && Array.from(sampleSelect?.options || []).some(o => o.value === file.name)) {
+        showBanner(`This is an uploaded copy of ${file.name}. The workspace has its own ${file.name}: pick it in the list next to Browse / Open to use that export.`);
+      }
     } catch (e) {
       showBanner("File upload failed: " + e.message);
     }
@@ -3235,7 +3239,9 @@
   let lastSessionState = null;
   function applySessionState(state) {
     if (!state) return;
-    if (state.formId != null && !state.alert && !state.lov) runtime.formId = state.formId;
+    const asking = !!(state.alert || state.lov);
+    runtime.askingFormId = asking ? state.formId ?? null : null;
+    if (state.formId != null && !asking) runtime.formId = state.formId;
     if (state.forms) renderFormTabs(state);
     for (const action of state.actions || []) runBrowserAction(action);
     const shown = currentPayload?.summary?.moduleName;
@@ -3250,7 +3256,7 @@
     }
     if (state.alert) {
       const a = state.alert;
-      document.getElementById('runtimeAlertTitle').textContent = a.alertName;
+      document.getElementById('runtimeAlertTitle').textContent = a.title || a.alertName;
       document.getElementById('runtimeAlertMessage').textContent = a.message;
       [a.button1, a.button2, a.button3].forEach((label, i) => {
         const btn = document.getElementById(`runtimeAlertBtn${i + 1}`);

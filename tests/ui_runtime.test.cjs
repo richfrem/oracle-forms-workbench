@@ -128,3 +128,17 @@ test('menu updates map standard default-menu items to the web menu commands only
   assert.equal(Runtime.menuCommandFor('nope.nope'), null);
   assert.equal(Array.from(Runtime.menuUiUpdates(null)).length, 0);
 });
+
+test('an answer goes to the form that asked, not to the form on screen', async () => {
+  const rt = new Runtime();
+  const sent = [];
+  rt.request = async (method, url, body) => { sent.push(body); return {}; };
+  rt.sessionId = 's1';
+  rt.formId = 1;
+  rt.askingFormId = 2;
+  await rt.answerAlert(1);
+  await rt.answerLov(0);
+  rt.askingFormId = null;
+  await rt.answerAlert(2);
+  assert.deepEqual(sent.map(b => b.formId), [2, 2, 1]);
+});

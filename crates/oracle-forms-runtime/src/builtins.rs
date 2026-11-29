@@ -20,6 +20,9 @@ pub const ALERT_BUTTON1: i64 = 81;
 pub const ALERT_BUTTON2: i64 = 82;
 pub const ALERT_BUTTON3: i64 = 83;
 
+/// Application-wide value the host carries between forms with `:GLOBAL` (no form variable can have this name).
+const CURSOR_STYLE_VAR: &str = "$APP.CURSOR_STYLE";
+
 pub const PROPERTY_TRUE: i64 = 4;
 pub const PROPERTY_FALSE: i64 = 5;
 
@@ -302,7 +305,24 @@ pub fn dispatch(name: &str, args: &[OracleValue], session: &mut FormSession) -> 
                 None => BuiltinResult::Failure(format!("FRM-41039: Alert {} not found", alert)),
             }
         }
-        "SET_ALERT_BUTTON_PROPERTY" => BuiltinResult::Void,
+        "SET_ALERT_BUTTON_PROPERTY" => {
+            let alert = arg_text(args, 0).unwrap_or_default().to_ascii_uppercase();
+            let button = arg_text(args, 1).unwrap_or_default().trim().to_ascii_uppercase();
+            let is_label = arg_text(args, 2).is_some_and(|p| p.trim().eq_ignore_ascii_case("LABEL"));
+            let label = arg_text(args, 3).unwrap_or_default();
+            let Some(a) = session.alerts.get_mut(&alert) else {
+                return Some(BuiltinResult::Failure(format!("FRM-41039: Alert {} not found", alert)));
+            };
+            if is_label {
+                match button.as_str() {
+                    "81" | "ALERT_BUTTON1" => a.button1 = label,
+                    "82" | "ALERT_BUTTON2" => a.button2 = Some(label),
+                    "83" | "ALERT_BUTTON3" => a.button3 = Some(label),
+                    _ => {}
+                }
+            }
+            BuiltinResult::Void
+        }
 
         // Dynamic access
         "NAME_IN" => match arg_text(args, 0) {
@@ -390,6 +410,11 @@ pub fn dispatch(name: &str, args: &[OracleValue], session: &mut FormSession) -> 
                 "OPERATING_SYSTEM" => OracleValue::varchar2(std::env::consts::OS.to_ascii_uppercase()),
                 "USER_INTERFACE" => OracleValue::varchar2("WEB"),
                 "CALLING_FORM" => session.calling_form.clone().map(OracleValue::varchar2).unwrap_or(OracleValue::Null),
+                "CURSOR_STYLE" => session
+                    .global_variables
+                    .get(CURSOR_STYLE_VAR)
+                    .cloned()
+                    .unwrap_or_else(|| OracleValue::varchar2("DEFAULT")),
                 "TIMER_NAME" => session.objects.expired_timer.clone().map(OracleValue::varchar2).unwrap_or(OracleValue::Null),
                 _ => OracleValue::Null,
             })
@@ -490,6 +515,12 @@ pub fn dispatch(name: &str, args: &[OracleValue], session: &mut FormSession) -> 
         }
         // Visual-only properties: accepted so form logic continues; recorded in the trace.
         "SET_TAB_PAGE_PROPERTY" | "SET_RADIO_BUTTON_PROPERTY" | "SET_FORM_PROPERTY" | "SET_APPLICATION_PROPERTY" => {
+            if name_upper == "SET_APPLICATION_PROPERTY" && arg_text(args, 0).is_some_and(|p| p.trim().eq_ignore_ascii_case("CURSOR_STYLE")) {
+                // Forms read it back to save and restore the pointer, so it must keep its value.
+                let style = arg_text(args, 1).unwrap_or_default().to_ascii_uppercase();
+                session.global_variables.insert(CURSOR_STYLE_VAR.into(), OracleValue::varchar2(style));
+                return Some(BuiltinResult::Void);
+            }
             session.trace_log.push(format!("UI_PROPERTY_NOT_RENDERED: {}", name_upper));
             BuiltinResult::Void
         }

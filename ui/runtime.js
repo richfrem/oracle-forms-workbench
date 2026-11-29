@@ -11,6 +11,13 @@ window.FormsRuntime = class FormsRuntime {
     this.sessionId = null;
     /** The form of the application the browser is showing (events are addressed to it). */
     this.formId = null;
+    /** The form whose alert or list of values is waiting for an answer. */
+    this.askingFormId = null;
+  }
+
+  /** Form an answer must be addressed to: the one that asked. */
+  answerFormId() {
+    return this.askingFormId ?? this.formId ?? undefined;
   }
 
   /** Tab descriptors for the form list of a state: label, enabled and active flags. */
@@ -112,13 +119,13 @@ window.FormsRuntime = class FormsRuntime {
 
   async answerAlert(button) {
     if (!this.sessionId) throw new Error('No form is running.');
-    return this.request('POST', `/api/sessions/${encodeURIComponent(this.sessionId)}/alert`, { button, formId: this.formId ?? undefined });
+    return this.request('POST', `/api/sessions/${encodeURIComponent(this.sessionId)}/alert`, { button, formId: this.answerFormId() });
   }
 
   /** Answers a pending list of values: the index of the picked row, or null to cancel. */
   async answerLov(selected) {
     if (!this.sessionId) throw new Error('No form is running.');
-    return this.request('POST', `/api/sessions/${encodeURIComponent(this.sessionId)}/lov`, { selected: selected ?? null, formId: this.formId ?? undefined });
+    return this.request('POST', `/api/sessions/${encodeURIComponent(this.sessionId)}/lov`, { selected: selected ?? null, formId: this.answerFormId() });
   }
 
   /** Runs due timers (WHEN-TIMER-EXPIRED) on the server and returns the new state. */

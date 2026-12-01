@@ -15,6 +15,12 @@ This reference documents the sanitized, generic JNLP and `formsweb.cfg` template
 2. **Java Web Start (`.jnlp`) — Legacy Only:** Use only when an application requires `<component-desc/>` / `<extension>` client JAR descriptors that cannot be loaded via FSAL. Requires JDK 8 `javaws` or OpenWebStart, `<all-permissions/>`, and explicit `formsweb.cfg` hardening (`restrictedURLparams`, `allowStaticHTML=false`).
 3. **Native Rust Web UI (`Preview in Rust`) — Zero Thick-Client:** Eliminates workstation JAR downloads and JNLP descriptors entirely.
 
+## Named configurations and startup parameters
+
+The workbench environment selects a Forms configuration; it does not create or modify the server's `formsweb.cfg` section or its referenced environment file. For an application that needs server-defined startup parameters, check the active server configuration and its `envFile` and runtime `FORMS_PATH`, then select the named section with `launch_fsal.py --config <section> --interactive`. Check the printed URL for the intended `config` value. A `--param` URL argument is not proof that a form received a parameter: parameter restrictions and the section's templates can affect delivery. Verify the actual form behavior using the application's own documented procedure.
+
+Keep application executables in their configured application runtime directory and client JARs in the Oracle Home's `forms/java` directory. Before copying JARs, compare names and hashes with the authorized source, and preserve the Oracle installation's own JARs. A successful launcher or servlet check does not establish application login or database access.
+
 ## Security & Hardening Controls
 
 - Never embed `userid=` or database credentials in `.jnlp` descriptors, launch URLs, or `formsweb.cfg`.

@@ -4,7 +4,7 @@ Verified 2026-12-03 on Windows 11 + Ubuntu WSL2 + rootless Podman: `examples/csc
 
 ## Contents
 
-- [Run it](#run-it) • [Pitfalls and fixes](#pitfalls-and-fixes) • [Driving WSL from PowerShell](#driving-wsl-from-powershell) • [Never do](#never-do)
+- [Run it](#run-it) • [Launch from PowerShell or a Mac terminal](#launch-from-powershell-or-a-mac-terminal) • [Pitfalls and fixes](#pitfalls-and-fixes) • [Driving WSL from PowerShell](#driving-wsl-from-powershell) • [Never do](#never-do)
 
 ## Run it
 
@@ -27,6 +27,22 @@ DISPLAY=:0 WAYLAND_DISPLAY=wayland-0 python3 plugins/oracle-forms/.apm/skills/co
 ```
 
 WSLg draws the FSAL window on the Windows desktop. Log in with a test user from `.env` (`CSC_USER_*`, password `CSC_TEST_PASSWORD`, database `FREEPDB1`).
+
+## Launch from PowerShell or a Mac terminal
+
+`launch_fsal.py` is the same script on both platforms; only the shell around it differs. Containers must be up (`python3 start_testbed.py --status`).
+
+| Platform | Command |
+|---|---|
+| macOS | In a terminal at the repo root: `python3 plugins/oracle-forms/.apm/skills/compiling-and-running-oracle-forms/scripts/launch_fsal.py csc_search.fmx --config csc --interactive --width 1400 --height 760` |
+| Windows, Ubuntu shell | Same command, with `DISPLAY=:0 WAYLAND_DISPLAY=wayland-0` in front |
+| Windows, PowerShell | The one-liner below |
+
+```powershell
+wsl -d Ubuntu -- bash -lc 'cd /mnt/c/Users/<you>/source/repos/oracle-forms-workbench && export DISPLAY=:0 WAYLAND_DISPLAY=wayland-0 XDG_RUNTIME_DIR=/mnt/wslg/runtime-dir OFW_ORACLE_HOME=$HOME/oracle_home_14c OFW_WORK_DIR=$HOME/oracle_home_14c/ofw-work && python3 plugins/oracle-forms/.apm/skills/compiling-and-running-oracle-forms/scripts/launch_fsal.py csc_search.fmx --config csc --interactive --width 1400 --height 760'
+```
+
+Copy the whole line including the final `'`. A `>>` prompt means PowerShell is still waiting for that closing quote (Ctrl+C and paste again); the command has not run. Running the repo from `/mnt/c` is fine for reading scripts; the Oracle Home and work folder stay on the Ubuntu disk.
 
 ## Pitfalls and fixes
 

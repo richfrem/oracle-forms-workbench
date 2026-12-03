@@ -76,6 +76,8 @@ DB_USER=csc_officer_a DB_PASSWORD="$CSC_TEST_PASSWORD" \
 
 Open a case straight away: `csc_case.fmx --param "otherparams=CASE_ID=1004"`.
 
+**macOS:** run the command above in a normal terminal. **Windows:** the same command runs inside Ubuntu WSL (WSLg draws the window), or from PowerShell with one line that wraps it; see [Launch from PowerShell](../../plugins/oracle-forms/.apm/skills/setting-up-oracle-testbed/references/windows-wsl-fast-path.md#launch-from-powershell-or-a-mac-terminal). With `--interactive` instead of the `DB_USER` variables, FSAL shows its logon dialog: user from the test-accounts section of `.env`, password `CSC_TEST_PASSWORD`, database `FREEPDB1`.
+
 ## Screenshots
 
 Running in FSAL on Windows (WSL2 Podman), signed in as Ari Intake (Alder office) unless noted.

@@ -94,3 +94,13 @@ Not verified: using `inspect --json` as a complete dependency manifest; automati
 3. Run the same command in a throwaway container and in the long-lived Forms container; if both behave alike the image is not the cause.
 4. If a command is pasted into a terminal that wraps long lines, an `export` can be split so `LD_LIBRARY_PATH` is not exported; the error is then `error while loading shared libraries: libig.so.0`. Use one unbroken line.
 5. `frmcmp_batch` prints nothing for a missing module too, so check the path first.
+
+## Windows WSL compile checks (verified setup facts)
+
+- `LD_LIBRARY_PATH` for `frmcmp_batch` must include both `/oracle_home_14c/lib` and `/oracle_home_14c/lib32` on this Windows/WSL image. One path alone can fail at startup with `libig.so.0` or produce `FRM-91500`.
+- Provider names are case-sensitive on Linux. If a PLL attachment is named `BCDS_THEME`, keep the `.pll/.plx` provider and any exact-case symlinks aligned with `BCDS_THEME`; do not rely only on a lowercase filename.
+- **Root cause of `CSC_COMMON` failing `PL/SQL ERROR 201 ... 'BCDS_THEME.APPLY_ITEM' must be declared` on Windows/WSL (fixed 2026-12-03, works unchanged on macOS):** `PLD -> PLL` (`frmcmp_batch ... parse=yes logon=no`) found `.attach LIBRARY BCDS_THEME END` but the provider file was `bcds_theme.pll` (lowercase). macOS is case-insensitive; Linux is not, so the attachment was silently dropped from `csc_common.pll`, and the later compile saw no provider package. The theme library itself compiled fine and the DB login was fine, so the symptom looked like a grants/visibility problem. `build_dependency_manifest.py` (`_link_attached_library_case`) now creates the exact-case `BCDS_THEME.pll` link in `stage/` before each PLD conversion.
+- **Check a built `.pll` for its attachments:** `strings -a <lib>.pll | grep -c '^BCDS_THEME'` must be non-zero for a library that attaches it. Zero means the attachment was lost at conversion: delete the stale `.pll`, add the case link, and rebuild; recompiling won't help.
+- Files written by the container in `stage/` are owned by uid 100999 on the host. Replace a stale one with `rm -f` then copy (the directory is writable), not overwrite in place.
+- **Special characters in the DB password:** a bare `userid=user/pw@db` gives `ORA-01005`/`ORA-01017`. `compile_form.format_userid()` wraps the password in double quotes; reuse it for manual `frmcmp_batch` runs and avoid nesting shell quoting (use a script file).
+- The compile account can log in successfully but still fail `PL/SQL ERROR 201` or `FRM-30312` for attached provider packages. Separate login preflight from attachment/provider visibility; verify the provider `.pll/.plx` exists and is in `FORMS_PATH` before compiling dependent libraries.

@@ -41,6 +41,8 @@ Rules:
 
 FSAL is a Java client, so it draws with fonts installed on the machine running FSAL, not the server. A `FontName` that the client lacks is silently replaced. Web fonts (`.woff`, `.woff2`) are no use to Java; install TTF or OTF files. For BC Sans, use the `bc-gov-design-system` skill's `install_bc_sans_desktop.py --install`, which converts its bundled WOFF files and installs them for the current user. Restart FSAL afterwards: Java reads fonts when it starts. Verified on macOS: after installation Java resolves `BC Sans` to `BCSans-Regular` and FSAL draws it. `Segoe UI`, used by many older forms, is not on macOS: Java substitutes `Dialog`, so those forms look different on a Mac than on Windows. Check what Java sees with a few lines of Java: `GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames()` and `new Font("BC Sans", Font.PLAIN, 12).getFontName()`.
 
+On Windows/WSL, install BC Sans inside Ubuntu/WSL for a Linux/WSLg FSAL or Java client. The `install_bc_sans_desktop.py --install` script writes to `~/.local/share/fonts` and runs `fc-cache`; it does not require administrator rights. If FSAL runs in a native Windows Java process instead, install a Windows copy of the converted TTF/OTF through the Windows font interface and restart Java/FSAL.
+
 ## Window size
 
 - The FSAL frame size comes from `width` and `height` in `formsweb.cfg` (default section: 750×600). `launch_fsal.py --width 1400 --height 900` passes them on the URL for one launch.

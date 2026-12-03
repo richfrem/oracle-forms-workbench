@@ -670,12 +670,26 @@ def pld2pll_command(stage: Path, pld_path: Path, output_filename: str) -> List[s
     return rt.podman_cmd(["run", "--rm", "--platform", "linux/amd64", *mounts, rt.IMAGE, "bash", "-c", script])
 
 
+def _link_attached_library_case(stage: Path, pld_path: Path) -> None:
+    """Make `.attach LIBRARY NAME` resolvable on a case-sensitive file system (Linux, WSL2). frmcmp_batch looks for
+    NAME.pll exactly; without the link the .pll is built with the attachment silently dropped and the later compile
+    fails with PL/SQL ERROR 201 on the provider's package. macOS is case-insensitive and never shows this."""
+    for lib in scan_pld(pld_path):
+        wanted = f"{lib}.pll"
+        if (stage / wanted).exists():
+            continue
+        actual = next((p for p in stage.iterdir() if p.name.casefold() == wanted.casefold() and not p.is_symlink()), None)
+        if actual is not None:
+            (stage / wanted).symlink_to(actual.name)
+
+
 def convert_one(module: Dict, build_dir: Path, normalize: bool) -> Tuple[bool, str]:
     """Convert one XML or PLD module to its binary; return (ok, diagnostics)."""
     stage = build_dir / "stage"
     input_file = stage / Path(module["stagedInputFile"]).name
     binary = build_dir / module["binaryFile"]
     if input_file.suffix.lower() == ".pld":
+        _link_attached_library_case(stage, input_file)
         cmd = pld2pll_command(stage, input_file, binary.name)
     else:
         xml_path = _normalize_xml(input_file) if normalize else input_file

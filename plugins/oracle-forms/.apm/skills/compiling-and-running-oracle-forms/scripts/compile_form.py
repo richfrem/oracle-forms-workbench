@@ -468,7 +468,7 @@ def build_compiler_command(container_path: str, mod_type: str, logon_param: str,
         # frmcmp_batch also re-saves a library into its working directory, so run in the module's own folder.
         f"cd {module_dir}; "
         f"export ORACLE_HOME=/oracle_home_14c; "
-        f"export LD_LIBRARY_PATH=/oracle_home_14c/lib; "
+        f"export LD_LIBRARY_PATH=/oracle_home_14c/lib:/oracle_home_14c/lib32; "
         f"export ORACLE_TERM=vt220; "
         f"export TERM=vt220; "
         f"export FORMS_PATH={forms_path}; "

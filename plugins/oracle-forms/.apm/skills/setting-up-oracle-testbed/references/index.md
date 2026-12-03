@@ -14,6 +14,7 @@ The one source of truth for setting up, running, and troubleshooting the Oracle 
 |---|---|
 | [clean-clone-checklist.md](clean-clone-checklist.md) | Ordered steps, both platforms |
 | [podman-setup-guide.md](podman-setup-guide.md) | macOS host: Podman machine, Rosetta 2, XQuartz, restarting |
+| [windows-wsl-fast-path.md](windows-wsl-fast-path.md) | **Start here on Windows**: run an example app end to end (CSC), every pitfall with its one-line fix, driving WSL from PowerShell |
 | [windows-podman-setup.md](windows-podman-setup.md) | Windows 11 host: WSL2 + Ubuntu, Podman in Ubuntu, the 16 fixes a fresh install needs, the Rust app in WSL, the coding agent in WSL, the abandoned Visual Studio route |
 | [windows-podman-status-log.md](windows-podman-status-log.md) | Windows status log, prerequisites, memory budget, troubleshooting log |
 | [installing-forms-14c.md](installing-forms-14c.md) | Download installers, response files, build the image, two-stage install, domain, `apply_forms14c_config.sh`, start the server (both platforms) |

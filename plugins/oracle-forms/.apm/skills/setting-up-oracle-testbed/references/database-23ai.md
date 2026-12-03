@@ -16,6 +16,8 @@ podman logs -f oracle23ai-lite              # wait for "DATABASE IS READY TO USE
 - **First start:** about 6 minutes on Windows (WSL2); under a minute on Apple Silicon. Later starts: `podman start oracle23ai-lite`, or `python3 start_testbed.py`.
 - **Network alias `oracle-db-23ai`:** other containers (the Forms server) reach the database at `oracle-db-23ai:1521`. From the host use `localhost:1521`.
 - **Data:** the database's files live in the container's own storage. Recreating the container loses them; re-run the seed script.
+- **Existing-container credential drift:** if `DB_USER`/`DB_PASSWORD` are present but login fails, first verify `SYSTEM` and `DB_USER` status in the existing container. Do not overwrite the container or `ORACLE_PWD` assumption silently. A throwaway setup may use OS SYSDBA to reset the local application account, but never publish or log the password.
+- **PDB tablespaces:** Oracle 23ai Free can have `FORMS_DATA` but no `USERS` tablespace. Example app schemas that declare `DEFAULT TABLESPACE users` must verify or create `USERS` in `FREEPDB1` before installation.
 
 Windows: Podman must be the one inside Ubuntu, and `/run/user/<uid>` must exist ([windows-podman-setup.md](windows-podman-setup.md) section 3). Port 1521 already in use means an older Oracle listener holds it (`Get-NetTCPConnection -LocalPort 1521` in PowerShell).
 

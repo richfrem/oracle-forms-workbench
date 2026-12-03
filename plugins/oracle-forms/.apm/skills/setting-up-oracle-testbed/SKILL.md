@@ -18,7 +18,7 @@ Sets up and runs the Oracle Forms 14c and Oracle Database Free testbed in Podman
 ## Constraints
 
 1. **Windows means the Ubuntu WSL shell.** Never PowerShell, never a native Windows build (Visual Studio and C++ were a red herring). Use Ubuntu's `podman`, not the Windows one or `podman-machine-default`.
-2. **Credentials only from the git-ignored `.env`.** Never type or commit passwords. `git check-ignore -v .env` must match.
+2. **Credentials only from the git-ignored `.env`.** Never type or commit passwords. `git check-ignore -v .env` must match. **Never overwrite or regenerate `.env`: append only** (`create_env.py` backs it up first). On Windows read [windows-wsl-fast-path.md](references/windows-wsl-fast-path.md) before building an app.
 3. **The Oracle Home is a host folder** (5.4 GB) mounted into containers. Updating images or containers never touches it. Where it lives is a setting (`OFW_ORACLE_HOME`). **On Windows install it on Ubuntu's disk from the start; never into the repo folder** (`oracle-reference-stack/oracle_home_14c`, on the slow Windows drive), and never copy it with Windows Explorer.
 4. **Extra `FORMS_PATH` dependencies**: set optional `OFW_FORMS_PATH_EXTRA` in `.env` to identify read-only external source folders. The compile tools stage required sources in `<OFW_WORK_DIR>/stage/` outside the repository and publish executables to `<OFW_ORACLE_HOME>/forms_apps/<app_name>/`. See forms-path-and-dependencies.md (`compiling-and-running-oracle-forms` skill, forms-path-and-dependencies reference).
 5. **Never remove or replace the owner's containers or images**, or rebuild an image, without saying what will happen first. `start_testbed.py` needs the owner's sudo password on Windows; ask the owner to run it.

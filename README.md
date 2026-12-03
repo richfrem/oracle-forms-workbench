@@ -1,6 +1,62 @@
 # Oracle Forms Workbench
 
-> **Current focus (2026-12-03):** agent skills for **Oracle Forms 14c** (the `oracle-forms` plugin) and the example apps that prove them ([FEL](examples/fel/README.md), [CSC](examples/csc/README.md)): rules first, database and form tests, owner sign-off and UAT. See the [vision](docs/vision.md) and [roadmap](docs/plans/ROADMAP.md). The native Rust workbench below is kept as is; no further work goes into it.
+An **AI-assisted workbench for Oracle Forms**, end to end: you work with a coding agent (GitHub Copilot,
+Claude Code and others) and it sets up the environment, authors and creates apps, forms and menus, modernizes
+existing ones, and tests them, with Oracle's own toolchain. You stay in the loop: you shape the business rules,
+sign them off, and accept the finished app, as the diagram below shows.
+
+It covers the whole lifecycle:
+
+- **Environment setup.** The agent provisions and checks the testbed for you: Oracle Forms 14c and Oracle
+  Database Free in Podman containers, on macOS or Windows (WSL), plus database connections and accounts.
+- **Authoring and creating.** From your requirements to a rules catalogue with acceptance criteria, then the
+  database (tables, APIs, roles, row-level security, audit), forms, menus, libraries and Java beans, all as
+  text in Git, converted and compiled with Oracle's tools. No Forms Builder needed.
+- **Changing and modernizing.** Convert existing `.fmb`, `.mmb`, `.pll` and reports to text, analyse their
+  roles and dependencies, and change them. Turning a legacy app into a rules catalogue and reworking it (for
+  example tabs into task-focused sections) is next on the [roadmap](docs/plans/ROADMAP.md).
+- **Testing and acceptance.** Database tests per rule and role, headless form tests of each screen, HTML
+  reports by rule ID, and your rules sign-off and UAT, recorded in the same catalogue.
+- **Quick preview.** A native Rust workbench opens and runs forms without Oracle installed or the containers
+  running; the same XML then goes through the full Oracle 14c route.
+- **Continuous improvement.** Each build ends with a retrospective: lessons go back into the skills, new work
+  into the backlog.
+
+All of it is packaged as agent skills (the `oracle-forms` plugin) and proven on two worked example apps,
+[FEL](examples/fel/README.md) and [CSC](examples/csc/README.md).
+
+See the [vision](docs/vision.md) and the [roadmap](docs/plans/ROADMAP.md).
+
+## How an app is built: prompt-driven, rules-first, owner in the loop
+
+```mermaid
+flowchart LR
+  subgraph AGENT["Agent: define, author, build"]
+    direction TB
+    U["Owner + coding agent<br/>(GitHub Copilot, Claude Code, ...)<br/>prompts and interview"]
+    R["Rules + acceptance criteria<br/>one JSON per app<br/>HTML rules report"]
+    S1{{"Owner reviews and<br/>signs off the rules"}}
+    X["Source as text<br/>SQL, form and menu XML, .pld"]
+    B["Agent build<br/>skills, Python tooling,<br/>Oracle 14c utilities"]
+    A[".fmb / .mmb / .pll"]
+    U --> R --> S1 --> X --> B --> A
+  end
+  AUTH(["Owner<br/>authentication"])
+  subgraph OWNER["Owner: compile, accept"]
+    direction TB
+    C["Compile against the<br/>DEV database"]
+    D[("DEV Oracle<br/>database")]
+    RT["Local 14c runtime<br/>.fmx / .mmx in FSAL"]
+    T["Database and form tests<br/>by rule ID<br/>HTML test report"]
+    S2{{"Owner UAT on the same<br/>acceptance criteria"}}
+    C --> D
+    C --> RT --> T --> S2
+  end
+  L["Retrospective<br/>lessons into the skills<br/>new work into the backlog<br/>then refine and rebuild"]
+  AGENT --> AUTH --> OWNER --> L
+```
+
+## The Rust workbench: quick preview without Oracle installed
 
 A native Rust development workbench for **Oracle Forms & Reports**: open existing artifacts, convert them to XML, design and modify forms, run them against a database, and compile and view the updated forms in **Oracle Fusion Middleware**. XML and PL/SQL also make the workflow accessible to AI coding agents.
 

@@ -27,6 +27,23 @@ All of it is packaged as agent skills (the `oracle-forms` plugin) and proven on 
 
 See the [vision](docs/vision.md) and the [roadmap](docs/plans/ROADMAP.md).
 
+## Contents
+
+- [How an app is built: prompt-driven, rules-first, owner in the loop](#how-an-app-is-built-prompt-driven-rules-first-owner-in-the-loop)
+- [The Rust workbench: quick preview without Oracle installed](#the-rust-workbench-quick-preview-without-oracle-installed)
+- [From an existing application to an updated running form](#from-an-existing-application-to-an-updated-running-form)
+- [Capabilities and formats](#capabilities-and-formats)
+- [Quickstart: native design and execution](#quickstart-native-design-and-execution)
+- [Compile and launch in Oracle 14c](#compile-and-launch-in-oracle-14c)
+- [AI-assisted authoring](#ai-assisted-authoring)
+- [CLI toolkit](#cli-toolkit)
+- [Screenshots](#screenshots)
+- [Architecture and repository layout](#architecture-and-repository-layout)
+- [Preservation and current limits](#preservation-and-current-limits)
+- [Development checks](#development-checks)
+- [Key Documentation Links](#key-documentation-links)
+- [License](#license)
+
 ## How an app is built: prompt-driven, rules-first, owner in the loop
 
 ```mermaid

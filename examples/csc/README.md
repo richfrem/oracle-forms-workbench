@@ -78,6 +78,18 @@ Open a case straight away: `csc_case.fmx --param "otherparams=CASE_ID=1004"`.
 
 ## Screenshots
 
+Running in FSAL on Windows (WSL2 Podman), signed in as Ari Intake (Alder office) unless noted.
+
+![Case list with the Show, Status and Title filters](screenshots/01-case-list.png)
+
+![Triage stage, read only: the intake user cannot set category, priority or assign](screenshots/02-triage-read-only-wrong-role.png)
+
+![Resolve stage, read only: the wrong role sees the work but cannot save or submit](screenshots/03-resolve-read-only-wrong-role.png)
+
+![Review stage: Close case and Return to officer stay disabled, and typing in a protected field shows FRM-40200 (CSC-BR-017, CSC-BR-015)](screenshots/04-review-close-refused-same-person.png)
+
+Design previews of the beans:
+
 ![Process bar states, with the gold underline on the section shown](screenshots/07-process-bar-states-preview.png)
 
 ![Header bean](screenshots/08-app-header-preview.png)

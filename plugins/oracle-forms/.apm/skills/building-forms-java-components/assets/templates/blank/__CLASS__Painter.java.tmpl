@@ -1,0 +1,32 @@
+package ${PACKAGE};
+
+import java.awt.Color;
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+
+/** Draws the component. Plain AWT, no Oracle Forms classes: previewable headless. Generated (kind: blank). */
+public final class ${CLASS}Painter {
+
+    private String text = "";
+    private final Font font = new Font("BC Sans", Font.PLAIN, 14);
+
+    public void setText(String value) {
+        text = value == null ? "" : value;
+    }
+
+    public String describe() {
+        return text;
+    }
+
+    public void paint(Graphics2D g, int w, int h) {
+        g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g.setColor(new Color(0xF3F2F1));
+        g.fillRect(0, 0, w, h);
+        g.setColor(new Color(0x2D2D2D));
+        g.setFont(font);
+        FontMetrics fm = g.getFontMetrics();
+        g.drawString(text, 8, (h - fm.getHeight()) / 2 + fm.getAscent());
+    }
+}

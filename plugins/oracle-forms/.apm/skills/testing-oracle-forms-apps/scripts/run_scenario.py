@@ -20,6 +20,7 @@ CLI Arguments:
     scenario          : Scenario JSON file.
     --dry-run         : Validate and print the plan only.
     --keep-open       : Leave FSAL running at the end (default: close it).
+    --json-out FILE   : Also write the results as JSON (input for build_test_report.py).
 
 Output / exit codes:
     One line per step: "PASS", "FAIL" or "SKIP" with the step, expected and actual result; a summary.
@@ -106,6 +107,8 @@ def launch(sc: Dict, launcher: Path, trace: Path) -> str:
     env = dict(os.environ, DB_USER=lc["user"], DB_PASSWORD=password)
     args = [sys.executable, str(launcher), lc["form"], "--width", str(lc.get("width", 1400)),
             "--height", str(lc.get("height", 900))]
+    if lc.get("config"):
+        args += ["--config", lc["config"]]  # formsweb.cfg section, e.g. one that lists the app's Java components
     for p in lc.get("params", []):
         args += ["--param", p]
     start = len(trace_lines(trace))
@@ -135,6 +138,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("scenario")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--keep-open", action="store_true")
+    ap.add_argument("--json-out", help="Write the results as JSON for build_test_report.py")
     ap.add_argument("--launcher", default=str(DEFAULT_LAUNCHER))
     ap.add_argument("--db-container", default=os.environ.get("OFW_DB_CONTAINER", "oracle23ai-lite"))
     ap.add_argument("--service", default=os.environ.get("DB_SERVICE", "FREEPDB1"))
@@ -154,6 +158,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 2
 
     results = []
+    started = time.strftime("%Y-%m-%dT%H:%M:%S")
     try:
         results.append(("PASS", "launch as " + sc["launch"]["user"], "form starts", launch(sc, Path(args.launcher), trace)))
         failed = False
@@ -203,6 +208,13 @@ def main(argv: Optional[List[str]] = None) -> int:
     for status, step, expected, actual in results:
         print(f"{status:5} {step}\n      expected: {expected}\n      actual:   {actual}")
     n_fail = sum(r[0] == "FAIL" for r in results)
+    if args.json_out:
+        Path(args.json_out).write_text(json.dumps({
+            "kind": "scenario", "name": sc["name"], "file": Path(args.scenario).name, "story": sc["story"],
+            "user": sc["launch"]["user"], "started": started, "finished": time.strftime("%Y-%m-%dT%H:%M:%S"),
+            "status": "FAIL" if n_fail else "PASS",
+            "steps": [{"status": r[0], "step": r[1], "expected": r[2], "actual": r[3]} for r in results],
+        }, indent=2) + "\n")
     print(f"SUMMARY {sc['name']}: {sum(r[0] == 'PASS' for r in results)} passed, {n_fail} failed, "
           f"{sum(r[0] == 'SKIP' for r in results)} skipped")
     return 1 if n_fail else 0

@@ -1,0 +1,13 @@
+{
+  "kind": "blank",
+  "summary": "Starting point for a new component: draws a text, takes a TEXT property and reports clicks.",
+  "bean_area": {"width": 300, "height": 40},
+  "properties": [
+    {"name": "TEXT", "direction": "set", "example": "Hello from Java", "meaning": "Text to draw"},
+    {"name": "DESCRIPTION", "direction": "get", "example": "Hello from Java", "meaning": "What the component shows, for tests"}
+  ],
+  "events": [
+    {"name": "CLICKED", "parameters": ["TEXT"], "meaning": "The user clicked the component"}
+  ],
+  "preview": {"width": 300, "height": 40, "cases": ["Hello from Java"]}
+}

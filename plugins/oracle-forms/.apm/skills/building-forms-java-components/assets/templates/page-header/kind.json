@@ -1,0 +1,17 @@
+{
+  "kind": "page-header",
+  "summary": "BC Design System style application header: white band, title, user text on the right, gold bottom border; a click reports which side.",
+  "bean_area": {"width": 1400, "height": 56},
+  "properties": [
+    {"name": "TITLE", "direction": "set", "example": "Field equipment loans", "meaning": "Application title (left)"},
+    {"name": "USER_TEXT", "direction": "set", "example": "Clerk A  |  Alder field office  |  Clerk", "meaning": "Who and where (right)"},
+    {"name": "DESCRIPTION", "direction": "get", "example": "Field equipment loans / Clerk A  |  Alder field office  |  Clerk", "meaning": "What the header shows, for tests"}
+  ],
+  "events": [
+    {"name": "HEADER_CLICKED", "parameters": ["AREA"], "meaning": "The user clicked the header: AREA is TITLE or USER"}
+  ],
+  "preview": {
+    "width": 1400, "height": 56,
+    "cases": ["Field equipment loans;Clerk A  |  Alder field office  |  Clerk", "Field equipment loans;Sup A  |  Alder field office  |  Supervisor"]
+  }
+}

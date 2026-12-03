@@ -1,0 +1,15 @@
+%% building-forms-java-components: from a template kind to a component running in FSAL (verified 2026-12-03, macOS).
+flowchart LR
+    K["Template kind<br/>assets/templates/&lt;kind&gt;<br/>kind.json + *.java.tmpl"] --> F["new_component.py<br/>(factory)"]
+    F --> SRC["Component source (kept with the app)<br/>src/.../&lt;Class&gt;.java, Painter, Preview<br/>component.json, FORMS-USAGE.md"]
+    SRC --> B["build_component.py<br/>javac --release 17 -cp frmall.jar<br/>jar + manifest"]
+    B --> JAR["$OFW_WORK_DIR/components/&lt;name&gt;/&lt;jar&gt;"]
+    B --> PNG["Headless PNG preview<br/>(Painter only, no Forms)"]
+    JAR --> D["deploy_component.py"]
+    D --> FJ["&lt;Oracle Home&gt;/forms/java/&lt;jar&gt;<br/>served at /forms/java/"]
+    D --> CFG["formsweb.cfg [section]<br/>archive=frmall.jar,&lt;jar&gt;"]
+    SRC -. "Bean Area XML + PL/SQL" .-> FORM["Form: Bean Area item<br/>SET_CUSTOM_PROPERTY / WHEN-CUSTOM-ITEM-EVENT"]
+    FORM --> C["compiling-and-running-oracle-forms<br/>compile .fmx"]
+    FJ --> RUN["FSAL: launch_fsal.py --config &lt;section&gt;<br/>downloads the jar, draws the bean"]
+    CFG --> RUN
+    C --> RUN

@@ -1,0 +1,30 @@
+[
+  {
+    "query": "Add a Dynamics-style process bar with chevrons to my Oracle Forms request form",
+    "should_trigger": true
+  },
+  {
+    "query": "Scaffold a Java bean for a Bean Area in Forms 14c and deploy the jar",
+    "should_trigger": true
+  },
+  {
+    "query": "Where do I put a custom jar for Oracle Forms 14c and how do I add it to formsweb.cfg archive?",
+    "should_trigger": true
+  },
+  {
+    "query": "My Pluggable Java Component class is not found when the form runs in FSAL",
+    "should_trigger": true
+  },
+  {
+    "query": "Compile my .fmb to .fmx with frmcmp_batch",
+    "should_trigger": false
+  },
+  {
+    "query": "Write a Robot Framework test for the loan request form",
+    "should_trigger": false
+  },
+  {
+    "query": "Build a Spring Boot REST API in Java",
+    "should_trigger": false
+  }
+]

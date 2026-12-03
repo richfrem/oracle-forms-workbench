@@ -13,30 +13,30 @@ Library           DatabaseLibrary
 ${FSAL_JAR}           /opt/fsal/frmsal.jar
 ${ASSETS}             ${CURDIR}/../assets
 ${SCREEN_TIMEOUT}     30
-# Forms function -> key, per key resource file. fmrweb = 14c default (formsweb.cfg term= empty);
-# fmrpcweb = PC-style (term=fmrpcweb.res). Check yours with Help > Keys.
-&{KEYS_fmrweb}        NEXT_FIELD=Key.TAB    PREVIOUS_FIELD=Key.SHIFT+Key.TAB    ENTER_QUERY=Key.F11
-...                   EXECUTE_QUERY=Key.CTRL+Key.F11    COMMIT=Key.CTRL+s    EXIT=Key.F4    LIST_OF_VALUES=Key.CTRL+l
-...                   ACCEPT=Key.ENTER
-&{KEYS_fmrpcweb}      NEXT_FIELD=Key.TAB    PREVIOUS_FIELD=Key.SHIFT+Key.TAB    ENTER_QUERY=Key.F7
-...                   EXECUTE_QUERY=Key.F8    COMMIT=Key.F10    EXIT=Key.CTRL+q    LIST_OF_VALUES=Key.F9
-...                   ACCEPT=Key.ENTER
+# Forms function -> "KEY|MODIFIER" per key resource file, in SikuliXLibrary's notation (special keys must be written
+# SikuliXJClass.Key.NAME; a modifier goes in a separate argument, so Ctrl+S is "s|SikuliXJClass.Key.CTRL").
+# fmrweb = 14c default (formsweb.cfg term= empty); fmrpcweb = PC style (term=fmrpcweb.res). Check yours with Help > Keys.
+${K}                  SikuliXJClass.Key
+&{KEYS_fmrweb}        NEXT_FIELD=${K}.TAB|    PREVIOUS_FIELD=${K}.TAB|${K}.SHIFT    ENTER_QUERY=${K}.F11|
+...                   EXECUTE_QUERY=${K}.F11|${K}.CTRL    COMMIT=s|${K}.CTRL    EXIT=${K}.F4|    LIST_OF_VALUES=l|${K}.CTRL
+...                   ACCEPT=${K}.ENTER|
+&{KEYS_fmrpcweb}      NEXT_FIELD=${K}.TAB|    PREVIOUS_FIELD=${K}.TAB|${K}.SHIFT    ENTER_QUERY=${K}.F7|
+...                   EXECUTE_QUERY=${K}.F8|    COMMIT=${K}.F10|    EXIT=q|${K}.CTRL    LIST_OF_VALUES=${K}.F9|
+...                   ACCEPT=${K}.ENTER|
 
 *** Keywords ***
 Open Form As
-    [Documentation]    Start FSAL on the Forms server as a database user; wait for the form's ready anchor.
-    ...                The connect string (FORMS_DB_CONNECT, default DB_SERVICE) is resolved by the Forms server with
-    ...                its own tnsnames.ora, not by this runner. With ready_anchor NONE it waits a fixed time instead.
-    [Arguments]    ${form}    ${user}    ${ready_anchor}    ${password}=%{TEST_DB_PASSWORD}
+    [Documentation]    Start FSAL on the Forms server as a database user and wait for the form's ready anchor.
+    ...                fsal-launch.sh builds the URL from the password in the environment variable ${password_env},
+    ...                so no secret passes through Robot variables or logs. The logon is resolved by the Forms
+    ...                server (FORMS_DB_CONNECT, default DB_SERVICE). With ready_anchor NONE it waits a fixed time.
+    [Arguments]    ${form}    ${user}    ${ready_anchor}    ${password_env}=TEST_DB_PASSWORD
     ImagePath Add    ${ASSETS}
     Settings Set    MinSimilarity    ${0.9}
-    ${connect}=    Get Environment Variable    FORMS_DB_CONNECT    %{DB_SERVICE}
-    ${logon}=    Evaluate    urllib.parse.quote($user + '/' + $password + '@' + $connect, safe='@/:')    modules=urllib.parse
-    ${screen}=    Get Environment Variable    XVFB_SCREEN    1280x1024x24
-    ${size}=    Evaluate    $screen.split('x')
-    ${url}=    Set Variable
-    ...    http://%{FORMS_HOST}:%{FORMS_PORT}/forms/frmservlet?config=%{FORMS_CONFIG}&form=${form}&width=${size}[0]&height=${size}[1]&userid=${logon}
-    Start Process    java    -jar    ${FSAL_JAR}    -url    ${url}    alias=fsal    stdout=/work/results/fsal.log    stderr=STDOUT
+    # Click offsets (dx, dy) from the anchor's centre; the library's default is its top-left corner.
+    Set OffsetCenterMode    ${True}
+    Start Process    /usr/local/bin/fsal-launch.sh    ${form}    ${user}    ${password_env}
+    ...    alias=fsal    stdout=/work/results/fsal.log    stderr=STDOUT
     IF    '${ready_anchor}' == 'NONE'
         Sleep    30s
     ELSE
@@ -66,20 +66,27 @@ Press Forms Key
     [Documentation]    Press the key bound to a Forms function (NEXT_FIELD, COMMIT, ENTER_QUERY ...).
     [Arguments]    ${function}
     ${map}=    Get Variable Value    ${KEYS_%{FORMS_KEYMAP}}
-    ${key}=    Get From Dictionary    ${map}    ${function}
-    Region Type    text=${key}
+    ${entry}=    Get From Dictionary    ${map}    ${function}
+    ${key}    ${modifier}=    Evaluate    $entry.split('|')
+    IF    '${modifier}' == ''
+        Region Type    text=${key}
+    ELSE
+        Region Type    text=${key}    modifier=${modifier}
+    END
+    Sleep    0.3s
 
 Fill Field After Anchor
     [Documentation]    Click the field next to a prompt anchor (offset in pixels), replace its text, then Tab on.
     [Arguments]    ${anchor}    ${text}    ${dx}=0    ${dy}=0
     Region Click    ${anchor}    ${dx}    ${dy}
-    Region Type    text=Key.END
-    Region Type    text=Key.HOME    modifier=Key.SHIFT
-    Region Type    text=${text}
-    Press Forms Key    NEXT_FIELD
+    Sleep    0.3s
+    Type Then Next Field    ${text}
 
 Type Then Next Field
+    [Documentation]    Replace the current item's text (Forms ignores select-all: End, then Shift+Home), type, Tab on.
     [Arguments]    ${text}
+    Region Type    text=${K}.END
+    Region Type    text=${K}.HOME    modifier=${K}.SHIFT
     Region Type    text=${text}
     Press Forms Key    NEXT_FIELD
 
@@ -89,8 +96,10 @@ Screen Should Show
     Region Wait    ${anchor}    ${timeout}
 
 Connect To Test Database
-    [Arguments]    ${user}    ${password}=%{TEST_DB_PASSWORD}
-    Connect To Database    oracledb    db_name=%{DB_SERVICE}    db_user=${user}    db_password=${password}
+    [Documentation]    Direct connection from the runner to the database (DB_HOST:DB_PORT/DB_SERVICE, oracledb thin).
+    ...                The password is taken from the environment inside the call, never assigned to a variable.
+    [Arguments]    ${user}
+    Connect To Database    oracledb    db_name=%{DB_SERVICE}    db_user=${user}    db_password=%{TEST_DB_PASSWORD}
     ...    db_host=%{DB_HOST}    db_port=%{DB_PORT}
 
 Database Should Return

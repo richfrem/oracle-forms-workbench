@@ -1,0 +1,72 @@
+---
+name: building-forms-java-components
+description: "Scaffolds, builds, previews and deploys Java components (Java beans on a Bean Area item, the kind Oracle calls Pluggable Java Components) for Oracle Forms 14c apps. A component factory generates the Java classes from templates, compiles them against frmall.jar, renders a headless PNG preview, copies the jar to the Oracle Home forms/java folder, adds it to a formsweb.cfg section, and writes the Bean Area XML and PL/SQL to drive it. Use when a form needs UI that Forms items cannot draw, such as a process (stage) bar, a chart or a custom control. Not for compiling forms (use compiling-and-running-oracle-forms) or testing them (use testing-oracle-forms-apps)."
+---
+
+# Building Forms Java Components
+
+Adds Java-drawn UI to a Forms app: a class extending `oracle.forms.ui.VBean` sits in a Bean Area item; PL/SQL sets its properties and receives its events. Verified 2026-12-03 on macOS with the FEL process bar and header (Forms 14.1.2, FSAL, JDK 25 compiling `--release 17`).
+
+## Contents
+
+- [Constraints](#constraints) • [Quick start](#quick-start) • [Workflow](#workflow) • [Scripts](#scripts) • [Dependencies](#dependencies) • [Verification](#verification) • [References](#references)
+
+## Constraints
+
+1. **Display, not rules.** A component shows state and reports clicks; the database enforces every rule. Never put a business rule only in Java.
+2. **Compile with `--release 17`** against the Oracle Home's `frmall.jar` (Forms 14c is Java 17 bytecode). Do not ship `frmall.jar` or copy Oracle classes into your jar.
+3. **Drawing lives in a plain-AWT `<Class>Painter`** with no Forms classes, so it is previewed and tested headless. The bean only passes properties and events.
+4. **Deploy = jar in `<Oracle Home>/forms/java` + the jar in the `archive` of a formsweb.cfg section.** Use your own section (for example `[fel]`); never edit `[default]` or `[standaloneapp]`. Back up before changing (the script does).
+5. **Generated source is the app's source**: keep it with the app (for example `examples/fel/components/`); build output goes to `$OFW_WORK_DIR/components`, outside the repository.
+6. **Every property is a string**; set them after the form starts (WHEN-NEW-FORM-INSTANCE or later).
+7. Mark anything not run as not verified (Windows/WSL, the container runner, signed jars, JNLP/browser).
+
+## Quick start
+
+```bash
+set -a; source .env; set +a
+S=plugins/oracle-forms/.apm/skills/building-forms-java-components/scripts
+python3 $S/new_component.py --list
+python3 $S/new_component.py --kind process-bar --name ProcessBar --package myapp.components --out <app>/components/process_bar
+python3 $S/build_component.py <app>/components/process_bar           # jar + PNG preview
+python3 $S/deploy_component.py <app>/components/process_bar --config myapp --dry-run
+```
+
+## Workflow
+
+1. Pick a kind (`--list`) or start from `blank`; scaffold with `new_component.py`. It writes the Java source, `component.json` and `FORMS-USAGE.md` (Bean Area XML, PL/SQL, trigger).
+2. Change the painter; build with `build_component.py` and look at the PNG preview before touching Forms.
+3. Add the Bean Area and the PL/SQL from `FORMS-USAGE.md` to the form ([forms-side.md](references/forms-side.md)); compile the form (compiling-and-running-oracle-forms).
+4. Deploy with `deploy_component.py --config <section>` ([deploying-components.md](references/deploying-components.md)); run FSAL with `launch_fsal.py --config <section>`.
+5. Prove it: the FSAL log shows "Downloading archive file <jar>"; the form traces what it set; tests use the trace and `DESCRIPTION` ([testing-components.md](references/testing-components.md)). Show the person the preview or the app.
+
+## Scripts
+
+| Script | Does |
+|---|---|
+| `scripts/new_component.py` | Component factory: kind templates in `assets/templates/<kind>/` -> Java source, `component.json`, `FORMS-USAGE.md` |
+| `scripts/build_component.py` | `javac --release 17` against `frmall.jar`, jar with a Forms-style manifest, headless PNG preview |
+| `scripts/deploy_component.py` | Copy the jar to `forms/java`, add it to a formsweb.cfg section, back up, check the server serves it |
+
+Template kinds: `process-bar` (stage chevrons, BC Design System colours, click event), `page-header` (BC-style app header with gold border) and `blank` (text, one property, one event). Add a kind: a folder with `kind.json` and `__CLASS__*.java.tmpl` files ([component-factory.md](references/component-factory.md)).
+
+## Dependencies
+
+JDK 17+ (`javac`, `jar`, `java`), `frmall.jar` from the Oracle Home (compile time only), the testbed for deployment, Python 3.8+ standard library. Full list: [dependencies.md](references/dependencies.md).
+
+## Verification
+
+```bash
+python3 $S/new_component.py --kind blank --name HelloBean --package demo.components --out "$OFW_WORK_DIR/components/src/hello_bean"
+python3 $S/build_component.py "$OFW_WORK_DIR/components/src/hello_bean"     # no javac warnings, a PNG
+```
+
+Gates: [acceptance-criteria.md](references/acceptance-criteria.md). Routing cases: `evals/evals.json`.
+
+## References
+
+- [how-java-components-work.md](references/how-java-components-work.md): VBean, properties, events, the client/server split
+- [forms-side.md](references/forms-side.md): Bean Area XML, SET/GET_CUSTOM_PROPERTY, WHEN-CUSTOM-ITEM-EVENT
+- [deploying-components.md](references/deploying-components.md): forms/java, formsweb.cfg `archive`, caching, signing, the container runner
+- [component-factory.md](references/component-factory.md): kinds, templates, adding a kind
+- [testing-components.md](references/testing-components.md) • [dependencies.md](references/dependencies.md) • [acceptance-criteria.md](references/acceptance-criteria.md) • [building-forms-java-components-flow.mmd](building-forms-java-components-flow.mmd)

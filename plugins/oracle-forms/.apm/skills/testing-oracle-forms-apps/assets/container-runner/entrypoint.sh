@@ -28,4 +28,11 @@ if [ "${DISPLAY:-:99}" = ":99" ]; then
 fi
 
 # 3. Robot Framework. Exit code = number of failed tests (0 = all passed).
-exec robot --outputdir /work/results --variable FSAL_JAR:"$FSAL_JAR" "${@:-tests/suites}"
+rc=0
+robot --outputdir /work/results --variable FSAL_JAR:"$FSAL_JAR" "${@:-tests/suites}" || rc=$?
+
+# 4. Guard: the test password must not appear in any result file (logs, reports, output.xml).
+if [ -n "${TEST_DB_PASSWORD:-}" ] && grep -rlF -- "$TEST_DB_PASSWORD" /work/results >/tmp/leaks 2>/dev/null; then
+  echo "FAIL  the test password appears in result files: $(tr '\n' ' ' </tmp/leaks)"; exit 3
+fi
+exit "$rc"

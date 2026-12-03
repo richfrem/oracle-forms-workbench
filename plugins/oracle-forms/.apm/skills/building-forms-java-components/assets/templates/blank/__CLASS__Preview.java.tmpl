@@ -1,0 +1,25 @@
+package ${PACKAGE};
+
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import javax.imageio.ImageIO;
+
+/** Headless PNG preview: OUT.png WIDTH HEIGHT TEXT. Generated (kind: blank). */
+public final class ${CLASS}Preview {
+
+    private ${CLASS}Preview() {
+    }
+
+    public static void main(String[] args) throws Exception {
+        int w = Integer.parseInt(args[1]), h = Integer.parseInt(args[2]);
+        BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = img.createGraphics();
+        ${CLASS}Painter p = new ${CLASS}Painter();
+        p.setText(args.length > 3 ? args[3] : "");
+        p.paint(g, w, h);
+        g.dispose();
+        ImageIO.write(img, "png", new File(args[0]));
+        System.out.println("wrote " + args[0]);
+    }
+}

@@ -9,6 +9,7 @@
   ],
   "launch": {
     "form": "fel_search.fmx",
+    "config": "fel",
     "user": "fel_sup_a",
     "password_env": "FEL_TEST_PASSWORD",
     "params": [

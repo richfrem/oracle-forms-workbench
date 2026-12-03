@@ -1,0 +1,13 @@
+[
+  {"should_trigger": true, "query": "Test the equipment loan form end to end: create a request as a clerk and approve it as a supervisor"},
+  {"should_trigger": true, "query": "Can you click through my Oracle Form in FSAL and check the Save button works?"},
+  {"should_trigger": true, "query": "Write Given/When/Then UI scenarios for the refusal rules in my Forms app and run them"},
+  {"should_trigger": true, "query": "Check that a read-only user sees the New request button disabled in the running form"},
+  {"should_trigger": true, "query": "How do I drive Oracle Forms menus automatically on macOS without screenshots?"},
+  {"should_trigger": true, "query": "Should I use Robot Framework or SikuliX to test our Oracle Forms application?"},
+  {"should_trigger": false, "query": "Compile fel_search.fmb to an fmx and launch it in FSAL"},
+  {"should_trigger": false, "query": "Compare the Rust workbench rendering of this form with Forms 14c"},
+  {"should_trigger": false, "query": "Write a PL/SQL package with a VPD policy for the loan tables"},
+  {"should_trigger": false, "query": "Write Selenium tests for my React web app"},
+  {"should_trigger": false, "query": "Start the Oracle testbed containers"}
+]

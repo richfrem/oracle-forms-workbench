@@ -1,0 +1,75 @@
+%% Test architecture for testing-oracle-forms-apps (checked 2026-12-03 on macOS: podman inspect, podman network ls).
+%% Two ways to drive a form: on the host (visible FSAL window) and in the headless runner container.
+%% Testbed containers are long-running; the runner container lives only for one run (podman compose run --rm).
+flowchart TB
+    classDef host fill:#f8fafc,stroke:#64748b,stroke-width:2px,color:#0f172a;
+    classDef vm fill:#f0fdf4,stroke:#16a34a,stroke-width:2px,color:#14532d;
+    classDef container fill:#fef3c7,stroke:#d97706,stroke-width:2px,color:#78350f;
+    classDef runner fill:#ede9fe,stroke:#7c3aed,stroke-width:2px,color:#4c1d95;
+    classDef db fill:#ecfdf5,stroke:#059669,stroke-width:2px,color:#064e3b;
+    classDef storage fill:#eff6ff,stroke:#3b82f6,stroke-width:1.5px,color:#1e3a8a;
+    classDef net fill:#ffffff,stroke:#94a3b8,stroke-dasharray:4 2,color:#334155;
+
+    subgraph HOST["macOS host (Apple Silicon). On Windows: everything below runs inside WSL2 Ubuntu"]
+        direction TB
+        subgraph HOSTRUN["Host runners: the FSAL window is visible on the desktop"]
+            SCEN["run_scenario.py<br/>scenario JSON: steps, trace expects, SQL checks"]:::host
+            RFH["Robot Framework 7.5 in .venv-robot<br/>FsalHostLibrary.py + fel_host.robot"]:::host
+            DRV["drive_fsal_ui.py<br/>FIND: osascript / System Events (Accessibility)"]:::host
+            ROB["fsal_robot.java<br/>ACT: java.awt.Robot clicks and keys"]:::host
+            LAUNCH["launch_fsal.py<br/>(compiling-and-running-oracle-forms)"]:::host
+            FSALH["FSAL client: java -jar frmsal.jar<br/>window on the desktop"]:::host
+        end
+        ENV[".env (git-ignored)<br/>FEL_TEST_PASSWORD, DB_SERVICE, OFW_WORK_DIR"]:::storage
+        OH["~/oracle_home_14c (Oracle Home)<br/>forms_apps/fel/*.fmx .mmx .plx<br/>ofw-work/fel/ui-trace.log"]:::storage
+        REPO["Repository<br/>examples/fel, skill assets/container-runner/tests, results/"]:::storage
+    end
+
+    subgraph VM["Podman machine (applehv, 4 CPU, 8 GiB); linux/amd64 images run under Rosetta 2"]
+        direction TB
+        subgraph TESTBED["Testbed containers (long-running; setting-up-oracle-testbed)"]
+            FORMS["oracle-forms-14c<br/>image localhost/oracle-forms-14c:latest (amd64)<br/>WebLogic AdminServer :7001 (frmservlet, /forms/java/frmsal.jar)<br/>Forms runtime frmweb: runs the form's PL/SQL and TEXT_IO trace<br/>mounts ~/oracle_home_14c -> /oracle_home_14c, repo -> /work"]:::container
+            DB["oracle23ai-lite<br/>image database/free:latest-lite<br/>:1521 FREEPDB1<br/>FEL_OWNER schema, VPD, audit; test accounts FEL_*"]:::db
+        end
+        subgraph TESTRUN["Test runner container (one run, then removed: podman compose run --rm)"]
+            RC["forms-ui-runner<br/>image localhost/forms-ui-runner:latest (874 MB)<br/>FROM eclipse-temurin:21-jdk-jammy, platform linux/amd64<br/>entrypoint.sh: fetch frmsal.jar, start Xvfb :99 (XVFB_SCREEN), exec robot"]:::runner
+            XV["Xvfb virtual screen (1280x1024 default, 1440x1024 for FEL)<br/>FSAL client draws here: invisible on the desktop"]:::runner
+            RFC["Robot Framework suites<br/>SikuliXLibrary (image anchors, keys)<br/>DatabaseLibrary + oracledb thin<br/>scrot screenshots"]:::runner
+        end
+        N1(["oracle-reference-stack_oracle-net<br/>forms 10.89.0.2, db 10.89.0.3<br/>(runner joins it today)"]):::net
+        N2(["forms-test-net<br/>aliases oracle14c, oracle23ai<br/>WebLogic answers here after a Forms restart"]):::net
+    end
+
+    %% Host runners
+    SCEN --> DRV
+    RFH --> DRV
+    DRV --> ROB
+    ROB -- "clicks, keys" --> FSALH
+    DRV -. "finds items by prompt / hint / label" .-> FSALH
+    SCEN -- "starts as the test user" --> LAUNCH
+    RFH --> LAUNCH
+    LAUNCH --> FSALH
+    ENV -. "passwords (env vars, never argv in repo files)" .-> LAUNCH
+    FSALH -- "HTTP localhost:7001 (port published)" --> FORMS
+    SCEN -- "SQL checks: podman exec sqlplus, password on stdin" --> DB
+    RFH -- "Query Should Return" --> DB
+    OH -. "TEXT_IO writes the trace; host reads it" .-> SCEN
+
+    %% Testbed
+    FORMS -- "SQL*Net, alias FREEPDB1 (Forms server's tnsnames.ora)" --> DB
+    OH === FORMS
+
+    %% Runner container
+    REPO -- "tests/ read-only, results/ read-write (no :Z)" --> RC
+    ENV -. "TEST_DB_PASSWORD via compose environment" .-> RC
+    RC --> XV
+    RC --> RFC
+    RFC -- "keys, clicks, anchor matching, screenshots" --> XV
+    RC -- "HTTP :7001 frmservlet, frmsal.jar" --> FORMS
+    RFC -- "oracledb thin :1521 FREEPDB1" --> DB
+    RC --- N1
+    FORMS --- N1
+    DB --- N1
+    FORMS --- N2
+    DB --- N2
+    RC -. "after a Forms restart" .- N2

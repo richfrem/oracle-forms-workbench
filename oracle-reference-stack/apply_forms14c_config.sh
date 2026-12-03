@@ -82,8 +82,14 @@ echo "setUserOverrides.sh, boot.properties, instances/forms1 -> ../forms1: done"
 
 step "2. Database alias FREEPDB1 in tnsnames.ora"
 TNS="$DOMAIN/config/fmwconfig/tnsnames.ora"
+# FREEPDB1 block only; a numeric IP host goes stale when the database container restarts (ORA-12543).
+freepdb1_has_ip() { awk '/^FREEPDB1[ =]/{f=1;next} /^[A-Za-z]/{f=0} f' "$TNS" | grep -Eq 'HOST *= *[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+'; }
 if [ -f "$TNS" ] && grep -q '^FREEPDB1' "$TNS"; then
   echo "FREEPDB1 entry already present"
+  if freepdb1_has_ip; then
+    echo "WARNING: FREEPDB1 points at a numeric IP address, which changes when the database container restarts."
+    echo "  Fix: python3 plugins/oracle-forms/.apm/skills/connecting-to-oracle-databases/scripts/manage_tns.py add FREEPDB1 --host oracle-db-23ai --service FREEPDB1 --replace --apply"
+  fi
 else
   printf '\n' >> "$TNS"
   cat "$CFG/tnsnames-FREEPDB1.entry" >> "$TNS"
@@ -171,6 +177,7 @@ check "setUserOverrides.sh present" "[ -f '$DOMAIN/bin/setUserOverrides.sh' ]"
 check "boot.properties present" "[ -f '$DOMAIN/servers/AdminServer/security/boot.properties' ]"
 check "instances/forms1 symlink" "[ -L '$FORMS_COMP/instances/forms1' ]"
 check "tnsnames FREEPDB1" "grep -q '^FREEPDB1' '$TNS'"
+check "tnsnames FREEPDB1 uses a host name, not an IP" "! freepdb1_has_ip"
 check "libfrmjapi.so.0 built" "[ -s '$OH/lib/libfrmjapi.so.0' ]"
 check "Reports prefs.ora present" "[ -f '$OH/tools/admin/prefs.ora' ]"
 check "Reports uiprint.txt present" "[ -f '$OH/guicommon/tk/admin/uiprint.txt' ]"

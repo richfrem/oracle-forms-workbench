@@ -18,7 +18,7 @@ The one source of truth for setting up, running, and troubleshooting the Oracle 
 | [windows-podman-status-log.md](windows-podman-status-log.md) | Windows status log, prerequisites, memory budget, troubleshooting log |
 | [installing-forms-14c.md](installing-forms-14c.md) | Download installers, response files, build the image, two-stage install, domain, `apply_forms14c_config.sh`, start the server (both platforms) |
 | [dependencies.md](dependencies.md) | What the Oracle stack needs: host prerequisites, images, installers, every download with size, Ubuntu packages, Windows filesystem limits (the Rust dependencies are in the repo root `DEPENDENCIES.md`) |
-| [database-23ai.md](database-23ai.md) | The Oracle Database Free container, seed schema, connection strings |
+| [database-23ai.md](database-23ai.md) | The Oracle Database Free container and seed schema (connections, `tnsnames.ora`, SQL*Plus: skill `connecting-to-oracle-databases`) |
 | [rust-workbench-setup.md](rust-workbench-setup.md) | Install and run the Rust web app on each platform, settings, tests |
 | [oracle-reference-stack-map.md](oracle-reference-stack-map.md) | Every file and folder in `oracle-reference-stack/`, what it is for, `compose.yaml` explained |
 | [oracle-home-location.md](oracle-home-location.md) | Why and how to put the Oracle Home on Ubuntu's disk (`provision_oracle_home.sh`) |

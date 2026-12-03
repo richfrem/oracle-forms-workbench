@@ -1,0 +1,7 @@
+EQUIPMENT_ID,EQUIPMENT_CODE,EQUIPMENT_NAME,MAX_REQUEST_QTY,ACTIVE_FLAG
+1,CLIPBOARD,Survey clipboard,10,Y
+2,WHEEL,Measuring wheel,4,Y
+3,RADIO,Field radio,6,Y
+4,VEST,Safety vest,20,Y
+5,NOTEBOOK,Waterproof notebook,20,Y
+6,CAMERA,Demonstration camera (retired),2,N

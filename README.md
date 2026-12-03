@@ -227,12 +227,16 @@ The compiled form running in the Oracle Forms desktop client with queried employ
 │   └── oracle-forms-server/  # Axum APIs, editing/saving, sessions, optional Oracle bridge
 ├── ui/                       # Vanilla HTML/CSS/JS frontend
 ├── samples/                  # Shared fixtures and one saved XML per form
+├── examples/fel/             # Example app (field equipment loans): SQL, data, Forms generator, tests; setup in examples/fel/README.md (samples/ stays the workbench's fixture folder)
 │
 ├── plugins/oracle-forms/     # Agent skills for Oracle Forms & Reports 14c (the single source of truth for setup how-to)
 │   ├── .apm/skills/
 │   │   ├── setting-up-oracle-testbed/       # Podman, Forms 14c, database, Rust app: references/ has every setup page (start: clean-clone-checklist.md)
+│   │   ├── connecting-to-oracle-databases/  # tnsnames.ora aliases (manage_tns.py), connection checks (check_tns.py), Instant Client and env vars (check_client_env.py), ORA- errors
+│   │   ├── working-with-oracle-database-objects/ # Tables, views, packages, users, roles, security; SQL templates, run_sql_file.py, csv_to_inserts.py, inspect_db_objects.py
 │   │   ├── converting-oracle-artifacts/     # Forms2XML, XML2Forms, PLL, Reports converters; Forms XML schema extraction
 │   │   ├── compiling-and-running-oracle-forms/ # XML schema validation, headless compiler, live desktop FSAL runner
+│   │   ├── testing-oracle-forms-apps/       # Test a running form end to end: UI scenarios (trace + SQL), Robot Framework on host and in a headless container
 │   │   ├── testing-forms-parity/            # Oracle 14c vs the Rust workbench: compile, servlet, query parity
 │   │   └── comparing-forms-features/        # Feature and built-in compatibility scoring
 │   └── README.md
@@ -276,7 +280,11 @@ Node is only used here for frontend regression tests; the native application has
 - **[Start here: clean-clone checklist](plugins/oracle-forms/.apm/skills/setting-up-oracle-testbed/references/clean-clone-checklist.md)**: Ordered steps from a fresh `git clone` to a running testbed, on macOS and on Windows (Ubuntu WSL2).
 - **[How to Run Native Viewer & CLI](HOW-TO-RUN.md)**: Server configuration, custom ports, CLI commands, and desktop FSAL runner.
 - **[Windows status log (WSL2)](plugins/oracle-forms/.apm/skills/setting-up-oracle-testbed/references/windows-podman-status-log.md)**: Status log, prerequisites, memory budget, and troubleshooting log for the verified Windows path. The runbook is `windows-podman-setup.md` next to it.
-- **[Oracle Forms APM Plugin](plugins/oracle-forms/README.md)**: APM skills for setup, conversion, compilation, and live desktop execution.
+- **[Oracle Forms APM Plugin](plugins/oracle-forms/README.md)**: APM skills for setup, database connections, database objects and security, conversion, compilation, and live desktop execution.
+- **[Database connections](plugins/oracle-forms/.apm/skills/connecting-to-oracle-databases/SKILL.md)**: `tnsnames.ora` aliases, checking a connection from the Forms container, SQL*Plus, Oracle Instant Client, connection errors and supported database versions.
+- **[Database objects and security](plugins/oracle-forms/.apm/skills/working-with-oracle-database-objects/SKILL.md)**: SQL templates for every object type, running repository `.sql` files, loading CSV data, users, roles and defense-in-depth security, schema inspection.
+- **[Testing Forms apps](plugins/oracle-forms/.apm/skills/testing-oracle-forms-apps/SKILL.md)**: Drive a running form in FSAL without screenshots (accessibility tree, `java.awt.Robot`, a test-mode trace, SQL), business scenarios with refusal cases, Robot Framework suites on the Mac or in a `linux/amd64` Xvfb container, test screenshots.
+- **[FEL example app](examples/fel/README.md)**: A small Forms 14c app built with these skills: owner/role/VPD database with five fictional test accounts, BC design system theme, search and request forms, menu, database tests and UI scenarios. Setup: passwords in `.env`, `examples/fel/install.sh`, `examples/fel/forms/build_forms.sh`. It lives in `examples/` because `samples/` is the fixture folder the Rust workbench scans.
 - **[Native Rust Workbench Architecture](plugins/oracle-forms/.apm/skills/setting-up-oracle-testbed/references/native-rust-workbench-architecture.md)**: Active system architecture, delivered capabilities, and technical roadmap.
 - **[System Dependencies & SBOM](DEPENDENCIES.md)**: Complete dependency audit for Rust workspace, Podman container, and host systems.
 - **[Running Official Forms Builder GUI](plugins/oracle-forms/.apm/skills/setting-up-oracle-testbed/references/forms-builder-gui.md)**: Launching native Oracle Forms Builder (`frmbld`) for visual ground-truth comparison: verified on Windows 11 inside WSL2 (WSLg), original method on macOS via XQuartz (12c; the 14c command is not yet verified on a Mac).

@@ -1,0 +1,9 @@
+# Alias by SID (older non-CDB databases that do not register a service name).
+${ALIAS} =
+  (DESCRIPTION =
+    (ADDRESS = (PROTOCOL = TCP)(HOST = ${HOST})(PORT = ${PORT}))
+    (CONNECT_DATA =
+      (SERVER = DEDICATED)
+      (SID = ${SID})
+    )
+  )

@@ -1,0 +1,7 @@
+# Intent for the container runner (dependency-management rule): floors with >=, compiled to requirements.txt.
+#   pip-compile --generate-hashes --output-file requirements.txt requirements.in   (in a linux/amd64 Python 3.10 env,
+#   e.g. inside the base image, so the lock matches the container)
+robotframework>=7.0
+robotframework-sikulixlibrary>=2.0
+robotframework-databaselibrary>=2.0
+oracledb>=2.0

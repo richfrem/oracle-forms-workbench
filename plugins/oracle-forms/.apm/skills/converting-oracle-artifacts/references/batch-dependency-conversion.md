@@ -2,6 +2,18 @@
 
 Project-neutral pipeline (Stages 0 to 2) that turns a folder of exported Forms XML and libraries into binaries, in dependency order, outside the repository. Stage 3 (compile) is in the `compiling-and-running-oracle-forms` skill: the Batch manifest compilation reference. Dependency background: `setting-up-oracle-testbed/references/module-dependencies-and-compile-order.md`.
 
+## Contents
+
+- [3-Stage Lifecycle Definition](#3-stage-lifecycle-definition)
+- [Before you start: start `forms-server-14c` once and keep it running](#before-you-start-start-forms-server-14c-once-and-keep-it-running)
+- [Interactive guided workflow (agent protocol)](#interactive-guided-workflow-agent-protocol)
+- [Stage 0: gather sources](#stage-0-gather-sources)
+- [Stage 1: analyze](#stage-1-analyze)
+- [Decompile binary-only modules (optional gate)](#decompile-binary-only-modules-optional-gate)
+- [Stage 2: convert](#stage-2-convert)
+- [Not verified](#not-verified)
+- [Conversion details](#conversion-details)
+
 ## 3-Stage Lifecycle Definition
 
 Visual flow and component architecture: `compiling-and-running-oracle-forms/references/batch-pipeline-stages.mmd`.

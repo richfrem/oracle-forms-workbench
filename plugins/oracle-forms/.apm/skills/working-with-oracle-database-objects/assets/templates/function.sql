@@ -1,0 +1,14 @@
+-- Template: function usable in SQL (no DML, no OUT parameters). Replace <FUNCTION>, <TABLE>.
+CREATE OR REPLACE FUNCTION <FUNCTION> (p_code IN <TABLE>.code%TYPE)
+  RETURN <TABLE>.name%TYPE
+  AUTHID DEFINER
+IS
+  l_name <TABLE>.name%TYPE;
+BEGIN
+  SELECT name INTO l_name FROM <TABLE> WHERE code = p_code;
+  RETURN l_name;
+EXCEPTION
+  WHEN NO_DATA_FOUND THEN RETURN NULL;
+END <FUNCTION>;
+/
+SHOW ERRORS FUNCTION <FUNCTION>

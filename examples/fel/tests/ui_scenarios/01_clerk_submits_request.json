@@ -1,0 +1,101 @@
+{
+  "name": "Clerk creates and submits a request",
+  "story": [
+    "Given clerk A of office 10 is signed in",
+    "When they create a request for 2 measuring wheels, save it and submit it",
+    "Then it is saved and its status is SUBMITTED"
+  ],
+  "launch": {
+    "form": "fel_search.fmx",
+    "user": "fel_clerk_a",
+    "password_env": "FEL_TEST_PASSWORD",
+    "params": [
+      "otherparams=UI_TRACE=Y"
+    ],
+    "trace_file": "${OFW_WORK_DIR}/fel/ui-trace.log",
+    "width": 1400,
+    "height": 900
+  },
+  "steps": [
+    {
+      "say": "Open a new request",
+      "do": [
+        "click",
+        "AXButton",
+        "New request"
+      ],
+      "expect": "START Loan request"
+    },
+    {
+      "say": "Enter the purpose",
+      "do": [
+        "fill",
+        "Why the equipment is needed",
+        "Scenario 01: culvert survey"
+      ]
+    },
+    {
+      "say": "Enter the start date",
+      "do": [
+        "fill",
+        "Date as YYYY-MM-DD; loans last at most 14 days",
+        "2027-03-01",
+        "1"
+      ]
+    },
+    {
+      "say": "Enter the end date",
+      "do": [
+        "fill",
+        "Date as YYYY-MM-DD; loans last at most 14 days",
+        "2027-03-03",
+        "2"
+      ]
+    },
+    {
+      "say": "Choose the measuring wheel (no. 2, at most 4)",
+      "do": [
+        "fill",
+        "Choose equipment from the list",
+        "2",
+        "1"
+      ]
+    },
+    {
+      "say": "Ask for 2",
+      "do": [
+        "fill",
+        "Quantity",
+        "2",
+        "1"
+      ]
+    },
+    {
+      "say": "Save the draft",
+      "do": [
+        "click",
+        "AXButton",
+        "Save draft"
+      ],
+      "expect": "SUCCESS: Draft saved"
+    },
+    {
+      "say": "Submit it",
+      "do": [
+        "click",
+        "AXButton",
+        "Submit for approval"
+      ],
+      "expect": "submitted for approval"
+    }
+  ],
+  "sql": [
+    {
+      "say": "newest scenario 01 request is submitted with one line",
+      "user": "fel_clerk_a",
+      "password_env": "FEL_TEST_PASSWORD",
+      "query": "SELECT r.status || ' lines=' || (SELECT COUNT(*) FROM fel_owner.fel_request_line l WHERE l.request_id = r.request_id) FROM fel_owner.fel_request r WHERE r.purpose = 'Scenario 01: culvert survey' ORDER BY r.request_id DESC FETCH FIRST 1 ROWS ONLY",
+      "expect": "^SUBMITTED lines=1$"
+    }
+  ]
+}

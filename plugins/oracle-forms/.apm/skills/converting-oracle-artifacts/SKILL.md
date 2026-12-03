@@ -58,7 +58,7 @@ At each gate, summarize counts in a table and ask one direct question; all outpu
 |---|---|---|
 | Forms / Menus / OLB | Binary ↔ XML (14c XML), compile to `.fmx`/`.mmx` | PASS (`18/18` Stage 2, `17/17` Stage 3 samples on macOS; WSL verified) |
 | Libraries | `.pll` → `.pld` | PASS when attached libraries sit in same folder |
-| Libraries | `.pld` → `.pll` | `SKILL.md` baseline `BLOCKED` vs `parse=yes` batch note (open reconciliation, Plan 13 D2) |
+| Libraries | `.pld` → `.pll` | PASS through `build_dependency_manifest.py` Stage 2 (`parse=yes output_file=<name>.pll module_type=library`); verified 2026-12-02 by building, compiling to `.plx` and exporting the library back to identical text |
 | Reports | `.rdf` → `_rdf.xml` (`convert_rpt.py`) / `XML` → `.rdf` | `.rdf` → `_rdf.xml` verified (`#51`, `29,083`B); `XML` → `.rdf` (`12 PASS` WSL run) |
 
 ## Verification

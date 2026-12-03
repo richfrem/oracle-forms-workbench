@@ -52,9 +52,4 @@ From PowerShell use `Test-NetConnection 127.0.0.1 -Port 1521` (`localhost` tries
 
 ## Connection strings
 
-| From | Use |
-|---|---|
-| The host (Rust app, CLI, FSAL) | `localhost:1521/FREEPDB1` |
-| Another container on `oracle-net` (the Forms server) | `oracle-db-23ai:1521/FREEPDB1`; the domain's `tnsnames.ora` alias `FREEPDB1` points there |
-
-On macOS a container can also reach the host's published port through `host.containers.internal`. Do not use a container's numeric IP address: it changes between runs.
+From the host use `localhost:1521/FREEPDB1`; from the Forms container use the alias `FREEPDB1` (host `oracle-db-23ai`, never a container IP). Connection paths, `tnsnames.ora` aliases, SQL*Plus logins and connection errors are owned by the `connecting-to-oracle-databases` skill (its connection-paths and ora-errors pages, and the scripts `manage_tns.py` and `check_tns.py`).

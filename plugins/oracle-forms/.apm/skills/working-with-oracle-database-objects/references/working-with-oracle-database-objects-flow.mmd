@@ -1,0 +1,16 @@
+flowchart TD
+    A[Task on database objects] --> B{Look or change?}
+    B -->|Look| C[inspect_db_objects.py objects / describe / source / ddl / deps]
+    B -->|Change| D[Copy assets/templates/*.sql into the owning repository]
+    D --> E[run_sql_file.py --dry-run, then run]
+    E --> F{== OK?}
+    F -->|No| G[Fix with the object's reference page; rerun - files are rerunnable]
+    G --> E
+    F -->|Yes| H[inspect_db_objects.py invalid]
+    H --> I[Load data: csv_to_inserts.py then run_sql_file.py --no-define]
+    I --> J[Secure: schema_owner_and_roles.sql, security_hardening.sql]
+    J --> K[access OBJECT as the application account]
+    K -->|Through a role only| L[Direct grant to the owner of definer-rights code]
+    K -->|OK| M[Recompile affected forms: compiling-and-running-oracle-forms]
+    C --> N{Can't see it?}
+    N --> K

@@ -1,0 +1,14 @@
+# Alias with two addresses: tries HOST first, then HOST2 (client-side connect-time failover).
+${ALIAS} =
+  (DESCRIPTION =
+    (CONNECT_TIMEOUT = 10)(RETRY_COUNT = 2)
+    (ADDRESS_LIST =
+      (LOAD_BALANCE = OFF)(FAILOVER = ON)
+      (ADDRESS = (PROTOCOL = TCP)(HOST = ${HOST})(PORT = ${PORT}))
+      (ADDRESS = (PROTOCOL = TCP)(HOST = ${HOST2})(PORT = ${PORT}))
+    )
+    (CONNECT_DATA =
+      (SERVER = DEDICATED)
+      (SERVICE_NAME = ${SERVICE})
+    )
+  )

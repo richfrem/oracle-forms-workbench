@@ -1,0 +1,54 @@
+[
+  {
+    "should_trigger": true,
+    "query": "Add a tnsnames.ora alias so the Forms 14c compiler can reach our dev database by service name"
+  },
+  {
+    "should_trigger": true,
+    "query": "frmcmp_batch fails with ORA-12543 TNS:destination host unreachable but the database container is up"
+  },
+  {
+    "should_trigger": true,
+    "query": "How do I log in with sqlplus from inside the Forms container to check what Forms sees?"
+  },
+  {
+    "should_trigger": true,
+    "query": "List the aliases in the Forms domain tnsnames.ora and tell me which ones point at IP addresses"
+  },
+  {
+    "should_trigger": true,
+    "query": "Can Forms 14c connect to an Oracle 11g database? I get ORA-28040 No matching authentication protocol"
+  },
+  {
+    "should_trigger": true,
+    "query": "tnsping says nothing and exits 0 in the Forms container, how do I test the connection?"
+  },
+  {
+    "should_trigger": true,
+    "query": "Create a sqlnet.ora with connect timeouts for the Forms domain"
+  },
+  {
+    "should_trigger": true,
+    "query": "DPI-1047 Cannot locate a 64-bit Oracle Client library on Ubuntu 24.04"
+  },
+  {
+    "should_trigger": true,
+    "query": "Install Oracle Instant Client and sqlplus on my M2 Mac and set ORACLE_HOME and TNS_ADMIN correctly"
+  },
+  {
+    "should_trigger": false,
+    "query": "Start the Oracle testbed containers after a reboot"
+  },
+  {
+    "should_trigger": false,
+    "query": "Validate my form XML against the Forms 14c XSD"
+  },
+  {
+    "should_trigger": false,
+    "query": "Convert this .fmb to XML with Forms2XML"
+  },
+  {
+    "should_trigger": false,
+    "query": "How do I boil an egg?"
+  }
+]

@@ -1,0 +1,5 @@
+# Intent for the Robot Framework host runner (scripts/FsalHostLibrary.py). Scenario runs (run_scenario.py,
+# drive_fsal_ui.py) need no third-party Python. Compile to the lockfile, then install from it:
+#   pip-compile --generate-hashes --output-file requirements-robot-host.txt requirements-robot-host.in
+#   python3 -m venv .venv-robot && .venv-robot/bin/pip install --require-hashes -r requirements-robot-host.txt
+robotframework>=7.0

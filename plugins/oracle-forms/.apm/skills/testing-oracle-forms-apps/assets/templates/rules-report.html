@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$title</title>
+<style>
+  :root { --blue:#013366; --gold:#FCBA19; --pass:#2E8540; --fail:#CE3E39; --skip:#6B6B6B; --line:#D8D8D8; --bg:#FAF9F8; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"BC Sans","Noto Sans",Verdana,Arial,sans-serif; color:#2D2D2D; background:var(--bg); font-size:15px; }
+  header { background:var(--blue); color:#fff; padding:18px 32px; border-bottom:4px solid var(--gold); }
+  header h1 { margin:0; font-size:24px; } header p { margin:4px 0 0; opacity:.85; }
+  main { padding:24px 32px; max-width:1400px; }
+  h2 { color:var(--blue); font-size:20px; margin:28px 0 12px; }
+  .cards { display:flex; gap:16px; flex-wrap:wrap; }
+  .card { background:#fff; border:1px solid var(--line); border-top:4px solid var(--blue); padding:12px 18px; min-width:150px; }
+  .card b { display:block; font-size:28px; } .card.pass { border-top-color:var(--pass); } .card.fail { border-top-color:var(--fail); }
+  .rule { background:#fff; border:1px solid var(--line); border-left:6px solid var(--skip); margin:14px 0; padding:10px 18px; }
+  .rule.PASS { border-left-color:var(--pass); } .rule.FAIL, .rule.UNTESTED { border-left-color:var(--fail); }
+  .rule h3 { margin:4px 0; color:var(--blue); font-size:17px; } .statement { font-size:16px; margin:6px 0 10px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:18px; }
+  .grid h4 { margin:4px 0; font-size:14px; text-transform:uppercase; color:#474543; }
+  ul { margin:4px 0; padding-left:18px; } .gap { color:var(--fail); font-weight:bold; }
+  .tag { display:inline-block; padding:1px 8px; border-radius:3px; color:#fff; font-weight:bold; font-size:12px; }
+  .PASS.tag, .tag.PASS { background:var(--pass); } .tag.FAIL, .tag.UNTESTED { background:var(--fail); } .tag.SKIP, .tag.NOT_RUN { background:var(--skip); }
+  .muted { color:#6B6B6B; font-size:13px; } code { background:#F2F2F2; padding:0 4px; }
+  .signoff { padding:10px 16px; margin:16px 0 0; border:1px solid var(--line); border-left:6px solid var(--skip); background:#fff; font-weight:bold; }
+  .signoff.signed { border-left-color:var(--pass); } .signoff.changed { border-left-color:var(--fail); color:var(--fail); }
+  .signoff.none, .signoff.uat-none { border-left-color:var(--gold); }
+  .signoff.uat-signed { border-left-color:var(--pass); } .signoff.uat-stale { border-left-color:var(--fail); color:var(--fail); }
+  .filters { position:sticky; top:0; background:var(--bg); padding:10px 0; display:flex; gap:12px; flex-wrap:wrap; align-items:center; z-index:1; border-bottom:1px solid var(--line); }
+  .filters input, .filters select { font:inherit; padding:6px 10px; border:1px solid #898785; border-radius:4px; background:#fff; }
+  .filters input { min-width:320px; } .filters input:focus, .filters select:focus { outline:3px solid #2E5DD7; }
+  @media (max-width: 900px) { .grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header><h1>$title</h1><p>Generated $generated &middot; $test_count test result(s) read</p></header>
+<main>
+<div class="signoff $signoff_state">Rules: $signoff_text</div>
+<div class="signoff uat-$uat_state">User acceptance (UAT): $uat_text</div>
+<h2>Summary</h2>
+<div class="cards">$cards</div>
+<h2>Gaps</h2>
+<ul>$gaps</ul>
+<h2>Rules</h2>
+<p class="muted">Each rule: what it says, where the database enforces it (the only place it is enforced), how the screen
+supports it (presentation only), and the tests that prove it.</p>
+<div class="filters" role="search">
+  <label>Search <input id="q" type="search" placeholder="Rule ID, words, table, error or test name"></label>
+  <label>Result <select id="state"><option value="">All</option><option value="PASS">Proven</option>
+    <option value="FAIL">Failing</option><option value="UNTESTED">Without a test</option></select></label>
+  <label>Stage <select id="stage"><option value="">All stages</option>$stage_options</select></label>
+  <span id="shown" class="muted" aria-live="polite">$total of $total rules shown</span>
+</div>
+$rules
+<script>
+  (function () {
+    var q = document.getElementById('q'), st = document.getElementById('state'), sg = document.getElementById('stage');
+    var shown = document.getElementById('shown'), cards = document.querySelectorAll('section.rule');
+    function apply() {
+      var words = q.value.toLowerCase().split(/\s+/).filter(Boolean), n = 0;
+      cards.forEach(function (c) {
+        var ok = words.every(function (w) { return c.dataset.text.indexOf(w) >= 0; })
+          && (!st.value || c.dataset.state === st.value)
+          && (!sg.value || c.dataset.stages.indexOf(sg.value) >= 0 || c.dataset.stages.indexOf('all') >= 0);
+        c.style.display = ok ? '' : 'none'; if (ok) { n++; }
+      });
+      shown.textContent = n + ' of ' + cards.length + ' rules shown';
+    }
+    [q, st, sg].forEach(function (el) { el.addEventListener('input', apply); });
+    if (location.hash) { q.value = location.hash.slice(1); apply(); }
+  })();
+</script>
+<p class="muted">Built by testing-oracle-forms-apps/scripts/manage_rules.py from the app's rules catalogue.</p>
+</main>
+</body>
+</html>

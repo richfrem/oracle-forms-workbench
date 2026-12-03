@@ -27,7 +27,7 @@ kind's templates, or stop regenerating once a component is hand-maintained.
 
 | Kind | Properties | Events | Use |
 |---|---|---|---|
-| `process-bar` | `STAGES`, `STATES` (done, current, todo, success, danger), `FONT_SIZE`; get `DESCRIPTION` | `STAGE_CLICKED` (`STAGE`, `STAGE_LABEL`) | Where a record is in a workflow (Dynamics-style business process bar) |
+| `process-bar` | `STAGES`, `STATES` (done, current, todo, success, danger), `SELECTED` (optional: the stage being shown, gold underline), `FONT_SIZE`; get `DESCRIPTION` | `STAGE_CLICKED` (`STAGE`, `STAGE_LABEL`) | Where a record is in a workflow (Dynamics-style business process bar); with `SELECTED`, also the navigation between stage sections (CSC example) |
 | `page-header` | `TITLE`, `USER_TEXT`; get `DESCRIPTION` | `HEADER_CLICKED` (`AREA`: TITLE or USER) | BC Design System style app header: white band, title, user text, gold border (no logo: an official logo must come from the design system's assets) |
 | `blank` | `TEXT`; get `DESCRIPTION` | `CLICKED` (`TEXT`) | Start of a new component |
 

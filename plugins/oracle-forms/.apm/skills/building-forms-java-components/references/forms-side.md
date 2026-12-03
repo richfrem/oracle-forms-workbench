@@ -19,6 +19,7 @@
 ```sql
 SET_CUSTOM_PROPERTY('CTL.PROCESS_BAR', 1, 'STAGES', 'Draft|Submitted|Decision');
 SET_CUSTOM_PROPERTY('CTL.PROCESS_BAR', 1, 'STATES', 'done|current|todo');
+SET_CUSTOM_PROPERTY('CTL.PROCESS_BAR', 1, 'SELECTED', '2');   -- optional: the stage whose section is shown
 ```
 
 - Call it from where the state changes (FEL: `SHOW_STAGES`, called by `SET_MODE` after every query, save, submit and decision).
@@ -45,3 +46,18 @@ END;
 
 The FEL bar only mirrors `FEL_REQUEST.STATUS`; `FEL_API` decides every transition (submit needs a line,
 `ORA-20008`; a supervisor cannot decide their own request, `ORA-20009`). The bar never enables an action.
+
+## The chevrons as navigation (stage sections)
+
+Verified on the CSC example app (2026-12-03, macOS FSAL). Each stage has a stacked canvas over one shared
+area; `WHEN-CUSTOM-ITEM-EVENT` on `STAGE_CLICKED` calls one `show_section(n)` program unit, which:
+
+1. refuses stages the record has not reached (message, no change);
+2. moves the cursor to an item on the content canvas first (a stacked canvas that holds the cursor cannot
+   be hidden), then `HIDE_VIEW` the others and `SHOW_VIEW` the one asked for;
+3. sets `SELECTED` so the bar underlines the section shown, separate from the record's current stage;
+4. focuses the first editable item when it is the user's step. The click never changes the status: the
+   section's buttons call the database API.
+
+A Go to menu with one item per stage gives the same navigation from the keyboard (the bean is not keyboard
+navigable). Source: `examples/csc/forms/generate_csc_forms.py` (`SHOW_SECTION`).

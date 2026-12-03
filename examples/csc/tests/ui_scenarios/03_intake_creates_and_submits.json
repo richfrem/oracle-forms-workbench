@@ -1,0 +1,101 @@
+{
+  "name": "Intake captures a case, is told what is missing, then submits it",
+  "rules": [
+    "CSC-BR-004",
+    "CSC-BR-005",
+    "CSC-BR-022",
+    "CSC-BR-023",
+    "CSC-BR-024"
+  ],
+  "story": [
+    "Given intake A is signed in",
+    "When they start a case with a title only, save it and submit it",
+    "Then the submit is refused with CSC-BR-004 (location and description are needed)",
+    "When they add them and submit again",
+    "Then the case is in TRIAGE with three history events (created, capture saved, submitted)"
+  ],
+  "launch": {
+    "form": "csc_search.fmx",
+    "config": "csc",
+    "user": "csc_intake_a",
+    "password_env": "CSC_TEST_PASSWORD",
+    "params": [
+      "otherparams=UI_TRACE=Y"
+    ],
+    "trace_file": "${OFW_WORK_DIR}/csc/ui-trace.log",
+    "width": 1400,
+    "height": 900
+  },
+  "steps": [
+    {
+      "say": "Start a new case",
+      "do": [
+        "click",
+        "AXButton",
+        "New case"
+      ],
+      "expect": "CSC|SECTION_SHOWN|section=CAPTURE|mode=EDIT"
+    },
+    {
+      "say": "Enter the title",
+      "do": [
+        "fill",
+        "A short name for the problem",
+        "UI scenario 03: broken blind"
+      ]
+    },
+    {
+      "say": "Save the draft",
+      "do": [
+        "click",
+        "AXButton",
+        "Save draft"
+      ],
+      "expect": "Draft saved as case"
+    },
+    {
+      "say": "Submit with the capture incomplete is refused (CSC-BR-004)",
+      "do": [
+        "click",
+        "AXButton",
+        "Submit for triage"
+      ],
+      "expect": "CSC-BR-004",
+      "error_expected": true
+    },
+    {
+      "say": "Enter the location",
+      "do": [
+        "fill",
+        "Room, floor or desk",
+        "Room 3C"
+      ]
+    },
+    {
+      "say": "Enter the description",
+      "do": [
+        "fill",
+        "What is wrong, since when, and who is affected",
+        "The blind in room 3C will not lower."
+      ]
+    },
+    {
+      "say": "Submit for triage (saves first)",
+      "do": [
+        "click",
+        "AXButton",
+        "Submit for triage"
+      ],
+      "expect": "CSC|ACTION_COMMITTED|action=SUBMIT_CASE"
+    }
+  ],
+  "sql": [
+    {
+      "say": "newest scenario 03 case is in triage with three events",
+      "user": "csc_intake_a",
+      "password_env": "CSC_TEST_PASSWORD",
+      "query": "SELECT c.status || ' events=' || (SELECT COUNT(*) FROM csc_owner.csc_case_event e WHERE e.case_id = c.case_id) FROM csc_owner.csc_case c WHERE c.title = 'UI scenario 03: broken blind' ORDER BY c.case_id DESC FETCH FIRST 1 ROWS ONLY",
+      "expect": "^TRIAGE events=3$"
+    }
+  ]
+}

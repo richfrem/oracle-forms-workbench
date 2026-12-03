@@ -13,7 +13,7 @@ Usage:
     python3 scripts/create_env.py --generate # also generate the local test-account passwords that are empty
 
     --generate fills only GENERATED_KEYS (fictional test accounts the testbed creates itself, such as the FEL
-    example app's) and only when they are empty; it never shows the values. Administrator passwords stay the
+    and CSC example apps'; a key missing from an older .env is added) and only when they are empty; it never shows the values. Administrator passwords stay the
     owner's to enter. Without a terminal (an agent's shell) nothing is prompted: empty values are listed instead.
 
 Notes:
@@ -34,10 +34,10 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 PASSWORD_KEYS = {"ORACLE_PWD", "DB_PASSWORD", "OFW_DB_PASSWORD", "WLS_ADMIN_PASSWORD",
-                 "FEL_TEST_PASSWORD", "FEL_BUILD_PASSWORD"}
+                 "FEL_TEST_PASSWORD", "FEL_BUILD_PASSWORD", "CSC_TEST_PASSWORD", "CSC_BUILD_PASSWORD"}
 
 # Local test-account passwords that --generate may create (never the owner's administrator passwords).
-GENERATED_KEYS = {"FEL_TEST_PASSWORD", "FEL_BUILD_PASSWORD"}
+GENERATED_KEYS = {"FEL_TEST_PASSWORD", "FEL_BUILD_PASSWORD", "CSC_TEST_PASSWORD", "CSC_BUILD_PASSWORD"}
 
 
 def generate_password(length: int = 24) -> str:
@@ -137,6 +137,11 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"Created {target} from example.env")
 
     rows = parse_env(target)
+    if args.generate:
+        # An older .env may predate a generated key (for example the CSC example app's): add it empty.
+        present = {key for key, _ in rows if key}
+        for key in sorted(GENERATED_KEYS - present):
+            rows.append((key, ""))
     filled = 0
     generated: List[str] = []
     still_empty: List[str] = []

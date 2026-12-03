@@ -42,6 +42,7 @@ JSON, one scenario per file, named `NN_what_happens.json`:
 ```
 
 - `story`: Given / When / Then, in business words. Printed at the start of the run.
+- `rules` (optional): the business-rule IDs the scenario proves, e.g. `["CSC-BR-004"]`; copied into the result JSON so `manage_rules.py` can line rules up with tests ([business-rules-and-tests.md](business-rules-and-tests.md)).
 - `launch`: the first form, the database user, the **name** of the environment variable holding the password (never the password), form parameters (the trace switch must go through `otherparams`), and the trace file (`${VAR}` is expanded).
 
 ## Steps

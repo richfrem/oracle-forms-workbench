@@ -1,0 +1,66 @@
+{
+  "name": "ProcessBar",
+  "package": "csc.components",
+  "class": "csc.components.ProcessBar",
+  "kind": "process-bar",
+  "jar": "csc_process_bar.jar",
+  "preview_class": "csc.components.ProcessBarPreview",
+  "java_release": 17,
+  "bean_area": {
+    "width": 720,
+    "height": 40
+  },
+  "properties": [
+    {
+      "name": "STAGES",
+      "direction": "set",
+      "example": "Draft|Submitted|Decision",
+      "meaning": "Stage labels separated by |"
+    },
+    {
+      "name": "STATES",
+      "direction": "set",
+      "example": "done|current|todo",
+      "meaning": "One state per stage: done, current, todo, success or danger"
+    },
+    {
+      "name": "SELECTED",
+      "direction": "set",
+      "example": "2",
+      "meaning": "1-based stage being shown (gold underline), separate from its state; 0 or empty = none. Use when the chevrons also navigate"
+    },
+    {
+      "name": "FONT_SIZE",
+      "direction": "set",
+      "example": "14",
+      "meaning": "Label size in points (font: BC Sans, falls back to the Java default)"
+    },
+    {
+      "name": "DESCRIPTION",
+      "direction": "get",
+      "example": "Draft: done; Submitted: current; Decision: to do",
+      "meaning": "Plain-language state of the bar, for tests and assistive technology"
+    }
+  ],
+  "events": [
+    {
+      "name": "STAGE_CLICKED",
+      "parameters": [
+        "STAGE",
+        "STAGE_LABEL"
+      ],
+      "meaning": "The user clicked a stage (STAGE is 1-based)"
+    }
+  ],
+  "preview": {
+    "width": 1100,
+    "height": 36,
+    "cases": [
+      "Capture|Triage|Assigned|Resolve|Review|Closed;current|todo|todo|todo|todo|todo;1",
+      "Capture|Triage|Assigned|Resolve|Review|Closed;done|done|current|todo|todo|todo;3",
+      "Capture|Triage|Assigned|Resolve|Review|Closed;done|done|done|current|todo|todo;2",
+      "Capture|Triage|Assigned|Resolve|Review|Closed;done|done|done|done|current|todo;5",
+      "Capture|Triage|Assigned|Resolve|Review|Closed;done|done|done|done|done|success;6"
+    ]
+  }
+}

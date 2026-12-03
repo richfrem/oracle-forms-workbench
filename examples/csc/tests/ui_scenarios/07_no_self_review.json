@@ -1,0 +1,65 @@
+{
+  "name": "A supervisor cannot review their own work",
+  "rules": [
+    "CSC-BR-014"
+  ],
+  "story": [
+    "Given DUAL_A (officer and supervisor) opens case 1008, which they resolved",
+    "Then Close case and Return to officer are disabled"
+  ],
+  "launch": {
+    "form": "csc_search.fmx",
+    "config": "csc",
+    "user": "csc_dual_a",
+    "password_env": "CSC_TEST_PASSWORD",
+    "params": [
+      "otherparams=UI_TRACE=Y"
+    ],
+    "trace_file": "${OFW_WORK_DIR}/csc/ui-trace.log",
+    "width": 1400,
+    "height": 900
+  },
+  "steps": [
+    {
+      "say": "Find case 1008",
+      "do": [
+        "fill",
+        "Title contains",
+        "Key cabinet"
+      ]
+    },
+    {
+      "say": "Search",
+      "do": [
+        "click",
+        "AXButton",
+        "Search"
+      ]
+    },
+    {
+      "say": "Open case 1008; review opens read only for them",
+      "do": [
+        "click",
+        "AXButton",
+        "Open"
+      ],
+      "expect": "CSC|SECTION_SHOWN|section=REVIEW|mode=READ"
+    },
+    {
+      "say": "Close case is disabled",
+      "check_enabled": [
+        "AXButton",
+        "Close case",
+        false
+      ]
+    },
+    {
+      "say": "Return to officer is disabled",
+      "check_enabled": [
+        "AXButton",
+        "Return to officer",
+        false
+      ]
+    }
+  ]
+}

@@ -18,6 +18,8 @@ Usage Examples:
 CLI Arguments:
     --scenarios PATH     : A scenario result JSON file or a folder of them (repeatable).
     --robot [LABEL=]PATH : A Robot Framework output.xml (repeatable); LABEL names the runner (default: robot).
+    --results PATH       : An app's own results JSON, {"suite", "results": [{"name", "rules", "passed", "detail"}]}
+                           (repeatable), e.g. a database test suite (examples/csc/tests/db_tests.py --json).
     --screenshots DIR    : PNG folder(s) to show (repeatable).
     --title TEXT         : Page title (default: "Oracle Forms test results").
     --out FILE           : HTML file to write (put it outside the repository, e.g. under OFW_WORK_DIR).
@@ -58,6 +60,21 @@ def load_scenarios(paths: List[str]) -> List[Dict]:
         tests.append({"runner": "scenario", "name": d["name"], "status": d["status"], "story": d.get("story", []),
                       "message": next((s["actual"] for s in d["steps"] if s["status"] == "FAIL"), ""),
                       "checks": d["steps"], "source": f.name, "images": []})
+    return tests
+
+
+def load_results(paths: List[str]) -> List[Dict]:
+    """Results JSON written by an app's own suite (database tests); rule IDs become the story."""
+    tests = []
+    for f in map(Path, paths):
+        d = json.loads(f.read_text())
+        for r in d.get("results", []):
+            status = "PASS" if r.get("passed") else "FAIL"
+            rules = ", ".join(r.get("rules", []))
+            tests.append({"runner": d.get("suite", "results"), "name": r["name"], "status": status,
+                          "story": [f"Rules: {rules}"] if rules else [], "message": r.get("detail", ""),
+                          "checks": [{"status": status, "step": r["name"], "expected": rules, "actual": r.get("detail", "")}],
+                          "source": f.name, "images": []})
     return tests
 
 
@@ -111,7 +128,8 @@ def render(tests: List[Dict], shots: List[Path], title: str, sources: int, out: 
         (total, "tests", ""), (passed, "passed", "pass"), (failed, "failed", "fail" if failed else ""),
         (checks, "checks and steps", ""), (len(shots), "screenshots", "")])
     rows = "".join(
-        f'<tr><td><span class="tag {E(t["status"])}">{E(t["status"])}</span></td><td>{E(t["runner"])}</td>'
+        f'<tr data-status="{E(t["status"])}" data-runner="{E(t["runner"])}" '
+        f'data-text="{E((t["name"] + " " + " ".join(t["story"]) + " " + t["message"]).lower())}"><td><span class="tag {E(t["status"])}">{E(t["status"])}</span></td><td>{E(t["runner"])}</td>'
         f'<td>{E(t["name"])}</td><td>{sum(c["status"] == "PASS" for c in t["checks"])}/{len(t["checks"])}</td>'
         f'<td>{E(t["message"][:200])}</td></tr>' for t in tests)
     details = []
@@ -121,7 +139,9 @@ def render(tests: List[Dict], shots: List[Path], title: str, sources: int, out: 
             f'<tr><td><span class="tag {E(c["status"] or "")}">{E(c["status"] or "")}</span></td><td>{E(c["step"])}</td>'
             f'<td><code>{E(c["expected"])}</code></td><td>{E(str(c["actual"])[:300])}</td></tr>' for c in t["checks"])
         imgs = "".join(image_tag(p, link, out.parent) for p in t["images"])
-        details.append(f'<details{" open" if t["status"] == "FAIL" else ""}><summary>'
+        details.append(f'<details data-status="{E(t["status"])}" data-runner="{E(t["runner"])}" '
+                       f'data-text="{E((t["name"] + " " + " ".join(t["story"]) + " " + t["message"]).lower())}"'
+                       f'{" open" if t["status"] == "FAIL" else ""}><summary>'
                        f'<span class="tag {E(t["status"])}">{E(t["status"])}</span> {E(t["name"])} '
                        f'<span class="muted">({E(t["runner"])}, {E(t["source"])})</span></summary>'
                        f'<div class="story">{story}</div><table><tr><th>Status</th><th>Step</th><th>Expected</th>'
@@ -129,28 +149,30 @@ def render(tests: List[Dict], shots: List[Path], title: str, sources: int, out: 
     screens = "".join(image_tag(p, link, out.parent) for p in shots) or '<p class="muted">No screenshots.</p>'
     return Template(TEMPLATE.read_text()).substitute(
         title=E(title), generated=time.strftime("%Y-%m-%d %H:%M"), source_count=sources,
-        cards=cards, rows=rows, details="".join(details), screens=screens)
+        cards=cards, rows=rows, details="".join(details), screens=screens, total=total,
+        runner_options="".join(f'<option>{E(r)}</option>' for r in sorted({t["runner"] for t in tests})))
 
 
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description="Build one HTML page from scenario and Robot Framework results.")
     ap.add_argument("--scenarios", action="append", default=[])
     ap.add_argument("--robot", action="append", default=[])
+    ap.add_argument("--results", action="append", default=[])
     ap.add_argument("--screenshots", action="append", default=[])
     ap.add_argument("--title", default="Oracle Forms test results")
     ap.add_argument("--out", required=True)
     ap.add_argument("--link-images", action="store_true")
     args = ap.parse_args(argv)
-    tests = load_scenarios(args.scenarios)
+    tests = load_scenarios(args.scenarios) + load_results(args.results)
     for spec in args.robot:
         tests += load_robot(spec)
     shots = [p for d in args.screenshots for p in sorted(Path(d).glob("*.png"))]
     if not tests and not shots:
-        print("FAIL  no results given (--scenarios, --robot or --screenshots)", file=sys.stderr)
+        print("FAIL  no results given (--scenarios, --results, --robot or --screenshots)", file=sys.stderr)
         return 2
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(render(tests, shots, args.title, len(args.scenarios) + len(args.robot), out, args.link_images))
+    out.write_text(render(tests, shots, args.title, len(args.scenarios) + len(args.results) + len(args.robot), out, args.link_images))
     print(f"wrote {out}: {len(tests)} tests, {sum(t['status'] == 'PASS' for t in tests)} passed, "
           f"{sum(t['status'] == 'FAIL' for t in tests)} failed, {len(shots)} screenshots")
     return 0

@@ -34,7 +34,7 @@ PACKAGE BODY fel_common IS
   c_ack CONSTANT VARCHAR2(200) :=
     'The B.C. Public Service acknowledges the territories of First Nations around B.C. and is grateful to carry out our work on these lands.';
 
-  -- Test mode only: when GLOBAL.FEL_UI_TRACE = 'Y' (launch with --param UI_TRACE=Y), write one line per
+  -- Test mode only: when GLOBAL.FEL_UI_TRACE = 'Y' (launch with --param otherparams=UI_TRACE=Y), write one line per
   -- form start, status message and error to the work folder, so a test driving the UI blind can follow
   -- the screen. TEXT_IO runs in the Forms runtime (the container), so the path is a container path.
   -- Off by default; any failure is ignored.

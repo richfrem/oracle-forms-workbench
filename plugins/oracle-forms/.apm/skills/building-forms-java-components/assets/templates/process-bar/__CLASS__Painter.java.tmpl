@@ -24,11 +24,13 @@ public final class ${CLASS}Painter {
     private static final Color CURRENT_BG = new Color(0x013366);
     private static final Color SUCCESS_BG = new Color(0x42814A), DANGER_BG = new Color(0xCE3E39);
     private static final Color TICK = new Color(0x42814A);
+    private static final Color SELECTED_MARK = new Color(0xFCBA19);
     private static final int GAP = 3;
 
     private String[] labels = new String[0];
     private String[] states = new String[0];
     private Font font = new Font("BC Sans", Font.PLAIN, 14);
+    private int selected;  // 1-based stage being shown; 0 = none
 
     /** Stage labels separated by '|', for example "Draft|Submitted|Decision". */
     public void setStages(String value) {
@@ -38,6 +40,15 @@ public final class ${CLASS}Painter {
     /** One state per stage separated by '|': done, current, todo, success or danger. */
     public void setStates(String value) {
         states = split(value);
+    }
+
+    /** The stage being shown (1-based), drawn with a gold underline; 0 for none. Separate from its state. */
+    public void setSelected(int stage) {
+        selected = stage;
+    }
+
+    public int selected() {
+        return selected;
     }
 
     public void setFont(Font f) {
@@ -63,6 +74,9 @@ public final class ${CLASS}Painter {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < labels.length; i++) {
             sb.append(i == 0 ? "" : "; ").append(labels[i]).append(": ").append(state(i).equals(TODO) ? "to do" : state(i));
+        }
+        if (selected >= 1 && selected <= labels.length) {
+            sb.append("; showing ").append(labels[selected - 1]);
         }
         return sb.toString();
     }
@@ -116,6 +130,12 @@ public final class ${CLASS}Painter {
             }
             g.setColor(fg);
             g.drawString(text, x, base);
+            if (i == selected - 1) {
+                g.setColor(SELECTED_MARK);
+                int ux = left(i, w, h) + (i == 0 ? 2 : tip + 2);
+                int uw = width(n, w, h) - (i == 0 ? 4 : tip + 4) - (i == n - 1 ? 2 : tip);
+                g.fillRect(ux, h - 5, uw, 4);
+            }
         }
     }
 

@@ -1,0 +1,40 @@
+{
+  "name": "Intake can start a case",
+  "rules": [
+    "CSC-BR-002"
+  ],
+  "story": [
+    "Given intake A of Alder is signed in",
+    "Then Search and New case are enabled"
+  ],
+  "launch": {
+    "form": "csc_search.fmx",
+    "config": "csc",
+    "user": "csc_intake_a",
+    "password_env": "CSC_TEST_PASSWORD",
+    "params": [
+      "otherparams=UI_TRACE=Y"
+    ],
+    "trace_file": "${OFW_WORK_DIR}/csc/ui-trace.log",
+    "width": 1400,
+    "height": 900
+  },
+  "steps": [
+    {
+      "say": "Search is enabled",
+      "check_enabled": [
+        "AXButton",
+        "Search",
+        true
+      ]
+    },
+    {
+      "say": "New case is enabled",
+      "check_enabled": [
+        "AXButton",
+        "New case",
+        true
+      ]
+    }
+  ]
+}

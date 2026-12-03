@@ -1,0 +1,58 @@
+{
+  "name": "An officer sees a triage case but cannot assign it",
+  "rules": [
+    "CSC-BR-002",
+    "CSC-BR-012"
+  ],
+  "story": [
+    "Given officer A opens case 1002 (TRIAGE)",
+    "Then the Triage section opens read only and Assign case is disabled"
+  ],
+  "launch": {
+    "form": "csc_search.fmx",
+    "config": "csc",
+    "user": "csc_officer_a",
+    "password_env": "CSC_TEST_PASSWORD",
+    "params": [
+      "otherparams=UI_TRACE=Y"
+    ],
+    "trace_file": "${OFW_WORK_DIR}/csc/ui-trace.log",
+    "width": 1400,
+    "height": 900
+  },
+  "steps": [
+    {
+      "say": "Find case 1002",
+      "do": [
+        "fill",
+        "Title contains",
+        "Exit sign"
+      ]
+    },
+    {
+      "say": "Search",
+      "do": [
+        "click",
+        "AXButton",
+        "Search"
+      ]
+    },
+    {
+      "say": "Open case 1002; opens on the case's own stage, read only",
+      "do": [
+        "click",
+        "AXButton",
+        "Open"
+      ],
+      "expect": "CSC|SECTION_SHOWN|section=TRIAGE|mode=READ|source=DEFAULT"
+    },
+    {
+      "say": "Assign case is disabled",
+      "check_enabled": [
+        "AXButton",
+        "Assign case",
+        false
+      ]
+    }
+  ]
+}

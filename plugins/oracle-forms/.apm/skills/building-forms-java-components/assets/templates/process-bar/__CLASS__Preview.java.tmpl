@@ -18,7 +18,7 @@ public final class ${CLASS}Preview {
 
     public static void main(String[] args) throws Exception {
         if (args.length < 4) {
-            System.err.println("usage: OUT.png WIDTH HEIGHT \"Stage|Stage;state|state\" ...");
+            System.err.println("usage: OUT.png WIDTH HEIGHT \"Stage|Stage;state|state[;selected]\" ...");
             System.exit(2);
         }
         int w = Integer.parseInt(args[1]), h = Integer.parseInt(args[2]), pad = 12, rows = args.length - 3;
@@ -27,10 +27,11 @@ public final class ${CLASS}Preview {
         g.setColor(Color.WHITE);
         g.fillRect(0, 0, img.getWidth(), img.getHeight());
         for (int r = 0; r < rows; r++) {
-            String[] c = args[3 + r].split(";", 2);
+            String[] c = args[3 + r].split(";", 3);
             ${CLASS}Painter p = new ${CLASS}Painter();
             p.setStages(c[0]);
             p.setStates(c.length > 1 ? c[1] : "");
+            p.setSelected(c.length > 2 ? Integer.parseInt(c[2].trim()) : 0);
             Graphics2D row = (Graphics2D) g.create(pad, pad + r * (h + pad), w, h);
             p.paint(row, w, h);
             row.dispose();

@@ -26,6 +26,9 @@
   code { background:#F2F2F2; padding:0 4px; }
   figure { display:inline-block; margin:10px 16px 10px 0; vertical-align:top; }
   figure img { max-width:640px; border:1px solid var(--line); }
+  .filters { position:sticky; top:0; background:var(--bg); padding:10px 0; display:flex; gap:12px; flex-wrap:wrap; align-items:center; z-index:1; border-bottom:1px solid var(--line); }
+  .filters input, .filters select { font:inherit; padding:6px 10px; border:1px solid #898785; border-radius:4px; background:#fff; }
+  .filters input { min-width:320px; } .filters input:focus, .filters select:focus { outline:3px solid #2E5DD7; }
   figcaption { font-size:13px; color:#474543; }
 </style>
 </head>
@@ -35,6 +38,13 @@
 <h2>Summary</h2>
 <div class="cards">$cards</div>
 <h2>Results by test</h2>
+<div class="filters" role="search">
+  <label>Search <input id="q" type="search" placeholder="Test name, rule ID, story or message"></label>
+  <label>Status <select id="status"><option value="">All</option><option>PASS</option><option>FAIL</option>
+    <option>SKIP</option><option>NOT_RUN</option></select></label>
+  <label>Runner <select id="runner"><option value="">All runners</option>$runner_options</select></label>
+  <span id="shown" class="muted" aria-live="polite">$total of $total tests shown</span>
+</div>
 <table>
 <thead><tr><th>Status</th><th>Runner</th><th>Test</th><th>Checks</th><th>Message</th></tr></thead>
 <tbody>$rows</tbody>
@@ -44,6 +54,22 @@ $details
 <h2>Screenshots</h2>
 $screens
 <p class="muted">Built by testing-oracle-forms-apps/scripts/build_test_report.py. Screenshots are evidence: delete the run folder after a passing run, keep it after a failure.</p>
+<script>
+  (function () {
+    var q = document.getElementById('q'), st = document.getElementById('status'), rn = document.getElementById('runner');
+    var shown = document.getElementById('shown'), items = document.querySelectorAll('tr[data-status], details[data-status]');
+    function apply() {
+      var words = q.value.toLowerCase().split(/\s+/).filter(Boolean), n = 0;
+      items.forEach(function (el) {
+        var ok = words.every(function (w) { return el.dataset.text.indexOf(w) >= 0; })
+          && (!st.value || el.dataset.status === st.value) && (!rn.value || el.dataset.runner === rn.value);
+        el.style.display = ok ? '' : 'none'; if (ok && el.tagName === 'TR') { n++; }
+      });
+      shown.textContent = n + ' of ' + document.querySelectorAll('tr[data-status]').length + ' tests shown';
+    }
+    [q, st, rn].forEach(function (el) { el.addEventListener('input', apply); });
+  })();
+</script>
 </main>
 </body>
 </html>

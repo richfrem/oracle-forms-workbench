@@ -1,0 +1,36 @@
+{
+  "name": "A reviewer can search but not create",
+  "story": [
+    "Given reviewer A (read only) is signed in",
+    "Then Search is enabled and New request is disabled"
+  ],
+  "launch": {
+    "form": "fel_search.fmx",
+    "user": "fel_review_a",
+    "password_env": "FEL_TEST_PASSWORD",
+    "params": [
+      "otherparams=UI_TRACE=Y"
+    ],
+    "trace_file": "${OFW_WORK_DIR}/fel/ui-trace.log",
+    "width": 1400,
+    "height": 900
+  },
+  "steps": [
+    {
+      "say": "Search is enabled",
+      "check_enabled": [
+        "AXButton",
+        "Search",
+        true
+      ]
+    },
+    {
+      "say": "New request is disabled",
+      "check_enabled": [
+        "AXButton",
+        "New request",
+        false
+      ]
+    }
+  ]
+}

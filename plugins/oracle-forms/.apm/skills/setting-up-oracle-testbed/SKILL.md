@@ -31,7 +31,7 @@ Sets up and runs the Oracle Forms 14c and Oracle Database Free testbed in Podman
 From the repo root, in the Ubuntu shell on Windows:
 
 ```bash
-python3 plugins/oracle-forms/.apm/skills/setting-up-oracle-testbed/scripts/create_env.py   # once: creates the git-ignored .env
+python3 plugins/oracle-forms/.apm/skills/setting-up-oracle-testbed/scripts/create_env.py   # once: creates the git-ignored .env (--generate: local test-account passwords)
 set -a; source .env; set +a
 python3 start_testbed.py --status        # read-only: what is up
 python3 start_testbed.py                 # start everything and confirm each part
@@ -43,7 +43,8 @@ python3 start_testbed.py                 # start everything and confirm each par
 2. Do the host setup for your platform (below), then the shared steps it links: Forms 14c install, database, Rust app.
 3. Start and confirm with `python3 start_testbed.py` ([references/starting-the-stack.md](references/starting-the-stack.md)).
 4. Verify with `scripts/health_check.py` and the testing guide; fix errors with [references/troubleshooting.md](references/troubleshooting.md).
-5. Record what you did in [references/windows-wsl-change-log.md](references/windows-wsl-change-log.md) and the owning reference.
+5. Optional: install the FEL example app (`examples/fel/README.md`) and test it with `testing-oracle-forms-apps` ([checklist](references/clean-clone-checklist.md#optional-the-example-app-and-its-tests)).
+6. Record what you did in [references/windows-wsl-change-log.md](references/windows-wsl-change-log.md) and the owning reference.
 
 ## Choose your platform
 
@@ -54,7 +55,7 @@ python3 start_testbed.py                 # start everything and confirm each par
 
 All references, linked directly (grouped list: [references/index.md](references/index.md)):
 
-- Setup: [installing-forms-14c.md](references/installing-forms-14c.md), [database-23ai.md](references/database-23ai.md), [rust-workbench-setup.md](references/rust-workbench-setup.md), [dependencies.md](references/dependencies.md), [oracle-home-location.md](references/oracle-home-location.md), [oracle-reference-stack-map.md](references/oracle-reference-stack-map.md), [legacy-12c.md](references/legacy-12c.md)
+- Setup: [installing-forms-14c.md](references/installing-forms-14c.md), [database-23ai.md](references/database-23ai.md) (connections and `tnsnames.ora`: skill `connecting-to-oracle-databases`), [rust-workbench-setup.md](references/rust-workbench-setup.md), [dependencies.md](references/dependencies.md), [oracle-home-location.md](references/oracle-home-location.md), [oracle-reference-stack-map.md](references/oracle-reference-stack-map.md), [legacy-12c.md](references/legacy-12c.md)
 - Running and testing: [starting-the-stack.md](references/starting-the-stack.md), [external-repository-integration.md](references/external-repository-integration.md), [forms-and-reports-testing-guide.md](references/forms-and-reports-testing-guide.md), [forms-builder-gui.md](references/forms-builder-gui.md), [reports-conversion.md](references/reports-conversion.md), [troubleshooting.md](references/troubleshooting.md)
 - Reference and history: [native-rust-workbench-architecture.md](references/native-rust-workbench-architecture.md), [podman-architecture.mmd](references/podman-architecture.mmd), [setting-up-oracle-testbed-flow.mmd](references/setting-up-oracle-testbed-flow.mmd), [acceptance-criteria.md](references/acceptance-criteria.md), [windows-wsl-change-log.md](references/windows-wsl-change-log.md)
 

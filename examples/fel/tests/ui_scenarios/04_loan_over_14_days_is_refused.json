@@ -1,0 +1,93 @@
+{
+  "name": "A loan longer than 14 days is refused",
+  "story": [
+    "Given clerk A is signed in",
+    "When they ask for a 20-day loan and save",
+    "Then the form shows 'A loan can be at most 14 days' and nothing is saved"
+  ],
+  "launch": {
+    "form": "fel_search.fmx",
+    "user": "fel_clerk_a",
+    "password_env": "FEL_TEST_PASSWORD",
+    "params": [
+      "otherparams=UI_TRACE=Y"
+    ],
+    "trace_file": "${OFW_WORK_DIR}/fel/ui-trace.log",
+    "width": 1400,
+    "height": 900
+  },
+  "steps": [
+    {
+      "say": "Open a new request",
+      "do": [
+        "click",
+        "AXButton",
+        "New request"
+      ],
+      "expect": "START Loan request"
+    },
+    {
+      "say": "Enter the purpose",
+      "do": [
+        "fill",
+        "Why the equipment is needed",
+        "Scenario 04: long loan"
+      ]
+    },
+    {
+      "say": "Enter the start date",
+      "do": [
+        "fill",
+        "Date as YYYY-MM-DD; loans last at most 14 days",
+        "2027-03-01",
+        "1"
+      ]
+    },
+    {
+      "say": "Enter the end date",
+      "do": [
+        "fill",
+        "Date as YYYY-MM-DD; loans last at most 14 days",
+        "2027-03-20",
+        "2"
+      ]
+    },
+    {
+      "say": "Choose the measuring wheel (no. 2, at most 4)",
+      "do": [
+        "fill",
+        "Choose equipment from the list",
+        "2",
+        "1"
+      ]
+    },
+    {
+      "say": "Ask for 1",
+      "do": [
+        "fill",
+        "Quantity",
+        "1",
+        "1"
+      ]
+    },
+    {
+      "say": "Save the draft",
+      "do": [
+        "click",
+        "AXButton",
+        "Save draft"
+      ],
+      "expect": "at most 14 days",
+      "error_expected": true
+    }
+  ],
+  "sql": [
+    {
+      "say": "no scenario 04 request was saved",
+      "user": "fel_clerk_a",
+      "password_env": "FEL_TEST_PASSWORD",
+      "query": "SELECT 'count=' || COUNT(*) FROM fel_owner.fel_request WHERE purpose = 'Scenario 04: long loan'",
+      "expect": "^count=0$"
+    }
+  ]
+}

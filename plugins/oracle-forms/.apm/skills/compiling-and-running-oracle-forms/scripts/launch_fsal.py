@@ -24,7 +24,10 @@ CLI Arguments:
     -p, --port <int>      : WebLogic AdminServer port (default: 7001).
     -u, --userid <str>    : Database logon string (default: DB_USER/DB_PASSWORD from .env, service FREEPDB1; if unset, the client prompts).
     --interactive         : Omit credentials and show the native GUI Logon dialog.
-    --param NAME=VALUE    : Form parameter passed on the launch URL (repeatable).
+    --param NAME=VALUE    : Parameter added to the launch URL (repeatable). Form parameters reach the form only through
+                            otherparams: --param otherparams=UI_TRACE=Y (a plain UI_TRACE=Y is ignored by the servlet).
+    --width/--height <px> : FSAL frame size (overrides width/height of the formsweb.cfg section; default 750x600).
+                            Maximizing the form's window (SET_WINDOW_PROPERTY ... MAXIMIZE) fills this frame only.
     --frmsal-jar <path>   : Custom path to frmsal.jar (optional).
 
 Input Files:
@@ -93,7 +96,7 @@ def default_userid() -> str:
 
 
 def build_fsal_url(form_name: str, port: int, userid: str, interactive: bool, params: Optional[List[str]] = None,
-                   config: Optional[str] = None) -> str:
+                   config: Optional[str] = None, width: Optional[int] = None, height: Optional[int] = None) -> str:
     """Construct the HTTP URL for the FSAL configuration (default: standaloneapp).
 
     Args:
@@ -114,6 +117,9 @@ def build_fsal_url(form_name: str, port: int, userid: str, interactive: bool, pa
         if not separator or not name:
             raise ValueError(f"Invalid form parameter {item!r}; expected NAME=VALUE")
         query.append((name, value))
+    for key, size in (("width", width), ("height", height)):
+        if size:
+            query.append((key, str(size)))
     base_url = f"http://localhost:{port}/forms/frmservlet?{urllib.parse.urlencode(query, quote_via=urllib.parse.quote, safe='')}"
     if not interactive and userid and userid.lower() != "none":
         # Password '#' must be URL encoded as '%23'
@@ -160,9 +166,20 @@ def parse_cli_args(argv: List[str]) -> argparse.Namespace:
     parser.add_argument("-u", "--userid", default=default_userid(), help="Database logon string (default: DB_USER/DB_PASSWORD from .env; if unset, the FSAL client prompts)")
     parser.add_argument("--interactive", action="store_true", help="Omit credentials and show native GUI Logon dialog")
     parser.add_argument("--param", action="append", default=[], metavar="NAME=VALUE", help="Form parameter added to the launch URL (repeatable)")
+    parser.add_argument("--width", type=int, default=None, help="FSAL frame width in pixels (formsweb.cfg default 750)")
+    parser.add_argument("--height", type=int, default=None, help="FSAL frame height in pixels (formsweb.cfg default 600)")
     parser.add_argument("--config", default=None, help="formsweb.cfg config section name (default: OFW_FORMS_CONFIG or 'standaloneapp')")
     parser.add_argument("--frmsal-jar", default=None, help="Custom path to frmsal.jar (optional)")
     return parser.parse_args(argv)
+
+
+def running_fsal() -> List[str]:
+    """Process ids of running frmsal.jar clients (empty when none, or when pgrep is unavailable)."""
+    try:
+        out = subprocess.run(["pgrep", "-f", "frmsal.jar"], capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return []
+    return [pid for pid in out.split() if pid.strip() and pid != str(os.getpid())]
 
 
 # Main execution entry point for launch_fsal.py.
@@ -191,9 +208,14 @@ def main() -> int:
     if not frmsal_path.exists():
         print(f"Error: frmsal.jar not found at {frmsal_path}", file=sys.stderr)
         return 1
+    running = running_fsal()
+    if running:
+        print(f"Warning: FSAL is already running (pid {', '.join(running)}). A second launch exits silently while the "
+              "old window stays open; close it first (it may need: kill -9 <pid>).", file=sys.stderr)
 
     try:
-        url = build_fsal_url(form_name, args.port, args.userid, args.interactive, args.param, args.config)
+        url = build_fsal_url(form_name, args.port, args.userid, args.interactive, args.param, args.config,
+                             args.width, args.height)
     except ValueError as err:
         print(f"Error: {err}", file=sys.stderr)
         return 1

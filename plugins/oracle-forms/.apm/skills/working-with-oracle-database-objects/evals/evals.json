@@ -1,0 +1,14 @@
+[
+  {"should_trigger": true, "query": "Create a table with a primary key, a foreign key and a check constraint for my Forms app"},
+  {"should_trigger": true, "query": "My package fails to compile with PLS-00201 but the same SELECT works in SQL*Plus"},
+  {"should_trigger": true, "query": "Load this CSV file into the EMP table in the local database"},
+  {"should_trigger": true, "query": "Run the .sql files in sql/myapp/ against FREEPDB1 and stop at the first error"},
+  {"should_trigger": true, "query": "Create an owner schema, read and edit roles and a user account for the application"},
+  {"should_trigger": true, "query": "Harden access to the salary table so users only see their own department"},
+  {"should_trigger": true, "query": "Show me the source of package EMP_API and what depends on it"},
+  {"should_trigger": true, "query": "Which objects are invalid in my schema and why?"},
+  {"should_trigger": false, "query": "Add a tnsnames.ora alias for the dev database"},
+  {"should_trigger": false, "query": "Compile my form to an fmx and launch it in FSAL"},
+  {"should_trigger": false, "query": "Start the Oracle testbed containers"},
+  {"should_trigger": false, "query": "What is the capital of France?"}
+]

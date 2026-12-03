@@ -1,0 +1,79 @@
+{
+  "name": "Supervisor needs a reason to reject, then approves",
+  "story": [
+    "Given scenario 01 has submitted a request",
+    "When supervisor A opens Review > Requests to decide and presses Reject with no note",
+    "Then the form refuses with 'Give a reason when rejecting'",
+    "When they enter a note and press Approve",
+    "Then the request is APPROVED and decided by FEL_SUP_A"
+  ],
+  "launch": {
+    "form": "fel_search.fmx",
+    "user": "fel_sup_a",
+    "password_env": "FEL_TEST_PASSWORD",
+    "params": [
+      "otherparams=UI_TRACE=Y"
+    ],
+    "trace_file": "${OFW_WORK_DIR}/fel/ui-trace.log",
+    "width": 1400,
+    "height": 900
+  },
+  "steps": [
+    {
+      "say": "Review > Requests to decide (menu, one Robot run)",
+      "do": [
+        "seq",
+        "click:112:77",
+        "wait:600",
+        "key:down",
+        "key:enter"
+      ],
+      "expect": "request(s) found"
+    },
+    {
+      "say": "Open the first (latest start date) request",
+      "do": [
+        "click",
+        "AXButton",
+        "Open"
+      ],
+      "expect": "START Loan request"
+    },
+    {
+      "say": "Reject with no note",
+      "do": [
+        "click",
+        "AXButton",
+        "Reject"
+      ],
+      "expect": "Give a reason when rejecting",
+      "error_expected": true
+    },
+    {
+      "say": "Enter a note",
+      "do": [
+        "fill",
+        "Reason for the decision",
+        "Approved in scenario 02"
+      ]
+    },
+    {
+      "say": "Approve",
+      "do": [
+        "click",
+        "AXButton",
+        "Approve"
+      ],
+      "expect": "was approved"
+    }
+  ],
+  "sql": [
+    {
+      "say": "newest scenario 01 request is approved by FEL_SUP_A",
+      "user": "fel_sup_a",
+      "password_env": "FEL_TEST_PASSWORD",
+      "query": "SELECT status || ' ' || decided_by || ' ' || decision_note FROM fel_owner.fel_request WHERE purpose = 'Scenario 01: culvert survey' ORDER BY request_id DESC FETCH FIRST 1 ROWS ONLY",
+      "expect": "^APPROVED FEL_SUP_A Approved in scenario 02$"
+    }
+  ]
+}

@@ -10,6 +10,11 @@ Purpose:
 Usage:
     python3 scripts/create_env.py            # create .env, prompt for empty values
     python3 scripts/create_env.py --force    # overwrite an existing .env (asks first)
+    python3 scripts/create_env.py --generate # also generate the local test-account passwords that are empty
+
+    --generate fills only GENERATED_KEYS (fictional test accounts the testbed creates itself, such as the FEL
+    example app's) and only when they are empty; it never shows the values. Administrator passwords stay the
+    owner's to enter. Without a terminal (an agent's shell) nothing is prompted: empty values are listed instead.
 
 Notes:
     - Never commit .env. The repo's .gitignore lists it; this script checks that.
@@ -21,12 +26,32 @@ Notes:
 
 import argparse
 import getpass
+import secrets
+import string
 import subprocess
 import sys
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-PASSWORD_KEYS = {"ORACLE_PWD", "DB_PASSWORD", "OFW_DB_PASSWORD", "WLS_ADMIN_PASSWORD"}
+PASSWORD_KEYS = {"ORACLE_PWD", "DB_PASSWORD", "OFW_DB_PASSWORD", "WLS_ADMIN_PASSWORD",
+                 "FEL_TEST_PASSWORD", "FEL_BUILD_PASSWORD"}
+
+# Local test-account passwords that --generate may create (never the owner's administrator passwords).
+GENERATED_KEYS = {"FEL_TEST_PASSWORD", "FEL_BUILD_PASSWORD"}
+
+
+def generate_password(length: int = 24) -> str:
+    """Random password for a local test account: starts with a letter; has upper, lower, digit and '_'
+    (Oracle's ora12c_verify_function needs a letter, a digit and a special character; '_' is safe in URLs,
+    SQL*Plus and shells). Letters, digits and '_' only."""
+    alphabet = string.ascii_letters + string.digits
+    while True:
+        body = [secrets.choice(alphabet) for _ in range(length - 2)]
+        body.insert(secrets.randbelow(len(body) - 1) + 1, "_")
+        candidate = secrets.choice(string.ascii_letters) + "".join(body)
+        if (any(c.isupper() for c in candidate) and any(c.islower() for c in candidate)
+                and any(c.isdigit() for c in candidate)):
+            return candidate
 
 # Optional settings: shown with a hint, and an empty answer is valid (the default is used).
 OPTIONAL_HINTS = {
@@ -84,16 +109,26 @@ def check_gitignored(repo_root: Path) -> bool:
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Create the git-ignored .env from example.env")
     parser.add_argument("--force", action="store_true", help="Overwrite an existing .env (asks first)")
+    parser.add_argument("--generate", action="store_true",
+                        help="Generate empty local test-account passwords (" + ", ".join(sorted(GENERATED_KEYS)) + ")")
     args = parser.parse_args(argv)
+    interactive = sys.stdin.isatty()
 
     repo_root = find_repo_root(Path(__file__).resolve().parent)
     example = repo_root / "example.env"
     target = repo_root / ".env"
 
+    if args.generate and not check_gitignored(repo_root):
+        print("FAIL  .env is not git-ignored: add '.env' to .gitignore before generating passwords.")
+        return 1
+
     if target.exists() and not args.force:
         print(f".env already exists at {target}. Edit it, or rerun with --force to recreate it.")
     else:
         if target.exists():
+            if not interactive:
+                print("FAIL  --force needs a terminal to confirm; .env left unchanged.")
+                return 1
             answer = input(".env exists. Overwrite it with a fresh copy of example.env? [y/N] ").strip().lower()
             if answer != "y":
                 print("Left .env unchanged.")
@@ -103,8 +138,17 @@ def main(argv: Optional[List[str]] = None) -> int:
 
     rows = parse_env(target)
     filled = 0
+    generated: List[str] = []
+    still_empty: List[str] = []
     for index, (key, value) in enumerate(rows):
         if key is None or value:
+            continue
+        if args.generate and key in GENERATED_KEYS:
+            rows[index] = (key, generate_password())
+            generated.append(key)
+            continue
+        if not interactive:
+            still_empty.append(key)
             continue
         if key in OPTIONAL_HINTS:
             print(OPTIONAL_HINTS[key])
@@ -122,6 +166,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     text = "\n".join(value if key is None else f"{key}={value}" for key, value in rows)
     target.write_text(text + "\n", encoding="utf-8", newline="\n")
     print(f"Saved {filled} value(s) to {target}")
+    for key in generated:
+        print(f"  generated {key} (not shown; read it from .env)")
+    if still_empty:
+        print("  empty (no terminal to ask; set them in .env): " + ", ".join(still_empty))
 
     if check_gitignored(repo_root):
         print(".env is git-ignored. Do not commit it.")

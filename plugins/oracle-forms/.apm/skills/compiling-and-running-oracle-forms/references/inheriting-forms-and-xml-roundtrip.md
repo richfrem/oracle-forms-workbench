@@ -2,6 +2,18 @@
 
 Use this when a form from an older Oracle Forms release must be extracted, compared, compiled and run in the 14c container, especially when it subclasses objects from other forms or libraries. Evidence is from real runs in WSL; items marked "not verified" were not run. Platform notes are in `forms-path-and-dependencies.md`.
 
+## Contents
+
+- [1. Rule of thumb](#1-rule-of-thumb)
+- [2. Extract a binary module to XML (read-only inspection)](#2-extract-a-binary-module-to-xml-read-only-inspection)
+- [3. Compare two XML versions of a module](#3-compare-two-xml-versions-of-a-module)
+- [4. Build with dependencies discoverable to the compiler](#4-build-with-dependencies-discoverable-to-the-compiler)
+- [4a. Why XML round trips fail for inheriting forms](#4a-why-xml-round-trips-fail-for-inheriting-forms)
+- [4b. The Rust runtime needs the parent links too](#4b-the-rust-runtime-needs-the-parent-links-too)
+- [5. Run, and pass form parameters](#5-run-and-pass-form-parameters)
+- [6. Diagnosing behaviour inside a form (scratch copy only)](#6-diagnosing-behaviour-inside-a-form-scratch-copy-only)
+- [7. Known runtime messages that are setup, not code](#7-known-runtime-messages-that-are-setup-not-code)
+
 ## 1. Rule of thumb
 
 Keep the original `.fmb` and required dependencies available to the compiler, with a flat staging folder on `FORMS_PATH` as the simplest reproducible arrangement. This is a practical lookup strategy, not a universal same-folder requirement; the exact lookup precedence among embedded paths, the current working directory, and `FORMS_PATH` is tool-dependent and not fully verified. Use XML to read, compare, or deliberately edit a form, but do not assume an XML round-trip preserves inherited content.

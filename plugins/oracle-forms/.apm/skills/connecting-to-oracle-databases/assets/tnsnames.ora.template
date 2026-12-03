@@ -1,0 +1,3 @@
+# tnsnames.ora: network service names (aliases) for Oracle clients.
+# Read from the folder named by TNS_ADMIN. Aliases start in column 1; keep host names, never
+# container IP addresses (they change on restart). Manage with scripts/manage_tns.py.

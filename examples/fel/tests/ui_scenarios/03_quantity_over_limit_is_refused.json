@@ -1,0 +1,93 @@
+{
+  "name": "Quantity over the equipment limit is refused",
+  "story": [
+    "Given clerk A is signed in",
+    "When they ask for 9 measuring wheels (at most 4) and save",
+    "Then the form shows 'Quantity must be between 1 and 4' and nothing is saved"
+  ],
+  "launch": {
+    "form": "fel_search.fmx",
+    "user": "fel_clerk_a",
+    "password_env": "FEL_TEST_PASSWORD",
+    "params": [
+      "otherparams=UI_TRACE=Y"
+    ],
+    "trace_file": "${OFW_WORK_DIR}/fel/ui-trace.log",
+    "width": 1400,
+    "height": 900
+  },
+  "steps": [
+    {
+      "say": "Open a new request",
+      "do": [
+        "click",
+        "AXButton",
+        "New request"
+      ],
+      "expect": "START Loan request"
+    },
+    {
+      "say": "Enter the purpose",
+      "do": [
+        "fill",
+        "Why the equipment is needed",
+        "Scenario 03: too many wheels"
+      ]
+    },
+    {
+      "say": "Enter the start date",
+      "do": [
+        "fill",
+        "Date as YYYY-MM-DD; loans last at most 14 days",
+        "2027-03-01",
+        "1"
+      ]
+    },
+    {
+      "say": "Enter the end date",
+      "do": [
+        "fill",
+        "Date as YYYY-MM-DD; loans last at most 14 days",
+        "2027-03-03",
+        "2"
+      ]
+    },
+    {
+      "say": "Choose the measuring wheel (no. 2, at most 4)",
+      "do": [
+        "fill",
+        "Choose equipment from the list",
+        "2",
+        "1"
+      ]
+    },
+    {
+      "say": "Ask for 9",
+      "do": [
+        "fill",
+        "Quantity",
+        "9",
+        "1"
+      ]
+    },
+    {
+      "say": "Save the draft",
+      "do": [
+        "click",
+        "AXButton",
+        "Save draft"
+      ],
+      "expect": "Quantity must be between 1 and 4",
+      "error_expected": true
+    }
+  ],
+  "sql": [
+    {
+      "say": "no scenario 03 request was saved",
+      "user": "fel_clerk_a",
+      "password_env": "FEL_TEST_PASSWORD",
+      "query": "SELECT 'count=' || COUNT(*) FROM fel_owner.fel_request WHERE purpose = 'Scenario 03: too many wheels'",
+      "expect": "^count=0$"
+    }
+  ]
+}

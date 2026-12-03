@@ -20,6 +20,10 @@ What you need to bring: an Oracle account for eDelivery, the three installer fil
 | 12 | Test forms and conversions | [forms-and-reports-testing-guide.md](forms-and-reports-testing-guide.md); `scripts/health_check.py`; converting skill `test_conversions.py` | same |
 | 13 | Optional: the Forms Builder GUI | [forms-builder-gui.md](forms-builder-gui.md) (XQuartz on macOS; WSLg, nothing to install, on Windows) | same |
 
+### Optional: the example app and its tests
+
+With the testbed up, install the FEL example app to have a real application to build and test against: generate `FEL_TEST_PASSWORD` and `FEL_BUILD_PASSWORD` into `.env` with `python3 plugins/oracle-forms/.apm/skills/setting-up-oracle-testbed/scripts/create_env.py --generate` (an agent may do this; the values are never shown), run `bash examples/fel/install.sh` (accounts, schema, data, security), `bash examples/fel/forms/build_forms.sh` (forms, menu, library) and `python3 examples/fel/tests/db_tests.py`. Full steps and the test accounts: `examples/fel/README.md` in the repository. UI tests: the `testing-oracle-forms-apps` skill (its container runner needs the `forms-test-net` network; see that skill).
+
 After a reboot or `wsl --shutdown`, only `python3 start_testbed.py` is needed (it recreates the Windows runtime directory and prompts for the WSL password). Problems: [troubleshooting.md](troubleshooting.md).
 
 Not verified: the whole list has never been run end to end on a clean machine. The commands are from the setups that were run (macOS in November 2026; Windows in WSL2 on 2026-11-13 and 14), and `apply_forms14c_config.sh` and `provision_oracle_home.sh` have not been run on a clean Oracle Home.

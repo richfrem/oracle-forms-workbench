@@ -1,0 +1,9 @@
+# Alias by service name (the usual form; use for a PDB such as FREEPDB1).
+${ALIAS} =
+  (DESCRIPTION =
+    (ADDRESS = (PROTOCOL = TCP)(HOST = ${HOST})(PORT = ${PORT}))
+    (CONNECT_DATA =
+      (SERVER = DEDICATED)
+      (SERVICE_NAME = ${SERVICE})
+    )
+  )

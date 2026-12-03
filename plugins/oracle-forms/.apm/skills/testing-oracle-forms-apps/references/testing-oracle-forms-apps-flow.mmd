@@ -1,0 +1,13 @@
+flowchart TD
+    A[Business rule to test] --> B[Write scenario JSON: story, launch, steps, SQL checks]
+    B --> C[run_scenario.py --dry-run]
+    C --> D[Close FSAL, launch form as test user with UI_TRACE=Y]
+    D --> E{For each step}
+    E -->|find| F[Accessibility tree: item by prompt, hint, label]
+    F -->|act| G[java.awt.Robot click / fill / keys / seq]
+    G -->|see| H{New trace line matches expect?}
+    H -->|yes| E
+    H -->|no or unexpected DANGER| X[FAIL: skip the rest, keep evidence]
+    E -->|done| I[SQL checks as the test user]
+    I -->|all match| P[PASS: close FSAL, delete screenshot folder]
+    I -->|mismatch| X

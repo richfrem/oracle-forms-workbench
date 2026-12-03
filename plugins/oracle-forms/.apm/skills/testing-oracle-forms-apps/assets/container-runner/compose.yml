@@ -1,0 +1,34 @@
+# Headless Forms UI tests. Same file on macOS (Podman machine + Rosetta 2) and Windows (WSL2 Podman).
+# Needs the shared network with the Forms server reachable as "oracle14c" and the database as "oracle23ai"
+# (see references/container-runner.md, "Network"). No :Z/:z labels: they break VirtioFS (macOS) and are
+# not needed on Ubuntu/Debian WSL2. Passwords come from the environment (.env), never from this file.
+#   set -a; source .env; set +a; podman compose -f compose.yml run --rm forms-ui-runner
+name: forms-ui-tests
+services:
+  forms-ui-runner:
+    build:
+      context: .
+      dockerfile: Containerfile
+      args:
+        SIKULIX_JAR_URL: ${SIKULIX_JAR_URL:-https://launchpad.net/sikuli/sikulix/2.0.5/+download/sikulixide-2.0.5-lux.jar}
+    image: localhost/forms-ui-runner:latest
+    platform: linux/amd64
+    environment:
+      FORMS_HOST: ${FORMS_HOST:-oracle14c}
+      FORMS_PORT: ${FORMS_PORT:-7001}
+      FORMS_CONFIG: ${FORMS_CONFIG:-standaloneapp}
+      FORMS_KEYMAP: ${FORMS_KEYMAP:-fmrweb}
+      XVFB_SCREEN: ${XVFB_SCREEN:-1280x1024x24}
+      DB_HOST: ${DB_HOST:-oracle23ai}
+      DB_PORT: "1521"
+      DB_SERVICE: ${DB_SERVICE:-FREEPDB1}
+      TEST_DB_PASSWORD: ${FEL_TEST_PASSWORD:?load .env first}
+    volumes:
+      - ./tests:/work/tests:ro
+      - ./results:/work/results
+    networks:
+      - forms-test-net
+networks:
+  forms-test-net:
+    external: true
+    name: ${FORMS_TEST_NET:-forms-test-net}

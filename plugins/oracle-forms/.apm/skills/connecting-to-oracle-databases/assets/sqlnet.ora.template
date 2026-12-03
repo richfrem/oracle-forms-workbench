@@ -1,0 +1,6 @@
+# sqlnet.ora: client naming and timeouts. Lives in the same TNS_ADMIN folder as tnsnames.ora.
+# TNSNAMES = aliases from tnsnames.ora; EZCONNECT = host:port/service strings without an alias.
+NAMES.DIRECTORY_PATH = (TNSNAMES, EZCONNECT)
+# Fail fast instead of hanging when a host is unreachable (seconds).
+SQLNET.OUTBOUND_CONNECT_TIMEOUT = 10
+TCP.CONNECT_TIMEOUT = 10

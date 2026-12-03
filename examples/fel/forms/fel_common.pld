@@ -1,0 +1,297 @@
+.attach LIBRARY BCDS_THEME END
+PACKAGE fel_common IS
+  -- FEL example app: code shared by every FEL form (header and footer bands, status line, access lookup,
+  -- error and message handling, run-time theme). A library cannot use bind references (:block.item,
+  -- :SYSTEM.x): it reads them with NAME_IN and writes them with COPY.
+  -- Every form that attaches it has a HDR block with BANNER, WHO, TITLE, MSG and FOOTER display items,
+  -- a window WIN and a content canvas CV.
+  g_level  VARCHAR2(12);   -- CLERK, SUPERVISOR, REVIEWER, or NULL when the account is not mapped
+  g_office VARCHAR2(80);
+  PROCEDURE start_form(p_title IN VARCHAR2);
+  PROCEDURE fit_to_window;
+  PROCEDURE set_title(p_title IN VARCHAR2);
+  PROCEDURE theme_block(p_block IN VARCHAR2);
+  FUNCTION status_role(p_status IN VARCHAR2) RETURN VARCHAR2;
+  FUNCTION api_message(p_error IN VARCHAR2) RETURN VARCHAR2;
+  PROCEDURE clear_status;
+  PROCEDURE show_info(p_text IN VARCHAR2);
+  PROCEDURE show_success(p_text IN VARCHAR2);
+  PROCEDURE show_warning(p_text IN VARCHAR2);
+  PROCEDURE show_error(p_text IN VARCHAR2);
+  PROCEDURE show_api_error(p_sqlerrm IN VARCHAR2);
+  PROCEDURE handle_error;
+  PROCEDURE handle_message;
+  PROCEDURE enable_button(p_item IN VARCHAR2, p_on IN BOOLEAN, p_role IN VARCHAR2 DEFAULT 'BUTTON_PRIMARY');
+  PROCEDURE set_menu_item(p_item IN VARCHAR2, p_on IN BOOLEAN);
+  PROCEDURE focus_in;
+  PROCEDURE focus_out;
+  PROCEDURE commit_db;
+  PROCEDURE trace(p_text IN VARCHAR2);
+END;
+
+PACKAGE BODY fel_common IS
+  g_error_shown BOOLEAN := FALSE;
+  c_ack CONSTANT VARCHAR2(200) :=
+    'The B.C. Public Service acknowledges the territories of First Nations around B.C. and is grateful to carry out our work on these lands.';
+
+  -- Test mode only: when GLOBAL.FEL_UI_TRACE = 'Y' (launch with --param UI_TRACE=Y), write one line per
+  -- form start, status message and error to the work folder, so a test driving the UI blind can follow
+  -- the screen. TEXT_IO runs in the Forms runtime (the container), so the path is a container path.
+  -- Off by default; any failure is ignored.
+  c_trace_file CONSTANT VARCHAR2(200) := '/oracle_home_14c/ofw-work/fel/ui-trace.log';
+
+  PROCEDURE trace(p_text IN VARCHAR2) IS
+    f TEXT_IO.FILE_TYPE;
+  BEGIN
+    IF NAME_IN('GLOBAL.FEL_UI_TRACE') = 'Y' THEN
+      f := TEXT_IO.FOPEN(c_trace_file, 'a');
+      TEXT_IO.PUT_LINE(f, TO_CHAR(SYSDATE, 'HH24:MI:SS') || ' ' || USER || ' '
+                          || NAME_IN('SYSTEM.CURRENT_FORM') || ' ' || NAME_IN('SYSTEM.CURSOR_ITEM') || ' | ' || p_text);
+      TEXT_IO.FCLOSE(f);
+    END IF;
+  EXCEPTION
+    WHEN OTHERS THEN
+      NULL;
+  END;
+
+  PROCEDURE load_access IS
+  BEGIN
+    SELECT fel_owner.fel_access.access_level, fel_owner.fel_access.office_name
+      INTO g_level, g_office
+      FROM dual;
+  EXCEPTION
+    WHEN OTHERS THEN
+      g_level := NULL;
+      g_office := NULL;
+  END;
+
+  PROCEDURE start_form(p_title IN VARCHAR2) IS
+  BEGIN
+    SET_WINDOW_PROPERTY(FORMS_MDI_WINDOW, WINDOW_STATE, MAXIMIZE);
+    SET_WINDOW_PROPERTY('WIN', WINDOW_STATE, MAXIMIZE);
+    load_access;
+    COPY('   Field equipment loans', 'HDR.BANNER');
+    COPY(INITCAP(REPLACE(REGEXP_REPLACE(USER, '^FEL_'), '_', ' ')) || '  |  ' || NVL(g_office, 'No office') || '  |  ' || NVL(INITCAP(g_level), 'No access'), 'HDR.WHO');
+    COPY(p_title, 'HDR.TITLE');
+    COPY('   ' || c_ack, 'HDR.FOOTER');
+    bcds_theme.apply_canvas('CV');
+    fit_to_window;
+    theme_block('HDR');
+    theme_block('CTL');
+    clear_status;
+    trace('START ' || p_title || ' level=' || NVL(g_level, '-'));
+    IF g_level IS NULL THEN
+      show_error('Your account is not set up for this application. Ask your administrator to add it.');
+    END IF;
+  END;
+
+  -- Canvases and items have fixed sizes: stretch the header band, status line and footer to the
+  -- window (call at start and from WHEN-WINDOW-RESIZED). Content in between keeps its design layout.
+  PROCEDURE fit_to_window IS
+    v_w NUMBER := GET_WINDOW_PROPERTY('WIN', WIDTH);
+    v_h NUMBER := GET_WINDOW_PROPERTY('WIN', HEIGHT);
+    v_who NUMBER := GET_ITEM_PROPERTY('HDR.WHO', WIDTH);
+  BEGIN
+    v_w := GREATEST(v_w, TO_NUMBER(GET_CANVAS_PROPERTY('CV', WIDTH)));
+    v_h := GREATEST(v_h, 600);
+    SET_CANVAS_PROPERTY('CV', WIDTH, v_w);
+    SET_CANVAS_PROPERTY('CV', HEIGHT, v_h);
+    SET_ITEM_PROPERTY('HDR.PAD', POSITION, v_w - 24, 0);
+    SET_ITEM_PROPERTY('HDR.WHO', POSITION, v_w - 24 - v_who, 0);
+    SET_ITEM_PROPERTY('HDR.BANNER', WIDTH, v_w - 24 - v_who);
+    SET_ITEM_PROPERTY('HDR.FOOTER', POSITION, 0, v_h - 40);
+    SET_ITEM_PROPERTY('HDR.FOOTER', WIDTH, v_w);
+    SET_ITEM_PROPERTY('HDR.MSG', POSITION, 24, v_h - 82);
+    SET_ITEM_PROPERTY('HDR.MSG', WIDTH, v_w - 48);
+  END;
+
+  PROCEDURE set_title(p_title IN VARCHAR2) IS
+  BEGIN
+    COPY(p_title, 'HDR.TITLE');
+  END;
+
+  -- Exact design-system colours at run time. Each item's design-time visual attribute (a palette
+  -- approximation, named BCDS_VA_<ROLE>) says which role it plays. Multi-record blocks are skipped:
+  -- item-level colours would hide their current-record highlight.
+  PROCEDURE theme_block(p_block IN VARCHAR2) IS
+    v_item VARCHAR2(80);
+    v_full VARCHAR2(120);
+    v_va   VARCHAR2(80);
+  BEGIN
+    IF GET_BLOCK_PROPERTY(p_block, RECORDS_DISPLAYED) <> '1' THEN
+      RETURN;
+    END IF;
+    v_item := GET_BLOCK_PROPERTY(p_block, FIRST_ITEM);
+    WHILE v_item IS NOT NULL LOOP
+      v_full := p_block || '.' || v_item;
+      IF GET_ITEM_PROPERTY(v_full, VISIBLE) = 'TRUE' THEN
+        v_va := GET_ITEM_PROPERTY(v_full, VISUAL_ATTRIBUTE);
+        IF v_va LIKE 'BCDS_VA_%' THEN
+          bcds_theme.apply_item(v_full, SUBSTR(v_va, 9));
+        END IF;
+      END IF;
+      v_item := GET_ITEM_PROPERTY(v_full, NEXTITEM);
+    END LOOP;
+  END;
+
+  FUNCTION status_role(p_status IN VARCHAR2) RETURN VARCHAR2 IS
+  BEGIN
+    RETURN CASE p_status
+             WHEN 'DRAFT' THEN 'WARNING'
+             WHEN 'SUBMITTED' THEN 'INFO'
+             WHEN 'APPROVED' THEN 'SUCCESS'
+             WHEN 'REJECTED' THEN 'DANGER'
+             ELSE 'DISPLAY'
+           END;
+  END;
+
+  -- 'ORA-20007: Quantity must be between 1 and 4' plus ORA-06512 lines -> 'Quantity must be between 1 and 4'.
+  FUNCTION api_message(p_error IN VARCHAR2) RETURN VARCHAR2 IS
+    v_text VARCHAR2(2000) := p_error;
+    v_pos  PLS_INTEGER;
+  BEGIN
+    v_pos := INSTR(v_text, CHR(10));
+    IF v_pos > 0 THEN
+      v_text := SUBSTR(v_text, 1, v_pos - 1);
+    END IF;
+    IF v_text LIKE 'ORA-20___:%' THEN
+      RETURN LTRIM(SUBSTR(v_text, 11));
+    ELSIF v_text LIKE 'ORA-01031%' OR v_text LIKE 'ORA-41900%' OR v_text LIKE 'ORA-06550%' THEN
+      RETURN 'You do not have permission to do that.';
+    END IF;
+    RETURN v_text;
+  END;
+
+  PROCEDURE show(p_text IN VARCHAR2, p_role IN VARCHAR2) IS
+  BEGIN
+    COPY(SUBSTR(p_text, 1, 200), 'HDR.MSG');
+    IF p_text IS NOT NULL THEN
+      trace(p_role || ': ' || p_text);
+    END IF;
+    IF p_text IS NULL THEN
+      bcds_theme.apply_item('HDR.MSG', 'CANVAS');
+    ELSE
+      bcds_theme.apply_item('HDR.MSG', p_role);
+    END IF;
+  END;
+
+  PROCEDURE clear_status IS
+  BEGIN
+    g_error_shown := FALSE;
+    show(NULL, 'CANVAS');
+  END;
+
+  PROCEDURE show_info(p_text IN VARCHAR2) IS
+  BEGIN
+    show(p_text, 'INFO');
+  END;
+
+  PROCEDURE show_success(p_text IN VARCHAR2) IS
+  BEGIN
+    show(p_text, 'SUCCESS');
+  END;
+
+  PROCEDURE show_warning(p_text IN VARCHAR2) IS
+  BEGIN
+    show(p_text, 'WARNING');
+  END;
+
+  PROCEDURE show_error(p_text IN VARCHAR2) IS
+  BEGIN
+    g_error_shown := TRUE;
+    show(p_text, 'DANGER');
+  END;
+
+  PROCEDURE show_api_error(p_sqlerrm IN VARCHAR2) IS
+  BEGIN
+    show_error(api_message(p_sqlerrm));
+  END;
+
+  -- Form-level ON-ERROR. After a trigger has shown the API's own message, Forms raises a generic
+  -- "unable to insert/update" error: keep the specific message instead.
+  PROCEDURE handle_error IS
+    v_code NUMBER := ERROR_CODE;
+    v_text VARCHAR2(400) := ERROR_TEXT;
+  BEGIN
+    IF g_error_shown AND v_code IN (40508, 40509, 40510, 40655, 40735, 40400, 40401) THEN
+      RETURN;
+    END IF;
+    IF DBMS_ERROR_CODE <> 0 AND v_code IN (40501, 40505, 40508, 40509, 40510, 40735) THEN
+      show_error(api_message(DBMS_ERROR_TEXT));
+    ELSE
+      show_error(v_text || '  (' || ERROR_TYPE || '-' || TO_CHAR(v_code) || ')');
+    END IF;
+  END;
+
+  -- Form-level ON-MESSAGE: Forms messages go to the status line in design-system colours.
+  PROCEDURE handle_message IS
+    v_code NUMBER := MESSAGE_CODE;
+  BEGIN
+    IF v_code = 40400 THEN
+      show_success('Your changes were saved.');
+    ELSIF v_code = 40401 THEN
+      show_info('There are no changes to save.');
+    ELSIF v_code = 40350 THEN
+      show_info('No requests match.');
+    ELSIF v_code IN (40352, 40353) THEN
+      NULL;  -- "last record" chatter while scrolling
+    ELSE
+      show_info(MESSAGE_TEXT);
+    END IF;
+  END;
+
+  -- Presentation only: the database API enforces every rule whatever the buttons allow.
+  PROCEDURE enable_button(p_item IN VARCHAR2, p_on IN BOOLEAN, p_role IN VARCHAR2 DEFAULT 'BUTTON_PRIMARY') IS
+  BEGIN
+    IF p_on THEN
+      SET_ITEM_PROPERTY(p_item, ENABLED, PROPERTY_TRUE);
+      SET_ITEM_PROPERTY(p_item, NAVIGABLE, PROPERTY_TRUE);
+      bcds_theme.apply_item(p_item, p_role);
+    ELSIF NAME_IN('SYSTEM.CURSOR_ITEM') <> UPPER(p_item) THEN
+      SET_ITEM_PROPERTY(p_item, ENABLED, PROPERTY_FALSE);
+      bcds_theme.apply_item(p_item, 'DISABLED');
+    END IF;
+  END;
+
+  PROCEDURE set_menu_item(p_item IN VARCHAR2, p_on IN BOOLEAN) IS
+    v_id MENUITEM := FIND_MENU_ITEM(p_item);
+  BEGIN
+    IF NOT ID_NULL(v_id) THEN
+      IF p_on THEN
+        SET_MENU_ITEM_PROPERTY(v_id, ENABLED, PROPERTY_TRUE);
+      ELSE
+        SET_MENU_ITEM_PROPERTY(v_id, ENABLED, PROPERTY_FALSE);
+      END IF;
+    END IF;
+  END;
+
+  -- Forms has no CSS focus ring: tint the current text item of a single-record block.
+  PROCEDURE focus_in IS
+    v_item VARCHAR2(120) := NAME_IN('SYSTEM.CURSOR_ITEM');
+    v_block VARCHAR2(80) := NAME_IN('SYSTEM.CURSOR_BLOCK');
+  BEGIN
+    IF GET_BLOCK_PROPERTY(v_block, RECORDS_DISPLAYED) = '1'
+       AND GET_ITEM_PROPERTY(v_item, ITEM_TYPE) = 'TEXT ITEM' THEN
+      bcds_theme.apply_item(v_item, 'CURRENT_ITEM');
+    END IF;
+  END;
+
+  PROCEDURE focus_out IS
+    v_item VARCHAR2(120) := NAME_IN('SYSTEM.TRIGGER_ITEM');
+    v_block VARCHAR2(80) := NAME_IN('SYSTEM.TRIGGER_BLOCK');
+  BEGIN
+    IF GET_BLOCK_PROPERTY(v_block, RECORDS_DISPLAYED) = '1' THEN
+      bcds_theme.apply_item(v_item, 'TEXT');
+    END IF;
+  END;
+
+  -- Commit work done by direct API calls (submit, approve, reject), which Forms does not track.
+  PROCEDURE commit_db IS
+  BEGIN
+    FORMS_DDL('COMMIT');
+    IF NOT FORM_SUCCESS THEN
+      show_error('The change could not be committed: ' || api_message(DBMS_ERROR_TEXT));
+      RAISE FORM_TRIGGER_FAILURE;
+    END IF;
+  END;
+END;

@@ -1,0 +1,15 @@
+flowchart TD
+    A[Need a database connection] --> B{From where?}
+    B -->|Host: Rust app, CLI, FSAL| C[Easy Connect localhost:1521/FREEPDB1]
+    B -->|Forms container: compile, runtime| D[Alias in domain tnsnames.ora<br/>TNS_ADMIN=.../config/fmwconfig]
+    D --> E{Alias exists?}
+    E -->|No| F[manage_tns.py add ALIAS --host --service]
+    E -->|Yes| G[check_tns.py --probe --login --alias ALIAS]
+    F --> G
+    G -->|lint WARN ip-host| H[manage_tns.py add ALIAS --replace with host name]
+    G -->|reach FAIL| I[Fix DNS/network: podman network connect --alias]
+    G -->|login FAIL| J[ORA- error table: ora-errors.md]
+    G -->|all OK| K[Compile / run: compiling-and-running-oracle-forms]
+    H --> G
+    I --> G
+    J --> G

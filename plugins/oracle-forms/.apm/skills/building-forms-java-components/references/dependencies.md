@@ -2,7 +2,7 @@
 
 | Dependency | Version | Needed for | Where from |
 |---|---|---|---|
-| JDK (`javac`, `jar`, `java`) | 17 or later (verified 25.0.1) | build, preview | Host package manager or the platform JDK; must be on PATH |
+| JDK (`javac`, `jar`, `java`) | 17 or later (verified 25.0.1; 17.0.12 on Windows/WSL) | build, preview | Host package manager or the platform JDK; must be on PATH. **WSL without sudo:** the Oracle Home bundles one: `export PATH=$OFW_ORACLE_HOME/oracle_common/jdk/bin:$PATH` |
 | `frmall.jar` | Forms 14.1.2 (Java 17 bytecode, Oracle-signed) | compile time only (`-cp`) | `$OFW_ORACLE_HOME/forms/java/frmall.jar`; never copied into the component jar or the repository |
 | Oracle Forms classes used | `oracle.forms.ui.VBean`, `CustomEvent`, `oracle.forms.handler.IHandler`, `oracle.forms.properties.ID` | the bean | `frmall.jar` |
 | Java SE APIs | `java.awt`, `java.awt.geom`, `javax.imageio` | painter, preview | JDK |

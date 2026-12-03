@@ -39,6 +39,9 @@ Status: **verified end to end on Windows with everything inside WSL2**: the cont
 - Keep shell scripts and `.rsp`/`.loc` files **LF-only**. Do not write them with PowerShell here-strings.
 - Use `curl.exe` in PowerShell, not the `curl` alias (it runs `Invoke-WebRequest`).
 - Run repo paths through WSL: `/mnt/c/Users/<you>/source/repos/oracle-forms-workbench`. Never put absolute machine paths into committed docs; use `$PWD` or the repo-relative path.
+- **Container and image operations stay in Ubuntu WSL.** Run `podman pull`, `podman build`, `podman run`, `podman create`, `podman start`, `podman logs`, and `podman exec` inside `wsl -d Ubuntu`. Native Windows `podman.exe` and `podman-machine-default` have a separate engine/store and must not be used for this testbed.
+- Set both external paths explicitly after setup: `OFW_ORACLE_HOME=/home/<you>/oracle_home_14c` and `OFW_WORK_DIR=/home/<you>/oracle_home_14c/ofw-work`. Export them in the same shell that runs setup/build scripts; do not leave them at their in-repo defaults.
+- **Normalize `.env` to LF.** An LF-only `.env` prevents `source .env` from reporting CR as a command. The setup script rewrites `.env` with LF and also verifies it is git-ignored.
 
 ---
 

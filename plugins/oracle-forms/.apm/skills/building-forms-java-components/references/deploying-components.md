@@ -13,6 +13,8 @@ Copying the jar alone does nothing: the client downloads only the jars in its se
 
 ## What deploy_component.py does
 
+**Windows/WSL:** the Oracle Home folders under `user_projects/.../applications` belong to container root (uid 100999) and are not readable by the host user, so `deploy_component.py` stops with `PermissionError` on `formsweb.cfg`. Run it as `podman unshare python3 deploy_component.py <dir> --config <section>` (needs `OFW_ORACLE_HOME` and `XDG_RUNTIME_DIR=/run/user/$(id -u)`). Verified with the CSC app 2026-12-03.
+
 1. Copies the jar to `forms/java` (mode 644), backing up an existing one to `$OFW_WORK_DIR/backups/`.
 2. Adds the jar to the section's `archive`; creates the section when missing, copying `baseSAAfile` and
    `fsalcheck` from `[standaloneapp]` (FSAL needs the same base file). Backs up `formsweb.cfg` first.

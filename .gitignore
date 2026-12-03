@@ -18,7 +18,7 @@ __pycache__/
 *.pyc
 .worktrees/
 .env
-
+.env.bak-*
 # Test screenshots: one folder per run, deleted after a pass (testing-oracle-forms-apps)
 .test-screenshots/
 .venv-robot/

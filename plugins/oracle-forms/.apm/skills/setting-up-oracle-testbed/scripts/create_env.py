@@ -27,9 +27,11 @@ Notes:
 import argparse
 import getpass
 import secrets
+import shutil
 import string
 import subprocess
 import sys
+from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -121,6 +123,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.generate and not check_gitignored(repo_root):
         print("FAIL  .env is not git-ignored: add '.env' to .gitignore before generating passwords.")
         return 1
+
+    if target.exists():
+        # Never lose the user's values: keep a timestamped copy before this script writes anything.
+        backup = target.with_name(f".env.bak-{datetime.now():%Y%m%d-%H%M%S}")
+        shutil.copy2(target, backup)
+        print(f"Backed up {target.name} to {backup.name} (git-ignored via .env.bak-*; delete when no longer needed)")
 
     if target.exists() and not args.force:
         print(f".env already exists at {target}. Edit it, or rerun with --force to recreate it.")

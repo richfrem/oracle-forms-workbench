@@ -1,0 +1,23 @@
+{
+  "kind": "process-bar",
+  "summary": "Stage bar (chevrons) showing where a record is in its process; a click reports the stage to Forms.",
+  "bean_area": {"width": 720, "height": 40},
+  "properties": [
+    {"name": "STAGES", "direction": "set", "example": "Draft|Submitted|Decision", "meaning": "Stage labels separated by |"},
+    {"name": "STATES", "direction": "set", "example": "done|current|todo", "meaning": "One state per stage: done, current, todo, success or danger"},
+    {"name": "FONT_SIZE", "direction": "set", "example": "14", "meaning": "Label size in points (font: BC Sans, falls back to the Java default)"},
+    {"name": "DESCRIPTION", "direction": "get", "example": "Draft: done; Submitted: current; Decision: to do", "meaning": "Plain-language state of the bar, for tests and assistive technology"}
+  ],
+  "events": [
+    {"name": "STAGE_CLICKED", "parameters": ["STAGE", "STAGE_LABEL"], "meaning": "The user clicked a stage (STAGE is 1-based)"}
+  ],
+  "preview": {
+    "width": 720, "height": 40,
+    "cases": [
+      "Draft|Submitted|Decision;current|todo|todo",
+      "Draft|Submitted|Decision;done|current|todo",
+      "Draft|Submitted|Approved;done|done|success",
+      "Draft|Submitted|Rejected;done|done|danger"
+    ]
+  }
+}

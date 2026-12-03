@@ -5,7 +5,7 @@ generate_fel_forms.py (CLI)
 
 Purpose:
     Write the Forms XML for the FEL example app: FEL_SEARCH and FEL_REQUEST (forms) and FEL_MENU (menu).
-    Layouts are in pixels on a 1280 x 800 canvas. The BC Gov design-system visual attributes are copied
+    Layouts are in pixels on a 1400 x 680 canvas (a 1400 x 900 FSAL frame). The BC Gov design-system visual attributes are copied
     from the generated theme object library XML (bc-gov-design-system skill, oracle-forms mode) into each
     form, so items can name them; FEL_COMMON then applies the exact colours at run time.
 
@@ -29,6 +29,7 @@ ET.register_namespace("", NS)
 
 W, H = 1400, 680  # canvas size in pixels: what a 1400 x 900 FSAL frame shows below its menu and title bars
 ROW = 28          # row height
+BAR_H = 36        # process bar (Java bean) height on the request form
 
 
 def q(tag: str) -> str:
@@ -131,15 +132,15 @@ def finish_form(form: ET.Element, title: str, theme_vas: List[ET.Element]) -> No
     trigger(form, "WHEN-WINDOW-RESIZED", "fel_common.fit_to_window;")
 
 
-def header_block(form: ET.Element) -> None:
-    """HDR: navy header band, page title, status line and acknowledgment footer (all display items)."""
+def header_block(form: ET.Element, title_width: int = 900) -> None:
+    """HDR: application header (Java bean, BC Design System style), page title, status line and footer."""
     hdr = el(form, "Block", Name="HDR", DatabaseBlock="false", RecordsDisplayCount="1")
     flat = dict(Bevel="None")
-    display(hdr, "BANNER", 0, 0, 560, 56, va="HEADER", **flat)
-    display(hdr, "WHO", 560, 0, W - 560 - 24, 56, va="HEADER", Justification="End", **flat)
-    # Right-aligned text sits flush on the item edge (trailing spaces are trimmed): pad with a band piece.
-    display(hdr, "PAD", W - 24, 0, 24, 56, va="HEADER", length=1, **flat)
-    display(hdr, "TITLE", 24, 64, 900, 38, va="TITLE", **flat)
+    # Java bean fel.components.AppHeader (examples/fel/components/app_header): white band, title, who and
+    # where, gold border. fel_common.start_form sets its text; fit_to_window stretches it.
+    el(hdr, "Item", Name="APP_HEADER", ItemType="Bean Area", ImplementationClass="fel.components.AppHeader",
+       CanvasName="CV", XPosition="0", YPosition="0", Width=str(W), Height="56", KeyboardNavigable="false")
+    display(hdr, "TITLE", 24, 64, title_width, 38, va="TITLE", **flat)
     display(hdr, "MSG", 24, 598, W - 48, 32, va="CANVAS", **flat)
     display(hdr, "FOOTER", 0, H - 40, W, 40, va="FOOTER", **flat)
 
@@ -319,10 +320,10 @@ def request_form(theme_vas: List[ET.Element]) -> ET.Element:
     # Lines: queried by hand after the header (no Relation), written through FEL_API.
     lines = el(form, "Block", Name="LINES", DatabaseBlock="true", QueryDataSourceType="Table",
                QueryDataSourceName="FEL_OWNER.FEL_REQUEST_LINE", DMLDataName="FEL_OWNER.FEL_REQUEST_LINE",
-               RecordsDisplayCount="6", WhereClause="request_id = :REQ.REQUEST_ID",
+               RecordsDisplayCount="5", WhereClause="request_id = :REQ.REQUEST_ID",
                OrderByClause="request_line_id", RecordVisualAttributeGroupName="BCDS_VA_CURRENT_RECORD",
                ShowScrollbar="true", ScrollbarCanvasName="CV", ScrollbarXPosition="744",
-               ScrollbarYPosition="320", ScrollbarLength=str(6 * ROW), ScrollbarWidth="16")
+               ScrollbarYPosition="320", ScrollbarLength=str(5 * ROW), ScrollbarWidth="16")
     hidden(lines, "REQUEST_LINE_ID")
     hidden(lines, "REQUEST_ID")
     eq = text(lines, "EQUIPMENT_ID", 24, 320, 130, "Equipment no.", length=10, dtype="Number", Required="true",
@@ -388,6 +389,28 @@ def request_form(theme_vas: List[ET.Element]) -> ET.Element:
     button(ctl, "BTN_APPROVE", "Approve", 776, 554, 140, code="decide('APPROVED');")
     button(ctl, "BTN_REJECT", "Reject", 928, 554, 140, role="DANGER", code="decide('REJECTED');")
     button(ctl, "BTN_BACK", "Back to list", 1236, 554, 140, role="SECONDARY", code="EXIT_FORM;")
+    # Process bar: a Java bean (examples/fel/components/process_bar, building-forms-java-components skill).
+    # Display only: FEL_API enforces every transition. Needs the formsweb.cfg section that lists its jar.
+    bar = el(ctl, "Item", Name="PROCESS_BAR", ItemType="Bean Area", ImplementationClass="fel.components.ProcessBar",
+             CanvasName="CV", XPosition="0", YPosition="56", Width=str(W), Height=str(BAR_H),
+             KeyboardNavigable="false", Hint="Where this request is: Draft, Submitted, then the decision")
+    trigger(bar, "WHEN-CUSTOM-ITEM-EVENT", """
+        DECLARE
+          v_params ParamList := GET_PARAMETER_LIST(:SYSTEM.CUSTOM_ITEM_EVENT_PARAMETERS);
+          v_type   NUMBER;
+          v_stage  VARCHAR2(10);
+        BEGIN
+          IF :SYSTEM.CUSTOM_ITEM_EVENT = 'STAGE_CLICKED' THEN
+            GET_PARAMETER_ATTR(v_params, 'STAGE', v_type, v_stage);
+            IF v_stage = '1' THEN
+              fel_common.show_info('Draft: the clerk adds the purpose, dates and equipment, saves, then submits.');
+            ELSIF v_stage = '2' THEN
+              fel_common.show_info('Submitted: a supervisor of the office approves or rejects it (not their own).');
+            ELSE
+              fel_common.show_info('Decision: approved, or rejected with a reason. The request is then read only.');
+            END IF;
+          END IF;
+        END;""")
 
     header_block(form)
 
@@ -452,11 +475,33 @@ def request_form(theme_vas: List[ET.Element]) -> ET.Element:
           IF :REQ.STATUS IS NOT NULL THEN
             bcds_theme.apply_item('REQ.STATUS', fel_common.status_role(:REQ.STATUS));
           END IF;
+          show_stages;
           IF v_draft THEN
             GO_ITEM('REQ.PURPOSE');
           ELSIF v_decide THEN
             GO_ITEM('CTL.NOTE');
           END IF;
+        END;""")
+    program_unit(form, "SHOW_STAGES", """
+        PROCEDURE show_stages IS
+          v_status VARCHAR2(12) := NVL(:REQ.STATUS, 'NEW');
+          v_stages VARCHAR2(100) := 'Draft|Submitted|Decision';
+          v_states VARCHAR2(100);
+        BEGIN
+          IF v_status IN ('NEW', 'DRAFT') THEN
+            v_states := 'current|todo|todo';
+          ELSIF v_status = 'SUBMITTED' THEN
+            v_states := 'done|current|todo';
+          ELSIF v_status = 'APPROVED' THEN
+            v_stages := 'Draft|Submitted|Approved';
+            v_states := 'done|done|success';
+          ELSE
+            v_stages := 'Draft|Submitted|Rejected';
+            v_states := 'done|done|danger';
+          END IF;
+          SET_CUSTOM_PROPERTY('CTL.PROCESS_BAR', 1, 'STAGES', v_stages);
+          SET_CUSTOM_PROPERTY('CTL.PROCESS_BAR', 1, 'STATES', v_states);
+          fel_common.trace('STAGES ' || v_stages || ' = ' || v_states);
         END;""")
     program_unit(form, "SAVE_REQUEST", """
         PROCEDURE save_request IS
@@ -527,8 +572,25 @@ def request_form(theme_vas: List[ET.Element]) -> ET.Element:
     el(lov, "LOVColumnMapping", Name="MAX_REQUEST_QTY", ReturnItem="LINES.MAX_QTY", Title="Most allowed",
        DisplayWidth="100")
 
+    make_room_for_process_bar(form)
     finish_form(form, "Loan request", theme_vas)
     return module
+
+
+def make_room_for_process_bar(form: ET.Element) -> None:
+    """The process bar is a full-width strip under the header band (like a Dynamics 365 business process
+    bar). Move the page down by its height; the lines show 5 rows instead of 6, so only the rows below the
+    lines move by the difference and the buttons still fit above the status line."""
+    below_lines = BAR_H - ROW
+    for item in form.iter(q("Item")):
+        y = item.get("YPosition")
+        if y is None or item.get("Name") in ("PROCESS_BAR", "APP_HEADER", "MSG", "FOOTER"):
+            continue
+        y = int(y)
+        item.set("YPosition", str(y + (BAR_H if y < 500 else below_lines)))
+    for block in form.iter(q("Block")):
+        if block.get("ScrollbarYPosition"):
+            block.set("ScrollbarYPosition", str(int(block.get("ScrollbarYPosition")) + BAR_H))
 
 
 # ---------------------------------------------------------------- FEL_MENU

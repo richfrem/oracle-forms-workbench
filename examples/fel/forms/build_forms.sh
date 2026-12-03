@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Build the FEL Forms modules: theme -> XML -> schema check -> binaries -> compile as FEL_BUILD -> publish.
+# Build the FEL Forms modules: theme -> XML -> schema check -> binaries -> compile as FEL_BUILD -> publish,
+# then the Java components: header and process bar (jars in forms/java, formsweb.cfg section [fel]).
 # Everything generated goes to $OFW_WORK_DIR/fel (outside the repository); the compiled .fmx/.mmx/.plx go to
 # <OFW_ORACLE_HOME>/forms_apps/fel. Run from the repository root after examples/fel/install.sh.
 #
@@ -43,3 +44,11 @@ echo "== 5. Compile as FEL_BUILD and publish to forms_apps/fel"
 OFW_PREVIEW_DB_LOGON="fel_build/${FEL_BUILD_PASSWORD}@${DB_SERVICE:-FREEPDB1}" \
   python3 "$SKILLS/compiling-and-running-oracle-forms/scripts/compile_from_manifest.py" \
   --build-dir "$W/build" --compile-from-env --app-name fel --rebuild-all
+
+echo "== 6. Java components (building-forms-java-components): build, then deploy to forms/java and the [fel] section"
+JC="$SKILLS/building-forms-java-components/scripts"
+for comp in "$REPO"/examples/fel/components/*/; do
+  python3 "$JC/build_component.py" "$comp"
+  python3 "$JC/deploy_component.py" "$comp" --config fel
+done
+echo "Run the forms with the [fel] section, e.g. launch_fsal.py fel_search.fmx --config fel"

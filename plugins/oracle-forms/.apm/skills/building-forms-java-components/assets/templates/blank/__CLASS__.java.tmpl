@@ -1,0 +1,70 @@
+package ${PACKAGE};
+
+import java.awt.Dimension;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+
+import oracle.forms.handler.IHandler;
+import oracle.forms.properties.ID;
+import oracle.forms.ui.CustomEvent;
+import oracle.forms.ui.VBean;
+
+/**
+ * Oracle Forms Java bean for a Bean Area (Implementation Class ${PACKAGE}.${CLASS}).
+ *   SET_CUSTOM_PROPERTY('BLOCK.ITEM', 1, 'TEXT', 'Hello');   GET_CUSTOM_PROPERTY('BLOCK.ITEM', 1, 'DESCRIPTION')
+ * A click raises WHEN-CUSTOM-ITEM-EVENT with event CLICKED and parameter TEXT. Generated (kind: blank).
+ */
+public class ${CLASS} extends VBean {
+
+    public static final ID TEXT = ID.registerProperty("TEXT");
+    public static final ID DESCRIPTION = ID.registerProperty("DESCRIPTION");
+    public static final ID CLICKED = ID.registerProperty("CLICKED");
+
+    private final ${CLASS}Painter painter = new ${CLASS}Painter();
+    private IHandler handler;
+
+    public ${CLASS}() {
+        super();
+    }
+
+    @Override
+    public void init(IHandler h) {
+        super.init(h);
+        handler = h;
+        // Registered here, not in the constructor, so no 'this' escapes before construction ends.
+        addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (handler != null) {
+                    CustomEvent ce = new CustomEvent(handler, CLICKED);
+                    ce.setProperty(TEXT, painter.describe());
+                    dispatchCustomEvent(ce);
+                }
+            }
+        });
+    }
+
+    @Override
+    public boolean setProperty(ID id, Object value) {
+        if (TEXT.equals(id)) {
+            painter.setText(value == null ? "" : value.toString());
+            getAccessibleContext().setAccessibleDescription(painter.describe());
+            repaint();
+            return true;
+        }
+        return super.setProperty(id, value);
+    }
+
+    @Override
+    public Object getProperty(ID id) {
+        return DESCRIPTION.equals(id) ? painter.describe() : super.getProperty(id);
+    }
+
+    @Override
+    public void paint(Graphics g) {
+        Dimension d = getSize();
+        painter.paint((Graphics2D) g, d.width, d.height);
+    }
+}

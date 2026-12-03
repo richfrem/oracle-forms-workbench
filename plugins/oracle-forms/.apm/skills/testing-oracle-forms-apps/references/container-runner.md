@@ -1,6 +1,6 @@
 # Robot Framework runners: on the Mac host and in a headless container
 
-Two ways to run plain-English Robot Framework suites against Forms 14c, sharing one rule: **every data-changing test checks the screen and the database**. Status 2026-12-03 on macOS: host suite run for real (2/2); container image built, suites dry-run inside it, and a headless smoke run with a screenshot (see [Status](#status)).
+Two ways to run plain-English Robot Framework suites against Forms 14c, sharing one rule: **every data-changing test checks the screen and the database**. Status 2026-12-03 on macOS: host suite 2/2 and container suites 3/3 on live forms, on `forms-test-net` (see [Status](#status)).
 
 ## Contents
 
@@ -120,6 +120,15 @@ F7/F8 with Ctrl+S/F4 is not one map. `Press Forms Key` reads the map named by `F
 
 - Capture anchors **inside the runner** at 1280x1024: start a shell in the runner (`podman compose run --rm --entrypoint bash forms-ui-runner`), start Xvfb and FSAL, `scrot` the screen, crop the prompt, button or message to a small PNG in `tests/assets/<form_name>/`. Crop labels and messages, not data.
 - `tests/suites/00_smoke.robot` needs no anchors: it opens the first form and saves `results/screenshots/00_search_form.png`, the picture to crop anchors from.
+- **Anchors that change are no anchors.** A focused item's prompt changes colour (FEL highlights it), so never anchor on the prompt of the field the cursor starts in: type there and Tab on. Anchor on titles, buttons, column prompts of other blocks, and status-line messages.
+- Crop with macOS `sips -s format png -c <h> <w> --cropOffset <y> <x> <in> --out <anchor>.png` (no extra package), then look at the crop before using it. `tests/capture/fel_request_screens.robot` opens the request form to crop from; failing tests save the screen with the message to crop.
+
+### SikuliXLibrary facts (read from its source, 2.0.0)
+
+- **Special keys must be written `SikuliXJClass.Key.TAB`** (`.F11`, `.END`, `.HOME`, `.ENTER`), and a modifier goes in its own argument: `Region Type    text=s    modifier=SikuliXJClass.Key.CTRL` is Ctrl+S. Anything else is typed as literal text. A dry run cannot catch this. The resource's key maps use `KEY|MODIFIER` in this notation.
+- **Click offsets are measured from the anchor's top-left corner by default.** `Set OffsetCenterMode    ${True}` (done in `Open Form As`) makes `dx`/`dy` relative to the centre. Without it, "27 px below the prompt" landed just left of the field and the cursor never moved.
+- Robot converts `${dx}=0` arguments to integers because the keyword default is an integer.
+
 - On a failed test `Finish Forms Test` saves `results/screenshots/<test>.png` and shows it in the Robot log. `results/` is the run folder: delete it after a pass, keep and report it after a failure ([test-screenshots.md](test-screenshots.md)).
 
 ## Live debugging on WSLg
@@ -137,13 +146,11 @@ Anchors captured on Xvfb may not match on the WSLg screen (different size and fo
 | Check | Result |
 |---|---|
 | Forms image architecture `amd64 linux` | Checked |
-| `frmsal.jar` URL and port | Checked (7001, `/forms/java/`); the entrypoint fetched it inside the runner |
-| Key maps | Read from the testbed's `fmrweb.res` and `fmrpcweb.res` |
+| `frmsal.jar` URL and port | Checked (7001, `/forms/java/`); the entrypoint fetches it each run |
+| Key maps | Read from the testbed's `fmrweb.res` and `fmrpcweb.res`; Ctrl+S commit used for real |
 | Lockfiles | Compiled with `pip-compile --generate-hashes`: host on macOS, container inside the base image (Python 3.10) |
-| Host suite `assets/robot-host/fel_host.robot` | Dry run and real run: 2/2 passed on live FSAL |
+| Host suite `assets/robot-host/fel_host.robot` | 2/2 on live FSAL |
 | Image build (`linux/amd64` under Rosetta 2) | Built |
-| `robot --dryrun` of the container suites, inside the runner | 3/3 passed (SikuliXLibrary and DatabaseLibrary load; keyword names valid) |
-| Headless smoke (`00_smoke.robot`): Xvfb, FSAL, logon, screenshot | Passed; screenshot shows the FEL search form with data |
-| Anchor-based suite `fel_request.robot` for real | **Not run**: anchors not captured yet |
-| `forms-test-net` with `oracle14c` | Network created and containers attached; port 7001 answers only after a Forms restart |
-| WSL2, WSLg override | Not run |
+| Container suites on `forms-test-net` (`oracle14c`, `oracle23ai`), `XVFB_SCREEN=1440x1024x24` | 3/3: smoke; clerk saves a draft (UI message + database row); quantity 9 refused (UI message + nothing saved) |
+| `forms-test-net` | Works after `podman restart oracle-forms-14c` (servlet back in 110 s) |
+| WSL2, WSLg and XQuartz live viewing | Not run |

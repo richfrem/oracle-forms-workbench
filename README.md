@@ -142,6 +142,27 @@ cargo run -p oracle-forms-cli -- report run samples/ofw_employee_directory_repor
 
 ## Screenshots
 
+### A modern Forms 14c app built with the skills (FEL example)
+
+The [FEL example app](examples/fel/README.md) running in Oracle Forms 14c (FSAL): standard Forms items styled
+with the BC Design System theme, plus two Java beans from `building-forms-java-components`: the white header
+with the gold border, and a full-width process bar that shows where a request is (like a Dynamics 365
+business process bar). The database enforces every rule; the look is presentation only.
+
+![FEL search: loan requests with status colours](examples/fel/screenshots/01-search-loan-requests.png)
+
+| Draft | Submitted | Rejected |
+|---|---|---|
+| ![Draft request](examples/fel/screenshots/02-request-draft.png) | ![Submitted request](examples/fel/screenshots/03-request-submitted.png) | ![Rejected request](examples/fel/screenshots/04-request-rejected.png) |
+
+The process bar's states, drawn headless by the component's build (no Forms needed):
+
+![Process bar states](examples/fel/screenshots/05-process-bar-states-preview.png)
+
+How: [modern look and design system](plugins/oracle-forms/.apm/skills/compiling-and-running-oracle-forms/references/modern-look-and-design-system.md) and [Java components](plugins/oracle-forms/.apm/skills/building-forms-java-components/SKILL.md).
+
+### The native workbench and the Oracle reference workflow
+
 Current captures of the native workbench and the Oracle reference workflow. Rust and Oracle use different themes, zoom, and date formatting; these screenshots demonstrate the workflow rather than exact visual parity.
 
 ### Sales orders and line items
@@ -192,24 +213,6 @@ Versioned XML save, compilation mode, connection fields, and environment checks.
 
 ![Save and launch in Oracle](docs/screenshots/workbench/oracle-preview-launcher.png)
 
-### Oracle FSAL logon
-
-Updated XML converted to FMB, compiled to FMX, and launched into the Oracle desktop logon dialog.
-
-![Oracle FSAL logon](docs/screenshots/workbench/oracle-fsal-logon.png)
-
-### Oracle launch diagnostics
-
-FSAL session diagnostics and the separate advanced option for an existing compiled form.
-
-![Oracle launch diagnostics](docs/screenshots/workbench/oracle-preview-diagnostics.png)
-
-### Employee Directory in Oracle Fusion Middleware
-
-The compiled form running in the Oracle Forms desktop client with queried employee data and its custom menu.
-
-![Employee Directory in Oracle Fusion Middleware](docs/screenshots/workbench/oracle-fsal-employee-directory.png)
-
 ---
 
 ## Architecture and repository layout
@@ -237,6 +240,7 @@ The compiled form running in the Oracle Forms desktop client with queried employ
 │   │   ├── converting-oracle-artifacts/     # Forms2XML, XML2Forms, PLL, Reports converters; Forms XML schema extraction
 │   │   ├── compiling-and-running-oracle-forms/ # XML schema validation, headless compiler, live desktop FSAL runner
 │   │   ├── testing-oracle-forms-apps/       # Test a running form end to end: UI scenarios (trace + SQL), Robot Framework on host and in a headless container
+│   │   ├── building-forms-java-components/  # Java beans for Bean Area items: component factory, build against frmall.jar, PNG preview, deploy to forms/java + formsweb.cfg
 │   │   ├── testing-forms-parity/            # Oracle 14c vs the Rust workbench: compile, servlet, query parity
 │   │   └── comparing-forms-features/        # Feature and built-in compatibility scoring
 │   └── README.md
@@ -283,7 +287,10 @@ Node is only used here for frontend regression tests; the native application has
 - **[Oracle Forms APM Plugin](plugins/oracle-forms/README.md)**: APM skills for setup, database connections, database objects and security, conversion, compilation, and live desktop execution.
 - **[Database connections](plugins/oracle-forms/.apm/skills/connecting-to-oracle-databases/SKILL.md)**: `tnsnames.ora` aliases, checking a connection from the Forms container, SQL*Plus, Oracle Instant Client, connection errors and supported database versions.
 - **[Database objects and security](plugins/oracle-forms/.apm/skills/working-with-oracle-database-objects/SKILL.md)**: SQL templates for every object type, running repository `.sql` files, loading CSV data, users, roles and defense-in-depth security, schema inspection.
+- **[Java components for Forms](plugins/oracle-forms/.apm/skills/building-forms-java-components/SKILL.md)**: Scaffold a Java bean (for example a Dynamics-style process bar or a BC Design System header) from a template, compile it against `frmall.jar`, preview it as a PNG, deploy the jar to `forms/java` and a formsweb.cfg section, and drive it from PL/SQL. Used by FEL's header and request form.
 - **[Testing Forms apps](plugins/oracle-forms/.apm/skills/testing-oracle-forms-apps/SKILL.md)**: Drive a running form in FSAL without screenshots (accessibility tree, `java.awt.Robot`, a test-mode trace, SQL), business scenarios with refusal cases, Robot Framework suites on the Mac or in a `linux/amd64` Xvfb container, test screenshots.
+- **[Key findings for building and testing Forms apps](AGENTS.md#building-and-testing-forms-apps-key-findings)**: role-based UI is presentation, not access control; `otherparams` for form parameters; font size units; key maps; headless test lessons; generated test passwords.
+- **[Containers and networks](architecture.md#containers-and-networks-including-the-test-runner)**: the Forms, database and test-runner containers, the two Podman networks, and why attaching a network needs a Forms restart.
 - **[FEL example app](examples/fel/README.md)**: A small Forms 14c app built with these skills: owner/role/VPD database with five fictional test accounts, BC design system theme, search and request forms, menu, database tests and UI scenarios. Setup: passwords in `.env`, `examples/fel/install.sh`, `examples/fel/forms/build_forms.sh`. It lives in `examples/` because `samples/` is the fixture folder the Rust workbench scans.
 - **[Native Rust Workbench Architecture](plugins/oracle-forms/.apm/skills/setting-up-oracle-testbed/references/native-rust-workbench-architecture.md)**: Active system architecture, delivered capabilities, and technical roadmap.
 - **[System Dependencies & SBOM](DEPENDENCIES.md)**: Complete dependency audit for Rust workspace, Podman container, and host systems.

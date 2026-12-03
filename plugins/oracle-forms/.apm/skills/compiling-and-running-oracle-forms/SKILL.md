@@ -25,6 +25,7 @@ Validate XML, compile in the Forms 14c container (`forms-server-14c`), and run w
 4. Never test via **Build & Compile (14c)** in the Rust app (it rewrites the form's XML); use `launch_fsal.py` or staged copies in `OFW_WORK_DIR`.
 5. Schema/compile/launch success is a pipeline check, not visual or behavioral parity.
 6. FSAL draws only colours in the Forms palette (`rRgGbB` in steps 0/25/50/75/88/100, `grayN`, named); hex and other values compile but draw **black**. A black canvas with invisible prompts is a lost or non-palette colour, not look-and-feel (`lookAndFeel`/`colorScheme` do not help); fix the staged XML and reconvert. Fonts must be installed on the FSAL machine; a form with no navigable item closes at once; size the frame with `--width/--height`: [references/colours-fonts-and-window-size.md](references/colours-fonts-and-window-size.md).
+7. **Modern look** (design-system theme, run-time colours, full-width strips, state colours, Java beans for a header or process bar): [references/modern-look-and-design-system.md](references/modern-look-and-design-system.md); beans are built and deployed with the `building-forms-java-components` skill and need the app's formsweb.cfg section (`launch_fsal.py --config <section>`).
 
 ## Quick start
 
@@ -56,6 +57,7 @@ python3 plugins/oracle-forms/.apm/skills/compiling-and-running-oracle-forms/scri
 | `references/forms-path-and-dependencies.md`, `references/linux-case-sensitivity-and-symlinks.md` | Staging external sources, container `TNS_ADMIN`/`sqlplus` checks, case symlinks, `forms_apps/<app_name>/` |
 | `references/inheriting-forms-and-xml-roundtrip.md`, `references/xml-validation.md` | Inherited parent `.fmb` rules, XSD rules, 14c XML fixups |
 | `references/jnlp-and-formsweb-launch.md`, `assets/sample_local.jnlp`, `assets/formsweb.cfg.template` | Sanitized generic `.jnlp` & security-annotated `formsweb.cfg` templates (FSAL vs. Web Start) |
+| `references/modern-look-and-design-system.md` | Making forms look modern and on-brand: theme library, exact run-time colours, type, layout, status colours, Java beans (header, process bar), pitfalls |
 | `assets/forms-14c.xsd`, `assets/reports.dtd`, `assets/12c/forms.xsd` | 14.1.2 XSD & Reports DTD (12c XSD dropped, `--version 12c` not yet wired) |
 
 ## Interactive guided workflow (agent protocol)

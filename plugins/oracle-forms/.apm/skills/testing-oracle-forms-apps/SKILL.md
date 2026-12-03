@@ -37,7 +37,7 @@ python3 $S/drive_fsal_ui.py --trace "$OFW_WORK_DIR/fel/ui-trace.log" click AXBut
 2. Explore once by hand with `drive_fsal_ui.py list` and single steps to learn the locators and trace messages.
 3. Write one scenario per business rule, happy path and refusals ([scenarios.md](references/scenarios.md)). `--dry-run` it.
 4. Run it with `run_scenario.py`; read PASS/FAIL per step. On a failure, fix the form or the scenario, not the check.
-5. Screenshots only for look and failure evidence, under the run-folder rules ([test-screenshots.md](references/test-screenshots.md)).
+5. Build the HTML report and show the person the app or its screenshots ([reports-and-seeing-the-app.md](references/reports-and-seeing-the-app.md)); screenshot rules: [test-screenshots.md](references/test-screenshots.md).
 6. Record what you ran and learned in the change log and the owning reference.
 
 ## Modes
@@ -46,7 +46,7 @@ python3 $S/drive_fsal_ui.py --trace "$OFW_WORK_DIR/fel/ui-trace.log" click AXBut
 |---|---|---|---|
 | Scenarios (host) | Develop and prove rules on a Mac | `scripts/run_scenario.py` | Verified, 38/38 checks |
 | Robot on host | Robot reports over the same driver | `scripts/FsalHostLibrary.py`, `assets/robot-host/` | Verified, 2/2 |
-| Robot in container | Same run on macOS and WSL2, headless, screenshots | `assets/container-runner/` | Built; dry run and headless smoke pass |
+| Robot in container | Same run on macOS and WSL2, headless, screenshots | `assets/container-runner/` | Verified on macOS, 3/3 |
 
 Container and Robot details: [container-runner.md](references/container-runner.md). Every data-changing test checks the screen **and** the database.
 
@@ -58,6 +58,7 @@ Container and Robot details: [container-runner.md](references/container-runner.m
 | `scripts/drive_fsal_ui.py` | One step at a time: `list`, `click`, `dclick`, `fill`, `key`, `seq`; prints new trace lines, stops on an unexpected error |
 | `scripts/fsal_robot.java` | `java.awt.Robot` commands (run as a source file with `-Dapple.awt.UIElement=true`) |
 | `scripts/FsalHostLibrary.py` | Robot Framework keyword library over the same driver, with evidence screenshots |
+| `scripts/build_test_report.py` | One HTML page from scenario JSON, Robot `output.xml` files and screenshots (`assets/templates/test-report.html`) |
 
 ## Dependencies
 
@@ -73,8 +74,7 @@ Every scenario ends with `SUMMARY ...: N passed, 0 failed, 0 skipped`. Check [ac
 
 ## References
 
-- [driving-and-testing-fsal.md](references/driving-and-testing-fsal.md): the find/act/see/prove method, pitfalls, Windows notes
-- [scenarios.md](references/scenarios.md): scenario format, steps, SQL checks, writing good scenarios
-- [test-screenshots.md](references/test-screenshots.md): run folders, cleanup, permission (not verified)
+- [driving-and-testing-fsal.md](references/driving-and-testing-fsal.md): find/act/see/prove, pitfalls • [scenarios.md](references/scenarios.md): scenario format and SQL checks
+- [reports-and-seeing-the-app.md](references/reports-and-seeing-the-app.md): HTML report, ways to see the app • [test-screenshots.md](references/test-screenshots.md): run folders, cleanup
 - [container-runner.md](references/container-runner.md): Robot on host and in a linux/amd64 Xvfb container • [test-frameworks.md](references/test-frameworks.md): tool comparison
 - [dependencies.md](references/dependencies.md) • [acceptance-criteria.md](references/acceptance-criteria.md) • [testing-oracle-forms-apps-flow.mmd](references/testing-oracle-forms-apps-flow.mmd) • [test-architecture.mmd](references/test-architecture.mmd): host runners, testbed and runner containers, networks

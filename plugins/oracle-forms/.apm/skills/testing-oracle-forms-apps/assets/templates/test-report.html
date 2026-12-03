@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$title</title>
+<style>
+  :root { --blue:#013366; --gold:#FCBA19; --pass:#2E8540; --fail:#CE3E39; --skip:#6B6B6B; --line:#D8D8D8; --bg:#FAF9F8; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"BC Sans","Noto Sans",Verdana,Arial,sans-serif; color:#2D2D2D; background:var(--bg); font-size:15px; }
+  header { background:var(--blue); color:#fff; padding:18px 32px; border-bottom:4px solid var(--gold); }
+  header h1 { margin:0; font-size:24px; } header p { margin:4px 0 0; opacity:.85; }
+  main { padding:24px 32px; max-width:1400px; }
+  h2 { color:var(--blue); font-size:20px; margin:28px 0 12px; }
+  .cards { display:flex; gap:16px; flex-wrap:wrap; }
+  .card { background:#fff; border:1px solid var(--line); border-top:4px solid var(--blue); padding:12px 18px; min-width:150px; }
+  .card b { display:block; font-size:28px; } .card.pass { border-top-color:var(--pass); } .card.fail { border-top-color:var(--fail); }
+  table { border-collapse:collapse; width:100%; background:#fff; }
+  th, td { border:1px solid var(--line); padding:6px 10px; text-align:left; vertical-align:top; }
+  th { background:#F2F2F2; }
+  .tag { display:inline-block; padding:1px 8px; border-radius:3px; color:#fff; font-weight:bold; font-size:13px; }
+  .PASS { background:var(--pass); } .FAIL { background:var(--fail); } .SKIP, .NOT_RUN { background:var(--skip); }
+  details { background:#fff; border:1px solid var(--line); margin:10px 0; padding:8px 14px; }
+  summary { cursor:pointer; font-weight:bold; color:var(--blue); }
+  .story { margin:6px 0 10px; color:#474543; } .muted { color:#6B6B6B; font-size:13px; }
+  code { background:#F2F2F2; padding:0 4px; }
+  figure { display:inline-block; margin:10px 16px 10px 0; vertical-align:top; }
+  figure img { max-width:640px; border:1px solid var(--line); }
+  figcaption { font-size:13px; color:#474543; }
+</style>
+</head>
+<body>
+<header><h1>$title</h1><p>Generated $generated &middot; $source_count result file(s)</p></header>
+<main>
+<h2>Summary</h2>
+<div class="cards">$cards</div>
+<h2>Results by test</h2>
+<table>
+<thead><tr><th>Status</th><th>Runner</th><th>Test</th><th>Checks</th><th>Message</th></tr></thead>
+<tbody>$rows</tbody>
+</table>
+<h2>Details</h2>
+$details
+<h2>Screenshots</h2>
+$screens
+<p class="muted">Built by testing-oracle-forms-apps/scripts/build_test_report.py. Screenshots are evidence: delete the run folder after a passing run, keep it after a failure.</p>
+</main>
+</body>
+</html>

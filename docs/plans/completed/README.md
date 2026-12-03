@@ -17,6 +17,7 @@ under `plugins/oracle-forms/.apm/skills/`.
 - [05 - Reports engine specification](05-REPORTS-ENGINE-SPECIFICATION.md)
 - [07 - Oracle connectivity ADR](07-ORACLE-CONNECTIVITY-ADR.md)
 - [08 - PL/SQL and event execution](08-PLSQL-AND-EVENT-EXECUTION.md)
+- [FEL example app, Forms skills, testing and Java components](FEL-APP-SKILLS-AND-JAVA-COMPONENTS-COMPLETED.md) — 21 completed items with evidence (2026-12-02 to 2026-12-03)
 - [Feasibility assessment and executive summary](FEASIBILITY-ASSESSMENT-AND-EXEC-SUMMARY.md)
 - [Implementation plan](IMPLEMENTATION-PLAN.md)
 - [Target architecture](TARGET-ARCHITECTURE.md)

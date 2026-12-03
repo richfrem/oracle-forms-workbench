@@ -79,12 +79,14 @@ class FsalHostLibrary:
 
     # -- launch ---------------------------------------------------------------------------------------
     def open_form_as(self, form: str, user: str, password_env: str, width: int = 1400, height: int = 900,
-                     trace: bool = True) -> str:
-        """Close any FSAL, start `form` as `user` (password from env var `password_env`), wait for START."""
+                     trace: bool = True, config: str = "") -> str:
+        """Close any FSAL, start `form` as `user` (password from env var `password_env`), wait for START.
+        `config` is the formsweb.cfg section (default: OFW_FORMS_CONFIG or standaloneapp)."""
         if self.trace is None:
             raise AssertionError("Give trace_file when importing the library")
         sc = {"launch": {"form": form, "user": user, "password_env": password_env, "width": width,
-                         "height": height, "params": ["otherparams=UI_TRACE=Y"] if trace else []}}
+                         "height": height, "config": config,
+                         "params": ["otherparams=UI_TRACE=Y"] if trace else []}}
         line = rs.launch(sc, rs.DEFAULT_LAUNCHER, self.trace)
         self._mark()
         return line

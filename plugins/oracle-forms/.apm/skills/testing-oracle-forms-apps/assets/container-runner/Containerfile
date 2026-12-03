@@ -30,6 +30,7 @@ RUN test -n "$SIKULIX_JAR_URL" || { echo "Set --build-arg SIKULIX_JAR_URL"; exit
 # matches the server version and never lands in Git.
 RUN useradd --create-home --uid 1000 tester && mkdir -p /opt/fsal /work/results && chown -R tester /opt/fsal /work
 COPY --chmod=0755 entrypoint.sh /usr/local/bin/entrypoint.sh
+COPY --chmod=0755 fsal-launch.sh /usr/local/bin/fsal-launch.sh
 USER tester
 WORKDIR /work
 ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]

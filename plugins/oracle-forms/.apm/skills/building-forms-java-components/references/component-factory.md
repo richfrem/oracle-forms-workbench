@@ -1,0 +1,42 @@
+# The component factory
+
+`new_component.py` turns a **kind** into a component folder.
+
+```
+assets/templates/<kind>/
+  kind.json                      summary, Bean Area size, properties, events, preview cases
+  __CLASS__.java.tmpl            the VBean adapter
+  __CLASS__Painter.java.tmpl     drawing, plain AWT
+  __CLASS__Preview.java.tmpl     headless PNG renderer (main)
+```
+
+Output (`--out`, kept with the app):
+
+```
+<component>/
+  src/<package path>/<Class>.java, <Class>Painter.java, <Class>Preview.java
+  component.json                 class, jar, java_release, properties, events, preview: read by build and deploy
+  FORMS-USAGE.md                 Bean Area XML, SET/GET_CUSTOM_PROPERTY, WHEN-CUSTOM-ITEM-EVENT
+```
+
+Templates use `string.Template` placeholders `${PACKAGE}` and `${CLASS}` (Java code has no other `$`).
+`--force` regenerates over an existing component: hand edits to generated Java are lost, so change the
+kind's templates, or stop regenerating once a component is hand-maintained.
+
+## Kinds
+
+| Kind | Properties | Events | Use |
+|---|---|---|---|
+| `process-bar` | `STAGES`, `STATES` (done, current, todo, success, danger), `FONT_SIZE`; get `DESCRIPTION` | `STAGE_CLICKED` (`STAGE`, `STAGE_LABEL`) | Where a record is in a workflow (Dynamics-style business process bar) |
+| `page-header` | `TITLE`, `USER_TEXT`; get `DESCRIPTION` | `HEADER_CLICKED` (`AREA`: TITLE or USER) | BC Design System style app header: white band, title, user text, gold border (no logo: an official logo must come from the design system's assets) |
+| `blank` | `TEXT`; get `DESCRIPTION` | `CLICKED` (`TEXT`) | Start of a new component |
+
+## Adding a kind
+
+1. Copy `blank/` to `assets/templates/<new-kind>/`.
+2. Edit `kind.json` (it is the component's documented API) and the three templates.
+3. `new_component.py --kind <new-kind> ... --out "$OFW_WORK_DIR/components/src/x"` and
+   `build_component.py` it: no javac warnings, a PNG preview that shows each state.
+4. Add a row above and a case to `evals/evals.json`.
+
+Ideas not built: a status badge, a mini chart (sparkline), a progress meter, a signature pad.

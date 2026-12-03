@@ -22,10 +22,11 @@ services:
       DB_HOST: ${DB_HOST:-oracle23ai}
       DB_PORT: "1521"
       DB_SERVICE: ${DB_SERVICE:-FREEPDB1}
+      FORMS_DB_CONNECT: ${FORMS_DB_CONNECT:-}
       TEST_DB_PASSWORD: ${FEL_TEST_PASSWORD:?load .env first}
     volumes:
       - ./tests:/work/tests:ro
-      - ./results:/work/results
+      - ${OFW_WORK_DIR:?load .env}/test-results/container:/work/results   # outside the repository
     networks:
       - forms-test-net
 networks:

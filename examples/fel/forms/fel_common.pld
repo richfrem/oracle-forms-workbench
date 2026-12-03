@@ -70,8 +70,10 @@ PACKAGE BODY fel_common IS
     SET_WINDOW_PROPERTY(FORMS_MDI_WINDOW, WINDOW_STATE, MAXIMIZE);
     SET_WINDOW_PROPERTY('WIN', WINDOW_STATE, MAXIMIZE);
     load_access;
-    COPY('   Field equipment loans', 'HDR.BANNER');
-    COPY(INITCAP(REPLACE(REGEXP_REPLACE(USER, '^FEL_'), '_', ' ')) || '  |  ' || NVL(g_office, 'No office') || '  |  ' || NVL(INITCAP(g_level), 'No access'), 'HDR.WHO');
+    -- Header: Java bean fel.components.AppHeader (needs the [fel] formsweb.cfg section).
+    SET_CUSTOM_PROPERTY('HDR.APP_HEADER', 1, 'TITLE', 'Field equipment loans');
+    SET_CUSTOM_PROPERTY('HDR.APP_HEADER', 1, 'USER_TEXT', INITCAP(REPLACE(REGEXP_REPLACE(USER, '^FEL_'), '_', ' '))
+      || '  |  ' || NVL(g_office, 'No office') || '  |  ' || NVL(INITCAP(g_level), 'No access'));
     COPY(p_title, 'HDR.TITLE');
     COPY('   ' || c_ack, 'HDR.FOOTER');
     bcds_theme.apply_canvas('CV');
@@ -90,19 +92,22 @@ PACKAGE BODY fel_common IS
   PROCEDURE fit_to_window IS
     v_w NUMBER := GET_WINDOW_PROPERTY('WIN', WIDTH);
     v_h NUMBER := GET_WINDOW_PROPERTY('WIN', HEIGHT);
-    v_who NUMBER := GET_ITEM_PROPERTY('HDR.WHO', WIDTH);
+    v_bar ITEM;
   BEGIN
     v_w := GREATEST(v_w, TO_NUMBER(GET_CANVAS_PROPERTY('CV', WIDTH)));
     v_h := GREATEST(v_h, 600);
     SET_CANVAS_PROPERTY('CV', WIDTH, v_w);
     SET_CANVAS_PROPERTY('CV', HEIGHT, v_h);
-    SET_ITEM_PROPERTY('HDR.PAD', POSITION, v_w - 24, 0);
-    SET_ITEM_PROPERTY('HDR.WHO', POSITION, v_w - 24 - v_who, 0);
-    SET_ITEM_PROPERTY('HDR.BANNER', WIDTH, v_w - 24 - v_who);
+    SET_ITEM_PROPERTY('HDR.APP_HEADER', WIDTH, v_w);
     SET_ITEM_PROPERTY('HDR.FOOTER', POSITION, 0, v_h - 40);
     SET_ITEM_PROPERTY('HDR.FOOTER', WIDTH, v_w);
     SET_ITEM_PROPERTY('HDR.MSG', POSITION, 24, v_h - 82);
     SET_ITEM_PROPERTY('HDR.MSG', WIDTH, v_w - 48);
+    -- Full-width strips that only some forms have (the request form's Java process bar).
+    v_bar := FIND_ITEM('CTL.PROCESS_BAR');
+    IF NOT ID_NULL(v_bar) THEN
+      SET_ITEM_PROPERTY(v_bar, WIDTH, v_w);
+    END IF;
   END;
 
   PROCEDURE set_title(p_title IN VARCHAR2) IS

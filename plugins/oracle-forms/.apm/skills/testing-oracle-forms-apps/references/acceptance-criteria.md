@@ -20,7 +20,12 @@
 - **[PASSED]**: One git-ignored folder per run; only the FSAL window; existence checked before claiming a file; deleted after a pass, kept and reported after a failure; nothing deleted outside the run folder. Missing Screen Recording permission is reported, never worked around.
 - **[FAILED]**: Changes privacy settings, claims an unsaved file, or deletes outside the run folder.
 
-## 5. Tool choice
+## 5. Reports and showing the app
+
+- **[PASSED]**: Results from every runner are merged into one HTML page outside the repository with `build_test_report.py`; the person is told the path, and how to see the app (run it, watch it, screenshots).
+- **[FAILED]**: Reports a pass without a result file, or leaves the person with no way to see what was tested.
+
+## 6. Tool choice
 
 - **[PASSED]**: Recommends tools by what was verified, marks the rest as not verified, and does not suggest Selenium for Forms.
 

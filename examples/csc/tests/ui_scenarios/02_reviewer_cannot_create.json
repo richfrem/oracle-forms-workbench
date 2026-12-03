@@ -1,0 +1,40 @@
+{
+  "name": "A reviewer can search but not create",
+  "rules": [
+    "CSC-BR-002"
+  ],
+  "story": [
+    "Given reviewer A (read only) is signed in",
+    "Then Search is enabled and New case is disabled"
+  ],
+  "launch": {
+    "form": "csc_search.fmx",
+    "config": "csc",
+    "user": "csc_review_a",
+    "password_env": "CSC_TEST_PASSWORD",
+    "params": [
+      "otherparams=UI_TRACE=Y"
+    ],
+    "trace_file": "${OFW_WORK_DIR}/csc/ui-trace.log",
+    "width": 1400,
+    "height": 900
+  },
+  "steps": [
+    {
+      "say": "Search is enabled",
+      "check_enabled": [
+        "AXButton",
+        "Search",
+        true
+      ]
+    },
+    {
+      "say": "New case is disabled",
+      "check_enabled": [
+        "AXButton",
+        "New case",
+        false
+      ]
+    }
+  ]
+}

@@ -32,6 +32,7 @@ public class FsalRobot {
                 r.keyPress(KeyEvent.VK_END); r.keyRelease(KeyEvent.VK_END);
                 r.keyPress(KeyEvent.VK_SHIFT); r.keyPress(KeyEvent.VK_HOME);
                 r.keyRelease(KeyEvent.VK_HOME); r.keyRelease(KeyEvent.VK_SHIFT);
+                r.delay(150);  // let the selection settle, or the first typed character can lose its Shift
                 typeText(r, a[3]);
             }
             case "seq" -> {
@@ -77,9 +78,10 @@ public class FsalRobot {
                 case ',' -> KeyEvent.VK_COMMA; case ':' -> KeyEvent.VK_SEMICOLON; case '_' -> KeyEvent.VK_MINUS;
                 default -> KeyEvent.getExtendedKeyCodeForChar(Character.toLowerCase(c));
             };
-            if (shift) r.keyPress(KeyEvent.VK_SHIFT);
+            // A Shift pressed and used in the same instant is sometimes missed on macOS ("uI" for "UI").
+            if (shift) { r.keyPress(KeyEvent.VK_SHIFT); r.delay(40); }
             r.keyPress(code); r.keyRelease(code);
-            if (shift) r.keyRelease(KeyEvent.VK_SHIFT);
+            if (shift) { r.delay(20); r.keyRelease(KeyEvent.VK_SHIFT); }
         }
     }
 }

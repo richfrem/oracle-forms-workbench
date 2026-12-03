@@ -1,0 +1,99 @@
+{
+  "name": "Return needs a reason; closing with a comment ends the case",
+  "rules": [
+    "CSC-BR-015",
+    "CSC-BR-017",
+    "CSC-BR-018",
+    "CSC-BR-012"
+  ],
+  "story": [
+    "Given supervisor A opens case 1005 (REVIEW)",
+    "When they return it without a reason",
+    "Then they are told CSC-BR-015 and nothing changes",
+    "When they write a comment and close it",
+    "Then the case is CLOSED and notes can no longer be added"
+  ],
+  "launch": {
+    "form": "csc_search.fmx",
+    "config": "csc",
+    "user": "csc_sup_a",
+    "password_env": "CSC_TEST_PASSWORD",
+    "params": [
+      "otherparams=UI_TRACE=Y"
+    ],
+    "trace_file": "${OFW_WORK_DIR}/csc/ui-trace.log",
+    "width": 1400,
+    "height": 900
+  },
+  "steps": [
+    {
+      "say": "Find case 1005",
+      "do": [
+        "fill",
+        "Title contains",
+        "Wayfinding sign"
+      ]
+    },
+    {
+      "say": "Search",
+      "do": [
+        "click",
+        "AXButton",
+        "Search"
+      ]
+    },
+    {
+      "say": "Open case 1005; review is their step",
+      "do": [
+        "click",
+        "AXButton",
+        "Open"
+      ],
+      "expect": "CSC|SECTION_SHOWN|section=REVIEW|mode=EDIT"
+    },
+    {
+      "say": "Return without a reason",
+      "do": [
+        "click",
+        "AXButton",
+        "Return to officer"
+      ],
+      "expect": "CSC-BR-015",
+      "error_expected": true
+    },
+    {
+      "say": "Write the closing comment",
+      "do": [
+        "fill",
+        "Comment (closing, CSC-BR-017) or reason (returning, CSC-BR-015)",
+        "Checked on site: sign now correct."
+      ]
+    },
+    {
+      "say": "Close the case (Closed section shown)",
+      "do": [
+        "click",
+        "AXButton",
+        "Close case"
+      ],
+      "expect": "CSC|SECTION_SHOWN|section=CLOSED"
+    },
+    {
+      "say": "Closed is final: Add note is disabled (CSC-BR-018)",
+      "check_enabled": [
+        "AXButton",
+        "Add note",
+        false
+      ]
+    }
+  ],
+  "sql": [
+    {
+      "say": "case 1005 is closed",
+      "user": "csc_sup_a",
+      "password_env": "CSC_TEST_PASSWORD",
+      "query": "SELECT status FROM csc_owner.csc_case WHERE case_id = 1005",
+      "expect": "^CLOSED$"
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "name": "Only the assignee works the case",
+  "rules": [
+    "CSC-BR-011"
+  ],
+  "story": [
+    "Given officer B opens case 1004, assigned to officer A",
+    "Then Resolve is read only and its buttons are disabled"
+  ],
+  "launch": {
+    "form": "csc_search.fmx",
+    "config": "csc",
+    "user": "csc_officer_b",
+    "password_env": "CSC_TEST_PASSWORD",
+    "params": [
+      "otherparams=UI_TRACE=Y"
+    ],
+    "trace_file": "${OFW_WORK_DIR}/csc/ui-trace.log",
+    "width": 1400,
+    "height": 900
+  },
+  "steps": [
+    {
+      "say": "Find case 1004",
+      "do": [
+        "fill",
+        "Title contains",
+        "Meeting room door"
+      ]
+    },
+    {
+      "say": "Search",
+      "do": [
+        "click",
+        "AXButton",
+        "Search"
+      ]
+    },
+    {
+      "say": "Open case 1004; resolve opens read only",
+      "do": [
+        "click",
+        "AXButton",
+        "Open"
+      ],
+      "expect": "CSC|SECTION_SHOWN|section=RESOLVE|mode=READ"
+    },
+    {
+      "say": "Save resolution is disabled",
+      "check_enabled": [
+        "AXButton",
+        "Save resolution",
+        false
+      ]
+    },
+    {
+      "say": "Submit for review is disabled",
+      "check_enabled": [
+        "AXButton",
+        "Submit for review",
+        false
+      ]
+    }
+  ]
+}

@@ -48,7 +48,7 @@ python3 $S/deploy_component.py <app>/components/process_bar --config myapp --dry
 | `scripts/build_component.py` | `javac --release 17` against `frmall.jar`, jar with a Forms-style manifest, headless PNG preview |
 | `scripts/deploy_component.py` | Copy the jar to `forms/java`, add it to a formsweb.cfg section, back up, check the server serves it |
 
-Template kinds: `process-bar` (stage chevrons, BC Design System colours, click event), `page-header` (BC-style app header with gold border) and `blank` (text, one property, one event). Add a kind: a folder with `kind.json` and `__CLASS__*.java.tmpl` files ([component-factory.md](references/component-factory.md)).
+Template kinds: `process-bar` (stage chevrons, BC Design System colours, click event, optional `SELECTED` stage for chevron navigation), `page-header` (BC-style app header with gold border) and `blank` (text, one property, one event). Add a kind: a folder with `kind.json` and `__CLASS__*.java.tmpl` files ([component-factory.md](references/component-factory.md)).
 
 ## Dependencies
 

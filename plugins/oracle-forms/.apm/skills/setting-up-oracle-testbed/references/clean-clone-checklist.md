@@ -8,7 +8,7 @@ What you need to bring: an Oracle account for eDelivery, the three installer fil
 |---|---|---|---|
 | 1 | Host prerequisites | `brew install podman`; Podman machine; Rosetta 2 check: [podman-setup-guide.md](podman-setup-guide.md) | WSL2 and Ubuntu 24.04; `/etc/wsl.conf` automount options; Podman in Ubuntu; `/run/user/<uid>`; Ubuntu packages (`podman python3 build-essential unzip openjdk-21-jre libxml2-utils`): [windows-podman-setup.md](windows-podman-setup.md) sections 2 and 3 |
 | 2 | Run your AI coding agent | natively | from the Ubuntu shell: [windows-podman-setup.md](windows-podman-setup.md) section 14 |
-| 3 | `.env` | Copy `example.env` to `.env` (or run `python3 plugins/oracle-forms/.apm/skills/setting-up-oracle-testbed/scripts/create_env.py`), set `OFW_ORACLE_HOME` outside the checkout, `OFW_WORK_DIR` beneath it, and optional `OFW_FORMS_PATH_EXTRA` ([forms-path-and-dependencies.md](../../compiling-and-running-oracle-forms/references/forms-path-and-dependencies.md)); then `set -a; source .env; set +a` | same |
+| 3 | `.env` | Copy `example.env` to `.env` (or run `python3 plugins/oracle-forms/.apm/skills/setting-up-oracle-testbed/scripts/create_env.py`), set `OFW_ORACLE_HOME` outside the checkout, `OFW_WORK_DIR` beneath it, and optional `OFW_FORMS_PATH_EXTRA` (forms-path-and-dependencies.md (`compiling-and-running-oracle-forms` skill, forms-path-and-dependencies reference)); then `set -a; source .env; set +a` | same |
 | 4 | Network and database | [database-23ai.md](database-23ai.md) | same |
 | 5 | Installers: download, stage, response files | [installing-forms-14c.md](installing-forms-14c.md) steps 2 and 3 | same; on WSL `chmod +x` the `.bin` |
 | 6 | Where the Oracle Home goes (decide BEFORE installing) | **Outside the repo checkout:** set `OFW_ORACLE_HOME=/Users/<you>/oracle_home_14c` and `OFW_WORK_DIR=/Users/<you>/oracle_home_14c/ofw-work` in `.env` ([oracle-home-location.md](oracle-home-location.md)) | **Ubuntu's disk, never the repo folder:** set `OFW_ORACLE_HOME=/home/<you>/oracle_home_14c` and `OFW_WORK_DIR=/home/<you>/oracle_home_14c/ofw-work` in `.env` and create it first: [installing-forms-14c.md](installing-forms-14c.md), [oracle-home-location.md](oracle-home-location.md) |
@@ -22,7 +22,7 @@ What you need to bring: an Oracle account for eDelivery, the three installer fil
 
 ### Optional: the example app and its tests
 
-With the testbed up, install the FEL example app to have a real application to build and test against: generate `FEL_TEST_PASSWORD` and `FEL_BUILD_PASSWORD` into `.env` with `python3 plugins/oracle-forms/.apm/skills/setting-up-oracle-testbed/scripts/create_env.py --generate` (an agent may do this; the values are never shown), run `bash examples/fel/install.sh` (accounts, schema, data, security), `bash examples/fel/forms/build_forms.sh` (forms, menu, library) and `python3 examples/fel/tests/db_tests.py`. Full steps and the test accounts: `examples/fel/README.md` in the repository. UI tests: the `testing-oracle-forms-apps` skill (its container runner needs the `forms-test-net` network; see that skill).
+With the testbed up, install the FEL example app to have a real application to build and test against: generate `FEL_TEST_PASSWORD` and `FEL_BUILD_PASSWORD` into `.env` with `python3 plugins/oracle-forms/.apm/skills/setting-up-oracle-testbed/scripts/create_env.py --generate` (an agent may do this; the values are never shown), run `bash examples/fel/install.sh` (accounts, schema, data, security), `bash examples/fel/forms/build_forms.sh` (forms, menu, library) and `python3 examples/fel/tests/db_tests.py`. Full steps and the test accounts: `examples/fel/README.md` in the repository; step by step for Windows 11 (WSL2) and macOS, with the JDK, fonts, Java components and `--config fel`: `examples/fel/SETUP.md`. On Windows the UI tests run in the container runner (the host driver is macOS only). UI tests: the `testing-oracle-forms-apps` skill (its container runner needs the `forms-test-net` network; see that skill).
 
 After a reboot or `wsl --shutdown`, only `python3 start_testbed.py` is needed (it recreates the Windows runtime directory and prompts for the WSL password). Problems: [troubleshooting.md](troubleshooting.md).
 
@@ -30,7 +30,7 @@ Not verified: the whole list has never been run end to end on a clean machine. T
 
 ### Quick `.env` path reference (macOS vs Windows/WSL2)
 
-Use absolute paths (never `~`) in `.env`; see [example.env](../../../../../../example.env) for all variables:
+Use absolute paths (never `~`) in `.env`; see `example.env` (in the repository) for all variables:
 
 | Variable | macOS (Apple Silicon) | Windows 11 (inside Ubuntu WSL2) |
 |---|---|---|

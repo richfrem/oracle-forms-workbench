@@ -108,6 +108,8 @@ The administrator-like `DB_USER` saw "no rows selected" for a row the clerk had 
 - **Exit with unsaved changes asks "Do you want to save the changes you have made?"; Enter means Yes.**
 - **A modal dialog blocks accessibility calls.** A call that hangs usually means a dialog is open. The driver times out and says so; check with `osascript -e 'tell application "System Events" to get name of every window of process "java"'`.
 - **Down past the last row of a query-only block** raises FRM-40602 ("Cannot insert into or update data in a view").
+- **A typed capital can lose its Shift** right after the Shift+Home selection (`fill` typed "uI scenario" for "UI scenario"; a case-sensitive search then found nothing). `fsal_robot.java` now waits 150 ms before typing and holds Shift 40 ms per character. When a search finds nothing or a saved value differs, read the value back with SQL before suspecting the form.
+- **Data-changing scenarios use up seed data** (closing case 1005 cannot happen twice): reinstall the example (`install.sh`) before a full run, or create the record inside the scenario.
 - **One FSAL at a time** (see "Running FSAL" in the compiling-and-running-oracle-forms skill's colours-fonts-and-window-size.md).
 
 ## Windows and other tools

@@ -1,8 +1,9 @@
 # Work status and next steps (FEL app, Forms skills, testing, Java components)
 
-Last updated: 2026-12-03. Branch: `feat/fel-container-tests` (**nothing committed yet**; commit, push and
-PR only when the owner says so). Detailed task list: [19](19-FEL-TESTING-RULES-AND-PROCESS-BAR.md).
-Done items: [completed/FEL-APP-SKILLS-AND-JAVA-COMPONENTS-COMPLETED.md](completed/FEL-APP-SKILLS-AND-JAVA-COMPONENTS-COMPLETED.md).
+Last updated: 2026-12-03 (evening). Priorities: [ROADMAP.md](ROADMAP.md); board: [README.md](README.md). Branch: `feat/csc-example-app`. Task lists: [19](in-progress/19-FEL-TESTING-RULES-AND-PROCESS-BAR.md),
+[20](in-progress/20-CSC-WORKFLOW-NAVIGATION-EXAMPLE-APP.md), [21](backlog/21-STANDARD-APP-BUILD-GRAPH-PROCESS.md).
+Done items: [FEL](done/FEL-APP-SKILLS-AND-JAVA-COMPONENTS-COMPLETED.md),
+[CSC and rules](done/CSC-EXAMPLE-APP-AND-RULES-COMPLETED.md).
 
 Goal (owner): a new agent session can build an app like FEL from the skills alone and test it easily,
 with business rules visibly tied to how they are enforced and to the tests that prove them.
@@ -17,10 +18,15 @@ with business rules visibly tied to how they are enforced and to the tests that 
 | Container tests 3/3, leak fixed, HTML dashboard | Done before today's layout change; **must be rerun** |
 | Java components skill + process bar + BC header | Done; seen by the owner in FSAL |
 | Review gaps from the Codex review (plan 19 section A) | Open |
-| Business-rule catalogue and rule-to-test report (plan 19 section B) | Open |
+| Business-rule catalogue, `manage_rules.py`, rules report, sign-off (plan 19 section B) | Done with CSC |
+| CSC example app, variant 1 (plan 20) | Rules and UAT signed off; about 90%: database, rules, 35/35 database tests, 8/8 form scenarios (46 checks), beans, forms built; tabs screen, Robot tests, screenshots open |
+| Standard build process (plan 21) | Backlog |
 | Design-system skill update (plan 19 C6) | Flagged; owner to confirm |
 
 ## NEXT (start here)
+
+0. Done 2026-12-03: CSC rules reviewed and signed off, UAT signed off (`check --require-uat` passes).
+   Optional: owner screenshots 01-05 for the CSC README.
 
 1. **Rerun every test against the new layout** (plan 19 C4). The request form moved down 36 px, the lines
    show 5 rows, the header is now a Java bean, and the forms must run with `[fel]`.
@@ -34,27 +40,21 @@ with business rules visibly tied to how they are enforced and to the tests that 
 3. Plan 19 section A, in order: A5 stale status text, A6 close only our FSAL, A4 "not verified" labels,
    A3 report sources, A2 window-only screenshots, A7 contracts; then A1 the end-to-end build guide
    (include the Java components and process-bar pattern, C5).
-4. Plan 19 section B: rules catalogue (`rules.json`), `manage_rules.py`, rule ids on tests, HTML rules
-   report, implementation reference.
+4. Plan 19 section B: done with CSC; still to do: a rules catalogue for FEL.
 5. C6 (flagged): fold the header and process-bar patterns back into the `bc-gov-design-system` skill
    (that repo's release flow).
 6. Close-out (D): audits, second Codex review, owner demo.
+7. **Finish CSC variant 1** (plan [20](in-progress/20-CSC-WORKFLOW-NAVIGATION-EXAMPLE-APP.md)): `CSC_CASE_TABS` comparison screen,
+   Robot tests, screenshots; rerun FEL's scenarios (the driver's typing changed; not verified since).
+7b. **Plan 21 (backlog): standard build and modernize process**: app spec, `building-oracle-forms-apps` skill
+   with an app kit, graph templates run with `orchestrating-agent-work`, owner sign-off before each build;
+   an interactive interview for six cases, with rules reviewed one by one or per form (21.11).
+8. Field-usage-by-status query for legacy forms (which fields matter in which status): part of plan 21.7.
 
-## Backlog (owner ideas, not started)
+## Ideas delivered
 
-- **Chevron navigation instead of tabs** (owner, 2026-12-03). Legacy forms often have many tab pages
-  (eight or more). Replace the tab canvas with a step or section navigator: a chevron bar (Java bean, a new
-  factory kind, for example `section-nav`) whose click shows one section and hides the others, so the user
-  sees where they are, what is complete and what is next. Ideas to work out:
-  - Sections as stacked canvases (`SHOW_VIEW` / `HIDE_VIEW`) or item groups shown and hidden; the bean's
-    click event (`STAGE_CLICKED`) calls one `show_section(n)` procedure.
-  - Section states: complete, current, has errors, not started; free navigation or gated (a section opens
-    only when the previous one is valid), the gate checked in PL/SQL, rules still in the database.
-  - Keyboard access: the bean is not keyboard navigable, so add menu items or keys (for example
-    Ctrl+Page Down) that call the same procedure; accessible description on the bean.
-  - Tests: trace `SECTION n` on every change; a scenario per section path; a screenshot per section.
-  - Try it first on a FEL form or a converted legacy form with many tabs; document the pattern in the
-    modern-look reference and the design-system skill (with C6).
+The chevron-navigation backlog idea (show what fits the status and role instead of many tabs) was built as
+CSC variant 1 (plan 20); its design notes are in that plan and the Java components skill's `forms-side.md`.
 
 ## Facts to remember tomorrow
 
@@ -65,3 +65,4 @@ with business rules visibly tied to how they are enforced and to the tests that 
 - Component previews: `$OFW_WORK_DIR/components/<name>/<name>-preview.png`.
 - Test dashboard: `$OFW_WORK_DIR/test-results/index.html`.
 - Screenshots of the current look: `examples/fel/screenshots/` (shown in the FEL README).
+- Setup on another machine, including Windows 11 (WSL2): `examples/fel/SETUP.md` (Windows steps not yet run for FEL).

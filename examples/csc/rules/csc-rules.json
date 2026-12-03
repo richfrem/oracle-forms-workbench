@@ -1,0 +1,1126 @@
+{
+  "app": "csc",
+  "title": "Civic Service Cases: business rules",
+  "prefix": "CSC-BR-",
+  "sql": [
+    "examples/csc/sql"
+  ],
+  "rules": [
+    {
+      "id": "CSC-BR-001",
+      "title": "Office isolation",
+      "statement": "Users see and act on cases only in their own active office.",
+      "stages": "all",
+      "database": {
+        "enforced_in": [
+          "VPD policy CSC_CASE_VPD, CSC_NOTE_VPD, CSC_CASE_EVENT_VPD (CSC_SEC.OFFICE_PREDICATE)",
+          "CSC_API.LOAD_CALLER, LOCK_CASE"
+        ],
+        "error": "ORA-20101"
+      },
+      "ui": "Office shown in the header and summary, never editable; an unknown or other-office case opens as 'not available in your office'.",
+      "source": "docs/plans/20 (Astra catalogue), examples/csc/sql/03_packages.sql",
+      "acceptance": [
+        {
+          "id": "CSC-BR-001.AC1",
+          "as": "Cedar intake (CSC_INTAKE_C)",
+          "given": "cases exist in both offices",
+          "when": "they open the case list and search for an Alder title",
+          "then": "only Cedar's case 2001 is listed; Alder cases never appear",
+          "tests": [
+            "vpd_office_isolation_cases"
+          ],
+          "uat": {
+            "check": true,
+            "result": "pass",
+            "note": "accepted as a set after reading the test report and checklist",
+            "by": "richard",
+            "at": "2026-12-03 07:58"
+          }
+        },
+        {
+          "id": "CSC-BR-001.AC2",
+          "as": "an Alder officer",
+          "given": "case 2001 belongs to Cedar",
+          "when": "they try to open or act on case 2001",
+          "then": "it is not available: CSC-BR-001; its notes and history are hidden too",
+          "tests": [
+            "other_office_case_unavailable",
+            "vpd_office_isolation_notes_and_history"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        },
+        {
+          "id": "CSC-BR-001.AC3",
+          "as": "an account with no CSC role",
+          "given": "it can log in",
+          "when": "it calls any case operation",
+          "then": "refused with CSC-BR-001",
+          "tests": [
+            "unmapped_account_refused"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "",
+        "by": "owner",
+        "at": "2026-12-03 07:52"
+      }
+    },
+    {
+      "id": "CSC-BR-002",
+      "title": "Role per operation",
+      "statement": "Each operation needs its application role (intake, coordinator, officer, supervisor).",
+      "stages": "all",
+      "database": {
+        "enforced_in": [
+          "CSC_API.REQUIRE_ROLE",
+          "CSC_USER_ACCESS (one row per role)"
+        ],
+        "error": "ORA-20102"
+      },
+      "ui": "Buttons and editable fields follow CSC_API.ACTIONS; New case only for intake. Presentation only.",
+      "source": "docs/plans/20 (Astra catalogue), examples/csc/sql/03_packages.sql",
+      "acceptance": [
+        {
+          "id": "CSC-BR-002.AC1",
+          "as": "intake (CSC_INTAKE_A)",
+          "given": "the case list is open",
+          "when": "they look at the buttons",
+          "then": "Search and New case are enabled",
+          "tests": [
+            "01_intake_sees_new_case"
+          ],
+          "uat": {
+            "check": true,
+            "result": "pass",
+            "note": "accepted as a set after reading the test report and checklist",
+            "by": "richard",
+            "at": "2026-12-03 07:58"
+          }
+        },
+        {
+          "id": "CSC-BR-002.AC2",
+          "as": "reviewer (CSC_REVIEW_A)",
+          "given": "the case list is open",
+          "when": "they look at the buttons and open a case",
+          "then": "they can read everything; New case and every action are disabled",
+          "tests": [
+            "02_reviewer_cannot_create",
+            "actions_follow_role_and_status"
+          ],
+          "uat": {
+            "check": true,
+            "result": "pass",
+            "note": "accepted as a set after reading the test report and checklist",
+            "by": "richard",
+            "at": "2026-12-03 07:58"
+          }
+        },
+        {
+          "id": "CSC-BR-002.AC3",
+          "as": "an officer",
+          "given": "case 1002 is in Triage",
+          "when": "they open it",
+          "then": "Assign case is disabled (assigning is the coordinator's); the database refuses it with CSC-BR-002",
+          "tests": [
+            "04_officer_cannot_assign",
+            "wrong_role_refused"
+          ],
+          "uat": {
+            "check": true,
+            "result": "pass",
+            "note": "accepted as a set after reading the test report and checklist",
+            "by": "richard",
+            "at": "2026-12-03 07:58"
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "",
+        "by": "owner",
+        "at": "2026-12-03 07:52"
+      }
+    },
+    {
+      "id": "CSC-BR-003",
+      "title": "Only the creator changes a draft",
+      "statement": "Only the intake person who created a draft can change or submit it.",
+      "stages": "Capture",
+      "database": {
+        "enforced_in": [
+          "CSC_API.SAVE_CAPTURE, SUBMIT_CASE"
+        ],
+        "error": "ORA-20103"
+      },
+      "ui": "Other users see the capture section read only.",
+      "source": "docs/plans/20 (Astra catalogue), examples/csc/sql/03_packages.sql",
+      "acceptance": [
+        {
+          "id": "CSC-BR-003.AC1",
+          "as": "intake B (CSC_INTAKE_B)",
+          "given": "draft 1001 was created by intake A",
+          "when": "they open it",
+          "then": "the capture is read only and Submit is disabled; the database refuses a change with CSC-BR-003",
+          "tests": [
+            "only_creator_changes_draft",
+            "actions_follow_role_and_status"
+          ],
+          "uat": {
+            "check": true,
+            "result": "pass",
+            "note": "accepted as a set after reading the test report and checklist",
+            "by": "richard",
+            "at": "2026-12-03 07:58"
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "accepted as a set after reading the report",
+        "by": "owner",
+        "at": "2026-12-03 07:55"
+      }
+    },
+    {
+      "id": "CSC-BR-004",
+      "title": "Capture complete before submitting",
+      "statement": "Title, description and location are required before submission.",
+      "stages": "Capture",
+      "database": {
+        "enforced_in": [
+          "CSC_API.SUBMIT_CASE"
+        ],
+        "error": "ORA-20104"
+      },
+      "ui": "Capture section lists what is still needed ('Still needed before submitting: location').",
+      "source": "docs/plans/20 (Astra catalogue), examples/csc/sql/03_packages.sql",
+      "acceptance": [
+        {
+          "id": "CSC-BR-004.AC1",
+          "as": "intake A",
+          "given": "a new draft has only a title",
+          "when": "they click Submit for triage",
+          "then": "refused: CSC-BR-004 names the missing description and location; the case stays a draft",
+          "tests": [
+            "submit_needs_title_description_location",
+            "03_intake_creates_and_submits"
+          ],
+          "uat": {
+            "check": true,
+            "result": "pass",
+            "note": "accepted as a set after reading the test report and checklist",
+            "by": "richard",
+            "at": "2026-12-03 07:58"
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "accepted as a set after reading the report",
+        "by": "owner",
+        "at": "2026-12-03 07:55"
+      }
+    },
+    {
+      "id": "CSC-BR-005",
+      "title": "Capture locked after submission",
+      "statement": "Submitting locks the original capture fields.",
+      "stages": "Capture",
+      "database": {
+        "enforced_in": [
+          "CSC_API.SAVE_CAPTURE (status check)"
+        ],
+        "error": "ORA-20105"
+      },
+      "ui": "Capture section becomes read only and says it is locked.",
+      "source": "docs/plans/20 (Astra catalogue), examples/csc/sql/03_packages.sql",
+      "acceptance": [
+        {
+          "id": "CSC-BR-005.AC1",
+          "as": "intake A",
+          "given": "they submitted a case",
+          "when": "they look at Capture again",
+          "then": "it is read only and says it is locked; the database refuses changes with CSC-BR-005",
+          "tests": [
+            "capture_locked_after_submit",
+            "03_intake_creates_and_submits"
+          ],
+          "uat": {
+            "check": true,
+            "result": "pass",
+            "note": "accepted as a set after reading the test report and checklist",
+            "by": "richard",
+            "at": "2026-12-03 07:58"
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "accepted as a set after reading the report",
+        "by": "owner",
+        "at": "2026-12-03 07:55"
+      }
+    },
+    {
+      "id": "CSC-BR-006",
+      "title": "Active category",
+      "statement": "Assignment needs an active category.",
+      "stages": "Triage",
+      "database": {
+        "enforced_in": [
+          "CSC_API.CHECK_CLASSIFICATION",
+          "FK CSC_CASE_CATEGORY_FK"
+        ],
+        "error": "ORA-20106"
+      },
+      "ui": "Category list of values shows active categories only (CSC_ACTIVE_CATEGORY_V).",
+      "source": "docs/plans/20 (Astra catalogue), examples/csc/sql/03_packages.sql",
+      "acceptance": [
+        {
+          "id": "CSC-BR-006.AC1",
+          "as": "the coordinator (CSC_COORD_A)",
+          "given": "a case is in Triage",
+          "when": "they open the category list",
+          "then": "only active categories are offered (Furniture is inactive); an inactive one is refused with CSC-BR-006",
+          "tests": [
+            "assign_needs_active_category"
+          ],
+          "uat": {
+            "check": true,
+            "result": "pass",
+            "note": "accepted as a set after reading the test report and checklist",
+            "by": "richard",
+            "at": "2026-12-03 07:58"
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "accepted as a set after reading the report",
+        "by": "owner",
+        "at": "2026-12-03 07:55"
+      }
+    },
+    {
+      "id": "CSC-BR-007",
+      "title": "Supported priority",
+      "statement": "Assignment needs a priority: Low, Medium or High.",
+      "stages": "Triage",
+      "database": {
+        "enforced_in": [
+          "CSC_API.CHECK_CLASSIFICATION",
+          "CHECK CSC_CASE_PRIORITY_CK"
+        ],
+        "error": "ORA-20107"
+      },
+      "ui": "Priority poplist with the three values.",
+      "source": "docs/plans/20 (Astra catalogue), examples/csc/sql/03_packages.sql",
+      "acceptance": [
+        {
+          "id": "CSC-BR-007.AC1",
+          "as": "the coordinator",
+          "given": "a case is in Triage",
+          "when": "they open the priority list",
+          "then": "Low, Medium and High only; assigning without a priority is refused with CSC-BR-007",
+          "tests": [
+            "assign_needs_priority"
+          ],
+          "uat": {
+            "check": true,
+            "result": "pass",
+            "note": "accepted as a set after reading the test report and checklist",
+            "by": "richard",
+            "at": "2026-12-03 07:58"
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "accepted as a set after reading the report",
+        "by": "owner",
+        "at": "2026-12-03 07:55"
+      }
+    },
+    {
+      "id": "CSC-BR-008",
+      "title": "High priority needs a reason",
+      "statement": "High priority needs an explanation.",
+      "stages": "Triage",
+      "database": {
+        "enforced_in": [
+          "CSC_API.CHECK_CLASSIFICATION"
+        ],
+        "error": "ORA-20108"
+      },
+      "ui": "Choosing High shows the rule and moves to the reason field.",
+      "source": "docs/plans/20 (Astra catalogue), examples/csc/sql/03_packages.sql",
+      "acceptance": [
+        {
+          "id": "CSC-BR-008.AC1",
+          "as": "the coordinator",
+          "given": "a case is in Triage",
+          "when": "they choose High with no reason and click Assign",
+          "then": "refused: CSC-BR-008; with a reason it is assigned",
+          "tests": [
+            "high_priority_needs_reason"
+          ],
+          "uat": {
+            "check": true,
+            "result": "pass",
+            "note": "accepted as a set after reading the test report and checklist",
+            "by": "richard",
+            "at": "2026-12-03 07:58"
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "accepted as a set after reading the report",
+        "by": "owner",
+        "at": "2026-12-03 07:55"
+      }
+    },
+    {
+      "id": "CSC-BR-009",
+      "title": "Assignee is an active officer in the office",
+      "statement": "The assignee must be an active officer in the case's office.",
+      "stages": "Triage, Assigned",
+      "database": {
+        "enforced_in": [
+          "CSC_API.CHECK_OFFICER (assign_case, reassign_case)"
+        ],
+        "error": "ORA-20109"
+      },
+      "ui": "Officer list of values from CSC_OFFICER_V (own office, active officers).",
+      "source": "docs/plans/20 (Astra catalogue), examples/csc/sql/03_packages.sql",
+      "acceptance": [
+        {
+          "id": "CSC-BR-009.AC1",
+          "as": "the coordinator",
+          "given": "a case is in Triage",
+          "when": "they open the officer list",
+          "then": "only active Alder officers are offered (the former officer is not); anyone else is refused with CSC-BR-009",
+          "tests": [
+            "assignee_must_be_active_officer_in_office",
+            "05_coordinator_can_assign"
+          ],
+          "uat": {
+            "check": true,
+            "result": "pass",
+            "note": "accepted as a set after reading the test report and checklist",
+            "by": "richard",
+            "at": "2026-12-03 07:58"
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "accepted as a set after reading the report",
+        "by": "owner",
+        "at": "2026-12-03 07:55"
+      }
+    },
+    {
+      "id": "CSC-BR-010",
+      "title": "Reassign only before work starts",
+      "statement": "A case can be reassigned only while ASSIGNED.",
+      "stages": "Assigned",
+      "database": {
+        "enforced_in": [
+          "CSC_API.REASSIGN_CASE"
+        ],
+        "error": "ORA-20110"
+      },
+      "ui": "Reassign field and button only in the Assigned section, for coordinators.",
+      "source": "docs/plans/20 (Astra catalogue), examples/csc/sql/03_packages.sql",
+      "acceptance": [
+        {
+          "id": "CSC-BR-010.AC1",
+          "as": "the coordinator",
+          "given": "case 1003 is Assigned and case 1004 is In progress",
+          "when": "they reassign each",
+          "then": "1003 can be reassigned; 1004 cannot (CSC-BR-010)",
+          "tests": [
+            "reassign_only_before_work_starts"
+          ],
+          "uat": {
+            "check": true,
+            "result": "pass",
+            "note": "accepted as a set after reading the test report and checklist",
+            "by": "richard",
+            "at": "2026-12-03 07:58"
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "accepted as a set after reading the report",
+        "by": "owner",
+        "at": "2026-12-03 07:55"
+      }
+    },
+    {
+      "id": "CSC-BR-011",
+      "title": "Only the assignee works the case",
+      "statement": "Only the current assignee starts work and edits and submits the resolution.",
+      "stages": "Assigned, Resolve",
+      "database": {
+        "enforced_in": [
+          "CSC_API.REQUIRE_ASSIGNEE"
+        ],
+        "error": "ORA-20111"
+      },
+      "ui": "Other officers see the Resolve section read only.",
+      "source": "docs/plans/20 (Astra catalogue), examples/csc/sql/03_packages.sql",
+      "acceptance": [
+        {
+          "id": "CSC-BR-011.AC1",
+          "as": "officer B (CSC_OFFICER_B)",
+          "given": "case 1004 is assigned to officer A",
+          "when": "they open it",
+          "then": "Resolve is read only and its buttons are disabled; the database refuses with CSC-BR-011",
+          "tests": [
+            "06_other_officer_read_only",
+            "only_assignee_works_case"
+          ],
+          "uat": {
+            "check": true,
+            "result": "pass",
+            "note": "accepted as a set after reading the test report and checklist",
+            "by": "richard",
+            "at": "2026-12-03 07:58"
+          }
+        },
+        {
+          "id": "CSC-BR-011.AC2",
+          "as": "officer A (CSC_OFFICER_A)",
+          "given": "case 1003 is assigned to them",
+          "when": "they open it",
+          "then": "Start work is enabled and Resolve becomes their step after starting",
+          "tests": [
+            "full_lifecycle_closes_with_history"
+          ],
+          "uat": {
+            "check": true,
+            "result": "pass",
+            "note": "accepted as a set after reading the test report and checklist",
+            "by": "richard",
+            "at": "2026-12-03 07:58"
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "accepted as a set after reading the report",
+        "by": "owner",
+        "at": "2026-12-03 07:55"
+      }
+    },
+    {
+      "id": "CSC-BR-012",
+      "title": "Workflow order",
+      "statement": "Status changes follow DRAFT, TRIAGE, ASSIGNED, IN_PROGRESS, REVIEW, CLOSED (REVIEW back to IN_PROGRESS).",
+      "stages": "all",
+      "database": {
+        "enforced_in": [
+          "CSC_API.REQUIRE_STATUS",
+          "CHECK CSC_CASE_STATUS_CK"
+        ],
+        "error": "ORA-20112"
+      },
+      "ui": "Chevrons navigate only; they never change status. Later stages cannot be opened.",
+      "source": "docs/plans/20 (Astra catalogue), examples/csc/sql/03_packages.sql",
+      "acceptance": [
+        {
+          "id": "CSC-BR-012.AC1",
+          "as": "any user",
+          "given": "a case is open",
+          "when": "they click each chevron, including a later stage",
+          "then": "done stages and the current one open; a later stage says it comes later; clicking never changes the status; the gold underline shows the section shown",
+          "tests": [
+            "04_officer_cannot_assign",
+            "08_supervisor_return_needs_reason_then_close"
+          ],
+          "uat": {
+            "check": true,
+            "result": "pass",
+            "note": "accepted as a set after reading the test report and checklist",
+            "by": "richard",
+            "at": "2026-12-03 07:58"
+          }
+        },
+        {
+          "id": "CSC-BR-012.AC2",
+          "as": "any account",
+          "given": "a case is in Triage",
+          "when": "it tries to jump to a later status through the API",
+          "then": "refused with CSC-BR-012",
+          "tests": [
+            "skipped_stage_refused"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "accepted as a set after reading the report",
+        "by": "owner",
+        "at": "2026-12-03 07:55"
+      }
+    },
+    {
+      "id": "CSC-BR-013",
+      "title": "Resolution complete",
+      "statement": "A resolution needs a work summary, a supported code and outcome text.",
+      "stages": "Resolve",
+      "database": {
+        "enforced_in": [
+          "CSC_API.SAVE_RESOLUTION, SUBMIT_RESOLUTION",
+          "CHECK CSC_CASE_RESOLUTION_CK"
+        ],
+        "error": "ORA-20113"
+      },
+      "ui": "Resolution poplist; the message names the missing fields.",
+      "source": "docs/plans/20 (Astra catalogue), examples/csc/sql/03_packages.sql",
+      "acceptance": [
+        {
+          "id": "CSC-BR-013.AC1",
+          "as": "officer A",
+          "given": "case 1004 is In progress",
+          "when": "they submit the resolution with a field missing",
+          "then": "refused: CSC-BR-013 names the missing fields; complete, it goes to Review",
+          "tests": [
+            "resolution_needs_summary_code_text"
+          ],
+          "uat": {
+            "check": true,
+            "result": "pass",
+            "note": "accepted as a set after reading the test report and checklist",
+            "by": "richard",
+            "at": "2026-12-03 07:58"
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "accepted as a set after reading the report",
+        "by": "owner",
+        "at": "2026-12-03 07:55"
+      }
+    },
+    {
+      "id": "CSC-BR-014",
+      "title": "No self-review",
+      "statement": "A person cannot review a resolution they submitted, even holding both roles.",
+      "stages": "Review",
+      "database": {
+        "enforced_in": [
+          "CSC_API.CHECK_REVIEWER",
+          "CHECK CSC_CASE_FOUR_EYES_CK"
+        ],
+        "error": "ORA-20114"
+      },
+      "ui": "Next step says 'a supervisor other than <officer>'; Close and Return are disabled for them.",
+      "source": "docs/plans/20 (Astra catalogue), examples/csc/sql/03_packages.sql",
+      "acceptance": [
+        {
+          "id": "CSC-BR-014.AC1",
+          "as": "Dana Dual (CSC_DUAL_A, officer and supervisor)",
+          "given": "case 1008 is in Review with Dana's own resolution",
+          "when": "they open it",
+          "then": "Close case and Return to officer are disabled; the next step names another supervisor; the database refuses with CSC-BR-014",
+          "tests": [
+            "07_no_self_review",
+            "no_self_review_even_with_both_roles"
+          ],
+          "uat": {
+            "check": true,
+            "result": "pass",
+            "note": "accepted as a set after reading the test report and checklist",
+            "by": "richard",
+            "at": "2026-12-03 07:58"
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "accepted as a set after reading the report",
+        "by": "owner",
+        "at": "2026-12-03 07:55"
+      }
+    },
+    {
+      "id": "CSC-BR-015",
+      "title": "Return needs a reason",
+      "statement": "Returning a case needs a reason.",
+      "stages": "Review",
+      "database": {
+        "enforced_in": [
+          "CSC_API.RETURN_CASE"
+        ],
+        "error": "ORA-20115"
+      },
+      "ui": "Comment field labelled with the rule; the refusal names it.",
+      "source": "docs/plans/20 (Astra catalogue), examples/csc/sql/03_packages.sql",
+      "acceptance": [
+        {
+          "id": "CSC-BR-015.AC1",
+          "as": "the supervisor (CSC_SUP_A)",
+          "given": "case 1005 is in Review",
+          "when": "they click Return to officer with no reason",
+          "then": "refused: CSC-BR-015; nothing changes",
+          "tests": [
+            "08_supervisor_return_needs_reason_then_close",
+            "return_needs_reason"
+          ],
+          "uat": {
+            "check": true,
+            "result": "pass",
+            "note": "accepted as a set after reading the test report and checklist",
+            "by": "richard",
+            "at": "2026-12-03 07:58"
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "accepted as a set after reading the report",
+        "by": "owner",
+        "at": "2026-12-03 07:55"
+      }
+    },
+    {
+      "id": "CSC-BR-016",
+      "title": "Return keeps the work",
+      "statement": "A returned case resumes with the same assignee and its resolution kept.",
+      "stages": "Review, Resolve",
+      "database": {
+        "enforced_in": [
+          "CSC_API.RETURN_CASE (check_officer)"
+        ],
+        "error": "ORA-20116"
+      },
+      "ui": "Resolve shows the return reason and the earlier text.",
+      "source": "docs/plans/20 (Astra catalogue), examples/csc/sql/03_packages.sql",
+      "acceptance": [
+        {
+          "id": "CSC-BR-016.AC1",
+          "as": "officer B",
+          "given": "case 1007 was returned to them",
+          "when": "they open it",
+          "then": "the return reason and their earlier resolution are shown; they can resubmit",
+          "tests": [
+            "return_keeps_assignee_and_resolution"
+          ],
+          "uat": {
+            "check": true,
+            "result": "pass",
+            "note": "accepted as a set after reading the test report and checklist",
+            "by": "richard",
+            "at": "2026-12-03 07:58"
+          }
+        },
+        {
+          "id": "CSC-BR-016.AC2",
+          "as": "the supervisor",
+          "given": "the assignee of a Review case is no longer active",
+          "when": "they try to return it",
+          "then": "refused with CSC-BR-016",
+          "tests": [
+            "return_refused_when_assignee_inactive"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "accepted as a set after reading the report",
+        "by": "owner",
+        "at": "2026-12-03 07:55"
+      }
+    },
+    {
+      "id": "CSC-BR-017",
+      "title": "Closing needs a comment",
+      "statement": "Closing needs a review comment and records who closed it and when.",
+      "stages": "Review, Closed",
+      "database": {
+        "enforced_in": [
+          "CSC_API.CLOSE_CASE",
+          "CHECK CSC_CASE_CLOSED_CK"
+        ],
+        "error": "ORA-20117"
+      },
+      "ui": "Closed section shows who closed it and when.",
+      "source": "docs/plans/20 (Astra catalogue), examples/csc/sql/03_packages.sql",
+      "acceptance": [
+        {
+          "id": "CSC-BR-017.AC1",
+          "as": "the supervisor",
+          "given": "a case is in Review",
+          "when": "they close it with a comment (and try once without)",
+          "then": "without: refused, CSC-BR-017; with: Closed, and the Closed section shows who closed it and when",
+          "tests": [
+            "close_needs_comment",
+            "08_supervisor_return_needs_reason_then_close"
+          ],
+          "uat": {
+            "check": true,
+            "result": "pass",
+            "note": "accepted as a set after reading the test report and checklist",
+            "by": "richard",
+            "at": "2026-12-03 07:58"
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "accepted as a set after reading the report",
+        "by": "owner",
+        "at": "2026-12-03 07:55"
+      }
+    },
+    {
+      "id": "CSC-BR-018",
+      "title": "Closed is final",
+      "statement": "Closed cases cannot be changed or receive notes.",
+      "stages": "Closed",
+      "database": {
+        "enforced_in": [
+          "CSC_API.LOCK_CASE (status check)"
+        ],
+        "error": "ORA-20118"
+      },
+      "ui": "Every section read only; note entry disabled.",
+      "source": "docs/plans/20 (Astra catalogue), examples/csc/sql/03_packages.sql",
+      "acceptance": [
+        {
+          "id": "CSC-BR-018.AC1",
+          "as": "any user",
+          "given": "case 1006 is Closed",
+          "when": "they open it",
+          "then": "every section is read only and Add note is disabled; the database refuses changes with CSC-BR-018",
+          "tests": [
+            "closed_case_cannot_change",
+            "08_supervisor_return_needs_reason_then_close"
+          ],
+          "uat": {
+            "check": true,
+            "result": "pass",
+            "note": "accepted as a set after reading the test report and checklist",
+            "by": "richard",
+            "at": "2026-12-03 07:58"
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "accepted as a set after reading the report",
+        "by": "owner",
+        "at": "2026-12-03 07:55"
+      }
+    },
+    {
+      "id": "CSC-BR-019",
+      "title": "Notes need text",
+      "statement": "A note needs text and is added only by an operational role before closure.",
+      "stages": "all",
+      "database": {
+        "enforced_in": [
+          "CSC_API.ADD_NOTE"
+        ],
+        "error": "ORA-20119"
+      },
+      "ui": "Note entry only when ADD_NOTE is allowed.",
+      "source": "docs/plans/20 (Astra catalogue), examples/csc/sql/03_packages.sql",
+      "acceptance": [
+        {
+          "id": "CSC-BR-019.AC1",
+          "as": "an operational user",
+          "given": "a case is open, not closed",
+          "when": "they add a note with no text, then with text",
+          "then": "empty: refused, CSC-BR-019; with text: the note appears with who and when",
+          "tests": [
+            "note_needs_text",
+            "note_added_with_event"
+          ],
+          "uat": {
+            "check": true,
+            "result": "pass",
+            "note": "accepted as a set after reading the test report and checklist",
+            "by": "richard",
+            "at": "2026-12-03 07:58"
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "accepted as a set after reading the report",
+        "by": "owner",
+        "at": "2026-12-03 07:55"
+      }
+    },
+    {
+      "id": "CSC-BR-020",
+      "title": "Notes and history are append only",
+      "statement": "Application accounts cannot edit or delete notes and history.",
+      "stages": "all",
+      "database": {
+        "enforced_in": [
+          "Grants: SELECT only on CSC_NOTE, CSC_CASE_EVENT"
+        ],
+        "error": "ORA-01031 / ORA-41900"
+      },
+      "ui": "Notes and history are display-only lists.",
+      "source": "docs/plans/20 (Astra catalogue), examples/csc/sql/03_packages.sql",
+      "acceptance": [
+        {
+          "id": "CSC-BR-020.AC1",
+          "as": "any application account",
+          "given": "notes and history exist",
+          "when": "it tries to update or delete them in the database",
+          "then": "refused (no privilege); the screen shows them as display-only lists",
+          "tests": [
+            "notes_and_history_append_only"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "accepted as a set after reading the report",
+        "by": "owner",
+        "at": "2026-12-03 07:55"
+      }
+    },
+    {
+      "id": "CSC-BR-021",
+      "title": "No lost updates",
+      "statement": "A stale screen cannot overwrite someone else's change.",
+      "stages": "all",
+      "database": {
+        "enforced_in": [
+          "CSC_API.LOCK_CASE (SELECT FOR UPDATE, VERSION_NO)"
+        ],
+        "error": "ORA-20121"
+      },
+      "ui": "The message says to query the case again.",
+      "source": "docs/plans/20 (Astra catalogue), examples/csc/sql/03_packages.sql",
+      "acceptance": [
+        {
+          "id": "CSC-BR-021.AC1",
+          "as": "two users",
+          "given": "both opened the same case",
+          "when": "the second saves after the first",
+          "then": "refused: CSC-BR-021, query the case again; nothing is overwritten",
+          "tests": [
+            "stale_version_refused"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "accepted as a set after reading the report",
+        "by": "owner",
+        "at": "2026-12-03 07:55"
+      }
+    },
+    {
+      "id": "CSC-BR-022",
+      "title": "Every change is recorded",
+      "statement": "Every successful change writes its actor, time, action and new version in the same transaction.",
+      "stages": "all",
+      "database": {
+        "enforced_in": [
+          "CSC_API.RECORD",
+          "CSC_CASE_EVENT",
+          "Unified audit CSC_DATA_AUD"
+        ],
+        "error": "(none: a failure rolls back)"
+      },
+      "ui": "History panel shows each event.",
+      "source": "docs/plans/20 (Astra catalogue), examples/csc/sql/03_packages.sql",
+      "acceptance": [
+        {
+          "id": "CSC-BR-022.AC1",
+          "as": "any user",
+          "given": "they made changes",
+          "when": "they open History",
+          "then": "each change is listed with who, when and what",
+          "tests": [
+            "every_change_has_its_event",
+            "03_intake_creates_and_submits"
+          ],
+          "uat": {
+            "check": true,
+            "result": "pass",
+            "note": "accepted as a set after reading the test report and checklist",
+            "by": "richard",
+            "at": "2026-12-03 07:58"
+          }
+        },
+        {
+          "id": "CSC-BR-022.AC2",
+          "as": "any account",
+          "given": "a change is refused",
+          "when": "the transaction ends",
+          "then": "nothing of it is left: no row, no event",
+          "tests": [
+            "refused_change_leaves_nothing",
+            "audit_records_api_calls"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "accepted as a set after reading the report",
+        "by": "owner",
+        "at": "2026-12-03 07:55"
+      }
+    },
+    {
+      "id": "CSC-BR-023",
+      "title": "Writes only through the API",
+      "statement": "Application accounts change data only through CSC_API.",
+      "stages": "all",
+      "database": {
+        "enforced_in": [
+          "Grants: no INSERT, UPDATE, DELETE on tables",
+          "CSC_OWNER cannot log in"
+        ],
+        "error": "ORA-01031 / ORA-41900"
+      },
+      "ui": "Every button calls one CSC_API procedure.",
+      "source": "docs/plans/20 (Astra catalogue), examples/csc/sql/03_packages.sql",
+      "acceptance": [
+        {
+          "id": "CSC-BR-023.AC1",
+          "as": "any application account",
+          "given": "it is logged in",
+          "when": "it inserts or updates case tables directly",
+          "then": "refused (no privilege); only CSC_API changes data; the owner account cannot log in",
+          "tests": [
+            "no_direct_dml_on_cases",
+            "owner_cannot_log_in"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "accepted as a set after reading the report",
+        "by": "owner",
+        "at": "2026-12-03 07:55"
+      }
+    },
+    {
+      "id": "CSC-BR-024",
+      "title": "Identity set by the database",
+      "statement": "Case number, creator and office come from the database and never change.",
+      "stages": "Capture",
+      "database": {
+        "enforced_in": [
+          "CSC_API.CREATE_CASE",
+          "No setters; no table DML"
+        ],
+        "error": "(none: direct DML refused)"
+      },
+      "ui": "Case number, office and creator are display only.",
+      "source": "docs/plans/20 (Astra catalogue), examples/csc/sql/03_packages.sql",
+      "acceptance": [
+        {
+          "id": "CSC-BR-024.AC1",
+          "as": "intake A",
+          "given": "they save a new case",
+          "when": "they look at the summary",
+          "then": "case number, office and creator are filled in by the database and cannot be edited",
+          "tests": [
+            "identity_set_by_database",
+            "03_intake_creates_and_submits"
+          ],
+          "uat": {
+            "check": true,
+            "result": "pass",
+            "note": "accepted as a set after reading the test report and checklist",
+            "by": "richard",
+            "at": "2026-12-03 07:58"
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "accepted as a set after reading the report",
+        "by": "owner",
+        "at": "2026-12-03 07:55"
+      }
+    }
+  ],
+  "signoff": {
+    "by": "richard",
+    "at": "2026-12-03 07:57",
+    "fingerprint": "b87adc5bff546729",
+    "rule_count": 24,
+    "note": ""
+  },
+  "uat_signoff": {
+    "by": "richard",
+    "at": "2026-12-03 07:59",
+    "fingerprint": "b87adc5bff546729",
+    "tests_passed": 43,
+    "note": ""
+  }
+}

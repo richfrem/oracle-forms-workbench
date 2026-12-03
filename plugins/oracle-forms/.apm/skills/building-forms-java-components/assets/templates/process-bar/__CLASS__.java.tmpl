@@ -19,6 +19,7 @@ import oracle.forms.ui.VBean;
  * From PL/SQL (properties are strings):
  *   SET_CUSTOM_PROPERTY('BLOCK.ITEM', 1, 'STAGES', 'Draft|Submitted|Decision');
  *   SET_CUSTOM_PROPERTY('BLOCK.ITEM', 1, 'STATES', 'done|current|todo');
+ *   SET_CUSTOM_PROPERTY('BLOCK.ITEM', 1, 'SELECTED', '2');     -- optional: the stage being shown
  *   SET_CUSTOM_PROPERTY('BLOCK.ITEM', 1, 'FONT_SIZE', '14');
  *   GET_CUSTOM_PROPERTY('BLOCK.ITEM', 1, 'DESCRIPTION')   -- "Draft: done; Submitted: current; ..."
  * To PL/SQL: a click on a stage raises WHEN-CUSTOM-ITEM-EVENT with event STAGE_CLICKED and the
@@ -31,6 +32,7 @@ public class ${CLASS} extends VBean {
 
     public static final ID STAGES = ID.registerProperty("STAGES");
     public static final ID STATES = ID.registerProperty("STATES");
+    public static final ID SELECTED = ID.registerProperty("SELECTED");
     public static final ID FONT_SIZE = ID.registerProperty("FONT_SIZE");
     public static final ID DESCRIPTION = ID.registerProperty("DESCRIPTION");
     public static final ID STAGE_CLICKED = ID.registerProperty("STAGE_CLICKED");
@@ -48,6 +50,7 @@ public class ${CLASS} extends VBean {
     public void init(IHandler h) {
         super.init(h);
         handler = h;
+        setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
         // Registered here, not in the constructor, so no 'this' escapes before construction ends.
         addMouseListener(new MouseAdapter() {
             @Override
@@ -64,6 +67,8 @@ public class ${CLASS} extends VBean {
             painter.setStages(v);
         } else if (STATES.equals(id)) {
             painter.setStates(v);
+        } else if (SELECTED.equals(id)) {
+            painter.setSelected(v.trim().isEmpty() ? 0 : Integer.parseInt(v.trim()));
         } else if (FONT_SIZE.equals(id)) {
             painter.setFont(new Font("BC Sans", Font.PLAIN, Integer.parseInt(v.trim())));
         } else {

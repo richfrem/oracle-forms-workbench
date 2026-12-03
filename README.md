@@ -1,8 +1,10 @@
 # Oracle Forms Workbench
 
+> **Current focus (2026-12-03):** agent skills for **Oracle Forms 14c** (the `oracle-forms` plugin) and the example apps that prove them ([FEL](examples/fel/README.md), [CSC](examples/csc/README.md)): rules first, database and form tests, owner sign-off and UAT. See the [vision](docs/vision.md) and [roadmap](docs/plans/ROADMAP.md). The native Rust workbench below is kept as is; no further work goes into it.
+
 A native Rust development workbench for **Oracle Forms & Reports**: open existing artifacts, convert them to XML, design and modify forms, run them against a database, and compile and view the updated forms in **Oracle Fusion Middleware**. XML and PL/SQL also make the workflow accessible to AI coding agents.
 
-**The milestone: a working form-authoring loop across two runtimes.** Forms designed or edited as XML can be previewed and executed by the Rust runtime, then converted to FMB, compiled to FMX, and launched in the real Oracle Forms 14c client through the optional reference environment. Employee Directory, Orders, and Sales have exercised this pipeline; detailed evidence and remaining gaps are in the [implementation status](docs/plans/10-NEXT-PHASE-SESSION-PROMPT.md).
+**The milestone: a working form-authoring loop across two runtimes.** Forms designed or edited as XML can be previewed and executed by the Rust runtime, then converted to FMB, compiled to FMX, and launched in the real Oracle Forms 14c client through the optional reference environment. Employee Directory, Orders, and Sales have exercised this pipeline; detailed evidence and remaining gaps are in the [implementation status](docs/plans/cancelled/10-NEXT-PHASE-SESSION-PROMPT.md).
 
 The native workbench requires **no JVM, Node.js, Oracle Forms installation, or Oracle Client libraries**. Official Oracle conversion, compilation, and desktop execution use a separate, optional toolchain.
 
@@ -161,6 +163,17 @@ The process bar's states, drawn headless by the component's build (no Forms need
 
 How: [modern look and design system](plugins/oracle-forms/.apm/skills/compiling-and-running-oracle-forms/references/modern-look-and-design-system.md) and [Java components](plugins/oracle-forms/.apm/skills/building-forms-java-components/SKILL.md).
 
+### Workflow navigation instead of tabs (CSC example)
+
+The [CSC example app](examples/csc/README.md) replaces a many-tab screen with the stage bar: each chevron shows
+only its stage's section, the record's status and the user's role choose where it opens, and the gold
+underline shows the section being viewed. Every refusal names its business rule (`CSC-BR-008: ...`); the
+24 rules, each with acceptance criteria, are tied to the database and to 43 passing tests (35 database,
+8 form) in HTML rules and test reports; the owner reviewed and signed off the rules, then UAT, with the
+same criteria ([UAT checklist](examples/csc/UAT-CHECKLIST.md)).
+
+![CSC stage bar: states and the section shown](examples/csc/screenshots/07-process-bar-states-preview.png)
+
 ### The native workbench and the Oracle reference workflow
 
 Current captures of the native workbench and the Oracle reference workflow. Rust and Oracle use different themes, zoom, and date formatting; these screenshots demonstrate the workflow rather than exact visual parity.
@@ -230,6 +243,7 @@ Versioned XML save, compilation mode, connection fields, and environment checks.
 │   └── oracle-forms-server/  # Axum APIs, editing/saving, sessions, optional Oracle bridge
 ├── ui/                       # Vanilla HTML/CSS/JS frontend
 ├── samples/                  # Shared fixtures and one saved XML per form
+├── examples/csc/             # Second example app (civic service cases): chevron sections instead of tabs, rules catalogue, rule-tagged tests
 ├── examples/fel/             # Example app (field equipment loans): SQL, data, Forms generator, tests; setup in examples/fel/README.md (samples/ stays the workbench's fixture folder)
 │
 ├── plugins/oracle-forms/     # Agent skills for Oracle Forms & Reports 14c (the single source of truth for setup how-to)
@@ -264,7 +278,7 @@ Versioned XML save, compilation mode, connection fields, and environment checks.
 
 Save Form updates the form's one XML file in place and never modifies a binary `.fmb`. If only the lossy model summary is available and the XML file already exists, it writes a numbered `_edited_<n>_fmb.xml` instead, so a complete XML is never replaced by a partial one. Item edits can patch the original XML while retaining unmodeled content (`patchedOriginal`); newly authored forms, structural regeneration, and binary-derived exports may use a potentially lossy model summary (`summary`). The Oracle launcher stages its own copy and logs compatibility adjustments before conversion. Generated FMB/FMX staging files remain under ignored `temp/`.
 
-Remaining work includes exact Oracle font/theme/zoom/DPI parity, persistence of UI-only font edits, broader built-in and dependency coverage, complex tab/overlay behavior, a dedicated menu inspector, and full report layout round trips. See the [roadmap](docs/plans/06-IMPLEMENTATION-ROADMAP-AND-MILESTONES.md) and [continuation status](docs/plans/10-NEXT-PHASE-SESSION-PROMPT.md) for completed, partial, and unverified work.
+Remaining work includes exact Oracle font/theme/zoom/DPI parity, persistence of UI-only font edits, broader built-in and dependency coverage, complex tab/overlay behavior, a dedicated menu inspector, and full report layout round trips. See the [roadmap](docs/plans/done/06-IMPLEMENTATION-ROADMAP-AND-MILESTONES.md) and [continuation status](docs/plans/cancelled/10-NEXT-PHASE-SESSION-PROMPT.md) for completed, partial, and unverified work.
 
 ## Development checks
 
@@ -291,13 +305,16 @@ Node is only used here for frontend regression tests; the native application has
 - **[Testing Forms apps](plugins/oracle-forms/.apm/skills/testing-oracle-forms-apps/SKILL.md)**: Drive a running form in FSAL without screenshots (accessibility tree, `java.awt.Robot`, a test-mode trace, SQL), business scenarios with refusal cases, Robot Framework suites on the Mac or in a `linux/amd64` Xvfb container, test screenshots.
 - **[Key findings for building and testing Forms apps](AGENTS.md#building-and-testing-forms-apps-key-findings)**: role-based UI is presentation, not access control; `otherparams` for form parameters; font size units; key maps; headless test lessons; generated test passwords.
 - **[Containers and networks](architecture.md#containers-and-networks-including-the-test-runner)**: the Forms, database and test-runner containers, the two Podman networks, and why attaching a network needs a Forms restart.
+- **[CSC example app](examples/csc/README.md)**: Civic Service Cases, a six-stage case workflow where the chevrons replace tabs; 24 business rules tied to the database and to 35 tagged tests, with HTML rules and test reports and owner sign-off. Setup: `examples/csc/SETUP.md`.
+- **[Business rules and tests](plugins/oracle-forms/.apm/skills/testing-oracle-forms-apps/references/business-rules-and-tests.md)**: rules and their acceptance criteria first, in one JSON with the owner's review and UAT results; rule IDs in database errors and tests; `manage_rules.py` check, report, review, uat, checklist and sign-off. Owner guide: [owner-signoff-and-uat-guide.md](plugins/oracle-forms/.apm/skills/testing-oracle-forms-apps/references/owner-signoff-and-uat-guide.md); test layers: [test-layers-and-coverage.md](plugins/oracle-forms/.apm/skills/testing-oracle-forms-apps/references/test-layers-and-coverage.md).
+- **Skills from other repositories**: authoring audits, `orchestrating-agent-work` and `cli-agent` come from `richfrem/agent-plugins-skills`; the theme and BC Sans from `richfrem/bc-gov-design-system`.
 - **[FEL example app](examples/fel/README.md)**: A small Forms 14c app built with these skills: owner/role/VPD database with five fictional test accounts, BC design system theme, search and request forms, menu, database tests and UI scenarios. Setup: passwords in `.env`, `examples/fel/install.sh`, `examples/fel/forms/build_forms.sh`. It lives in `examples/` because `samples/` is the fixture folder the Rust workbench scans.
 - **[Native Rust Workbench Architecture](plugins/oracle-forms/.apm/skills/setting-up-oracle-testbed/references/native-rust-workbench-architecture.md)**: Active system architecture, delivered capabilities, and technical roadmap.
 - **[System Dependencies & SBOM](DEPENDENCIES.md)**: Complete dependency audit for Rust workspace, Podman container, and host systems.
 - **[Running Official Forms Builder GUI](plugins/oracle-forms/.apm/skills/setting-up-oracle-testbed/references/forms-builder-gui.md)**: Launching native Oracle Forms Builder (`frmbld`) for visual ground-truth comparison: verified on Windows 11 inside WSL2 (WSLg), original method on macOS via XQuartz (12c; the 14c command is not yet verified on a Mac).
 - **[Forms & Reports 14c Testing Guide](plugins/oracle-forms/.apm/skills/setting-up-oracle-testbed/references/forms-and-reports-testing-guide.md)**: Full verification blueprint for Forms 14c, Reports Server, FSAL live execution, and 23ai Database integration.
 - **[System Architecture](architecture.md)**: Data pipelines, crate contracts, coordinate math, and sequence diagrams.
-- **[Dual-Engine Vision & Plan 14](docs/plans/vision.md)**: Positioning the Rust workbench as a modern `frmbld` replacement alongside the Oracle 14c outer loop ([Plan 14](docs/plans/14-MODERN-IDE-DUAL-ENGINE-PLAN.md)).
+- **[Vision](docs/vision.md)**, **[roadmap](docs/plans/ROADMAP.md)** and **[plans board](docs/plans/README.md)**: agent skills for building, testing and modernizing Forms 14c apps, proven on the example apps; plans as a kanban (backlog, in progress, done, cancelled). The native Rust workbench track is closed ([cancelled](docs/plans/cancelled/README.md)).
 - **[Agent Guidelines](AGENTS.md)**: Rules and invariants for automated coding agents.
 - **[Setup index](plugins/oracle-forms/.apm/skills/setting-up-oracle-testbed/references/index.md)**: Every setup, run, test, and troubleshooting page in one list.
 

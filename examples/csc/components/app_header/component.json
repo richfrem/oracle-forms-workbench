@@ -1,0 +1,50 @@
+{
+  "name": "AppHeader",
+  "package": "csc.components",
+  "class": "csc.components.AppHeader",
+  "kind": "page-header",
+  "jar": "csc_app_header.jar",
+  "preview_class": "csc.components.AppHeaderPreview",
+  "java_release": 17,
+  "bean_area": {
+    "width": 1400,
+    "height": 56
+  },
+  "properties": [
+    {
+      "name": "TITLE",
+      "direction": "set",
+      "example": "Field equipment loans",
+      "meaning": "Application title (left)"
+    },
+    {
+      "name": "USER_TEXT",
+      "direction": "set",
+      "example": "Clerk A  |  Alder field office  |  Clerk",
+      "meaning": "Who and where (right)"
+    },
+    {
+      "name": "DESCRIPTION",
+      "direction": "get",
+      "example": "Field equipment loans / Clerk A  |  Alder field office  |  Clerk",
+      "meaning": "What the header shows, for tests"
+    }
+  ],
+  "events": [
+    {
+      "name": "HEADER_CLICKED",
+      "parameters": [
+        "AREA"
+      ],
+      "meaning": "The user clicked the header: AREA is TITLE or USER"
+    }
+  ],
+  "preview": {
+    "width": 1400,
+    "height": 56,
+    "cases": [
+      "Civic Service Cases;Cory Coordinator  |  Alder regional office  |  Coordinator",
+      "Civic Service Cases;Dana Dual  |  Alder regional office  |  Officer, Supervisor"
+    ]
+  }
+}

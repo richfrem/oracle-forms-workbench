@@ -211,6 +211,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.json_out:
         Path(args.json_out).write_text(json.dumps({
             "kind": "scenario", "name": sc["name"], "file": Path(args.scenario).name, "story": sc["story"],
+            "rules": sc.get("rules", []),
             "user": sc["launch"]["user"], "started": started, "finished": time.strftime("%Y-%m-%dT%H:%M:%S"),
             "status": "FAIL" if n_fail else "PASS",
             "steps": [{"status": r[0], "step": r[1], "expected": r[2], "actual": r[3]} for r in results],

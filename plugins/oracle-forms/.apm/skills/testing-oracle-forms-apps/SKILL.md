@@ -1,11 +1,11 @@
 ---
 name: testing-oracle-forms-apps
-description: "Tests running Oracle Forms applications end to end on macOS: writes and runs business scenarios (Given/When/Then, happy path and refusals) that drive the Forms Standalone Launcher (FSAL) without screenshots: the accessibility tree to find items, java.awt.Robot to act, a test-mode trace to see, SQL as the test user to prove. Also covers test screenshots and choosing tools (Robot Framework, SikuliX, Java Access Bridge, OATS). Use when asked to test, verify or demo a form or Forms app, drive its menus and buttons, check a role's buttons, or write UI tests. Not for compiling or launching forms (use compiling-and-running-oracle-forms), database objects (use working-with-oracle-database-objects) or Rust-vs-14c parity (use testing-forms-parity)."
+description: "Tests running Oracle Forms applications end to end on macOS: writes and runs business scenarios (Given/When/Then, happy path and refusals) that drive the Forms Standalone Launcher (FSAL) without screenshots: the accessibility tree to find items, java.awt.Robot to act, a test-mode trace to see, SQL as the test user to prove. Also covers test screenshots and choosing tools (Robot Framework, SikuliX, Java Access Bridge, OATS). Also keeps a business-rules catalogue (JSON) tied to the database and the tests, with an HTML rules report. Use when asked to test, verify or demo a form or Forms app, drive its menus and buttons, check a role's buttons, write UI tests, or document business rules against tests. Not for compiling or launching forms (use compiling-and-running-oracle-forms), database objects (use working-with-oracle-database-objects) or Rust-vs-14c parity (use testing-forms-parity)."
 ---
 
 # Testing Oracle Forms Apps
 
-Drives a live form in FSAL like a user and proves the result, with scenarios that a person can read and a script can run. Verified on the FEL example app (2026-12-03): 5 scenarios, 38 checks, all passed.
+Drives a live form in FSAL like a user and proves the result, with scenarios that a person can read and a script can run. Verified on the FEL example app (5 scenarios, 38 checks) and CSC (8 scenarios, 46 checks, plus 35 rule-tagged database tests), 2026-12-03, all passed.
 
 ## Contents
 
@@ -24,8 +24,7 @@ Drives a live form in FSAL like a user and proves the result, with scenarios tha
 ## Quick start
 
 ```bash
-set -a; source .env; set +a
-S=plugins/oracle-forms/.apm/skills/testing-oracle-forms-apps/scripts
+set -a; source .env; set +a; S=plugins/oracle-forms/.apm/skills/testing-oracle-forms-apps/scripts
 python3 $S/run_scenario.py examples/fel/tests/ui_scenarios/01_clerk_submits_request.json
 python3 $S/drive_fsal_ui.py list                                  # what is on screen, by role and label
 python3 $S/drive_fsal_ui.py --trace "$OFW_WORK_DIR/fel/ui-trace.log" click AXButton "Search"
@@ -35,9 +34,9 @@ python3 $S/drive_fsal_ui.py --trace "$OFW_WORK_DIR/fel/ui-trace.log" click AXBut
 
 1. Make sure the form can be tested: items have prompts, hints or labels; the form has a test-mode trace ([driving-and-testing-fsal.md](references/driving-and-testing-fsal.md#see-a-trace-test-mode-in-the-form)); it is compiled and deployed (compiling-and-running-oracle-forms).
 2. Explore once by hand with `drive_fsal_ui.py list` and single steps to learn the locators and trace messages.
-3. Write one scenario per business rule, happy path and refusals ([scenarios.md](references/scenarios.md)). `--dry-run` it.
+3. Write one scenario per business rule, happy path and refusals ([scenarios.md](references/scenarios.md)), tagged with the rule IDs from the app's rules catalogue ([business-rules-and-tests.md](references/business-rules-and-tests.md)). `--dry-run` it.
 4. Run it with `run_scenario.py`; read PASS/FAIL per step. On a failure, fix the form or the scenario, not the check.
-5. Build the HTML report and show the person the app or its screenshots ([reports-and-seeing-the-app.md](references/reports-and-seeing-the-app.md)); screenshot rules: [test-screenshots.md](references/test-screenshots.md).
+5. Build the test and rules reports and show them, with screenshots ([reports-and-seeing-the-app.md](references/reports-and-seeing-the-app.md), [test-screenshots.md](references/test-screenshots.md)); the owner then does UAT and signs off, guided by [owner-signoff-and-uat-guide.md](references/owner-signoff-and-uat-guide.md).
 6. Record what you ran and learned in the change log and the owning reference.
 
 ## Modes
@@ -58,7 +57,8 @@ Container and Robot details: [container-runner.md](references/container-runner.m
 | `scripts/drive_fsal_ui.py` | One step at a time: `list`, `click`, `dclick`, `fill`, `key`, `seq`; prints new trace lines, stops on an unexpected error |
 | `scripts/fsal_robot.java` | `java.awt.Robot` commands (run as a source file with `-Dapple.awt.UIElement=true`) |
 | `scripts/FsalHostLibrary.py` | Robot Framework keyword library over the same driver, with evidence screenshots |
-| `scripts/build_test_report.py` | One HTML page from scenario JSON, Robot `output.xml` files and screenshots (`assets/templates/test-report.html`) |
+| `scripts/build_test_report.py` | One HTML page from scenario JSON, an app's results JSON (`--results`), Robot `output.xml` files and screenshots (`assets/templates/test-report.html`) |
+| `scripts/manage_rules.py` | Business rules catalogue: `list`, `add`, `check` (rules without tests, unknown IDs, IDs in the SQL; `--require-uat`), `report` (HTML), `signoff` (owner: rules, then `--stage uat`) |
 
 ## Dependencies
 
@@ -75,6 +75,6 @@ Every scenario ends with `SUMMARY ...: N passed, 0 failed, 0 skipped`. Check [ac
 ## References
 
 - [driving-and-testing-fsal.md](references/driving-and-testing-fsal.md): find/act/see/prove, pitfalls • [scenarios.md](references/scenarios.md): scenario format and SQL checks
-- [reports-and-seeing-the-app.md](references/reports-and-seeing-the-app.md): HTML report, ways to see the app • [test-screenshots.md](references/test-screenshots.md): run folders, cleanup
-- [container-runner.md](references/container-runner.md): Robot on host and in a linux/amd64 Xvfb container • [test-frameworks.md](references/test-frameworks.md): tool comparison
+- [business-rules-and-tests.md](references/business-rules-and-tests.md): rules catalogue, rule IDs, rules report, sign-offs • [test-layers-and-coverage.md](references/test-layers-and-coverage.md): database, form and UAT layers, role checks, lessons • [owner-signoff-and-uat-guide.md](references/owner-signoff-and-uat-guide.md): the owner's steps and reply formats
+- [reports-and-seeing-the-app.md](references/reports-and-seeing-the-app.md): HTML report, ways to see the app • [test-screenshots.md](references/test-screenshots.md): run folders, cleanup • [container-runner.md](references/container-runner.md): Robot on host and in a linux/amd64 Xvfb container • [test-frameworks.md](references/test-frameworks.md): tool comparison
 - [dependencies.md](references/dependencies.md) • [acceptance-criteria.md](references/acceptance-criteria.md) • [testing-oracle-forms-apps-flow.mmd](references/testing-oracle-forms-apps-flow.mmd) • [test-architecture.mmd](references/test-architecture.mmd): host runners, testbed and runner containers, networks

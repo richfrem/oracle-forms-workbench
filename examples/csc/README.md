@@ -82,6 +82,8 @@ Open a case straight away: `csc_case.fmx --param "otherparams=CASE_ID=1004"`.
 
 Running in FSAL on Windows (WSL2 Podman), signed in as Ari Intake (Alder office) unless noted.
 
+[Case list filter behaviour and design decisions](filter/README.md)
+
 ![Case list with the Show, Status and Title filters](screenshots/01-case-list.png)
 
 ![Triage stage, read only: the intake user cannot set category, priority or assign](screenshots/02-triage-read-only-wrong-role.png)

@@ -12,6 +12,8 @@ Purpose:
     attributes are copied from the generated theme object library (bc-gov-design-system skill, oracle-forms
     mode); CSC_COMMON applies the exact colours at run time.
 
+Input: examples/csc/filter/case_list_where.sql supplies the CSC_SEARCH results predicate.
+
 Usage:
     python3 generate_csc_forms.py --theme <theme-dir>/bcds_theme_olb.xml --out <src-dir>
 
@@ -209,10 +211,8 @@ def search_form(theme_vas: List[ET.Element]) -> ET.Element:
              RecordVisualAttributeGroupName="BCDS_VA_CURRENT_RECORD", ShowScrollbar="true",
              ScrollbarCanvasName="CV", ScrollbarXPosition="1360", ScrollbarYPosition="206",
              ScrollbarLength=str(12 * ROW), ScrollbarWidth="16",
-             WhereClause="(:CTL.F_STATUS = 'ALL' OR status = :CTL.F_STATUS)"
-                         " AND (:CTL.F_TEXT IS NULL OR UPPER(title) LIKE '%' || UPPER(:CTL.F_TEXT) || '%')"
-                         " AND (:CTL.F_SCOPE = 'ALL' OR REGEXP_LIKE(csc_owner.csc_api.actions(case_id),"
-                         " 'SUBMIT_CASE|ASSIGN_CASE|START_WORK|SUBMIT_RESOLUTION|CLOSE_CASE'))",
+             WhereClause=" ".join((Path(__file__).resolve().parents[1] / "filter" / "case_list_where.sql")
+                                  .read_text(encoding="utf-8").splitlines()),
              OrderByClause="updated_at DESC, case_id DESC")
     cols = [("CASE_ID", "Case", 80, "Number", 10), ("STATUS", "Status", 130, "Char", 12),
             ("PRIORITY", "Priority", 90, "Char", 6), ("TITLE", "Title", 400, "Char", 100),

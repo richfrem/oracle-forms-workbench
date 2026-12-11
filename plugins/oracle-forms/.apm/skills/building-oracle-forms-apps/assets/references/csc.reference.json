@@ -1,0 +1,11 @@
+{
+  "reference": "examples/csc",
+  "note": "Hand-built app compared with the kit generated from its app.json. The kit builds the state machine only; the lists below say what is expected to differ and why. Edit this file, not the script, when the hand-built app changes.",
+  "hand_built": {"sql_dir": "sql", "tests": "tests/db_tests.py", "expected_tests": 35, "forms": ["csc_search", "csc_case", "csc_menu"]},
+  "hand_written_only": {
+    "procs": "API procedures that carry hand-written rules (save, notes, reasons, four-eyes); the kit generates one step per lifecycle transition",
+    "objects": "row security (VPD), audit trigger, case view with joins, officer view, category lookup data, chevron sections and side panel in the forms"
+  },
+  "screen_map": {"csc_search": "search", "csc_case": "item"},
+  "scratch_code": "csx"
+}

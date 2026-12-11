@@ -154,3 +154,22 @@ the same format from its triggers and packages, then write characterization test
 | Every rule shows "with a failing test" | The database was half installed (an open session blocked the uninstall), so most tests failed | End the app's sessions in the uninstall; reinstall; rerun |
 | A rule is "not named in the SQL" | The check builds IDs only from literal text | Add a `-- <ID>` comment where it is enforced |
 | A refusal test passes for the wrong reason | An earlier check refused first | Satisfy earlier checks; assert the rule ID in the message |
+
+
+## Gates and who signed (`gate`, `--actor`)
+
+`check` reports gaps; it cannot be a build gate, because before the build no tests exist (every rule counts as
+untested) and a missing sign-off is only a warning. Use `gate` instead:
+
+```bash
+python3 manage_rules.py gate <catalogue> --stage build          # rules signed off and fingerprint current; results ignored
+python3 manage_rules.py gate <catalogue> --stage uat --results <db.json> --results <scenario.json> [--require-human]
+```
+
+`--stage uat` also needs database tests and form tests, all passing, every rule tested, every UAT criterion passed
+or accepted one at a time (`uat --all` marks records `bulk` and is refused unless `--allow-bulk`) and a current UAT
+sign-off. `--actor human|simulated` on `signoff`, `review` and `uat` records who acted. The requestor signs off. A
+person's records are `human` (the default; older records count as human). An agent running its own rehearsal or eval
+is not a person: use `simulated`; the records are labelled, `gate` prints the run type, and a simulated run is never
+an acceptance by a person (`--require-human` refuses it). The scripts cannot prove who typed a command.
+Tests: `python3 -m unittest discover -s <skill>/tests -v` (14 cases).

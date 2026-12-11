@@ -1,7 +1,7 @@
 # Work status and next steps (FEL app, Forms skills, testing, Java components)
 
-Last updated: 2026-12-03 (evening). Priorities: [ROADMAP.md](ROADMAP.md); board: [README.md](README.md). Branch: `feat/csc-example-app`. Task lists: [19](in-progress/19-FEL-TESTING-RULES-AND-PROCESS-BAR.md),
-[20](in-progress/20-CSC-WORKFLOW-NAVIGATION-EXAMPLE-APP.md), [21](backlog/21-STANDARD-APP-BUILD-GRAPH-PROCESS.md).
+Last updated: 2026-12-03 (evening). Priorities: [ROADMAP.md](ROADMAP.md); board: [README.md](README.md). Branch: `feat/csc-example-app`. Task lists: [19](done/19-FEL-TESTING-RULES-AND-PROCESS-BAR.md) (closed), [24](backlog/24-FEL-TEST-RERUN-AND-REVIEW-FIXES.md),
+[20](done/20-CSC-WORKFLOW-NAVIGATION-EXAMPLE-APP.md) (done), [23](backlog/23-CSC-TABS-COMPARISON-AND-ROBOT-TESTS.md), [21](in-progress/21-STANDARD-APP-BUILD-GRAPH-PROCESS.md) (in progress).
 Done items: [FEL](done/FEL-APP-SKILLS-AND-JAVA-COMPONENTS-COMPLETED.md),
 [CSC and rules](done/CSC-EXAMPLE-APP-AND-RULES-COMPLETED.md).
 
@@ -44,7 +44,7 @@ with business rules visibly tied to how they are enforced and to the tests that 
 5. C6 (flagged): fold the header and process-bar patterns back into the `bc-gov-design-system` skill
    (that repo's release flow).
 6. Close-out (D): audits, second Codex review, owner demo.
-7. **Finish CSC variant 1** (plan [20](in-progress/20-CSC-WORKFLOW-NAVIGATION-EXAMPLE-APP.md)): `CSC_CASE_TABS` comparison screen,
+7. **Finish CSC variant 1** (now plan [23](backlog/23-CSC-TABS-COMPARISON-AND-ROBOT-TESTS.md); plan 20 is done): `CSC_CASE_TABS` comparison screen,
    Robot tests, screenshots; rerun FEL's scenarios (the driver's typing changed; not verified since).
 7b. **Plan 21 (backlog): standard build and modernize process**: app spec, `building-oracle-forms-apps` skill
    with an app kit, graph templates run with `orchestrating-agent-work`, owner sign-off before each build;

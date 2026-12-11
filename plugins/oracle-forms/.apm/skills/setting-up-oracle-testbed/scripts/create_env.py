@@ -11,6 +11,7 @@ Usage:
     python3 scripts/create_env.py            # create .env, prompt for empty values
     python3 scripts/create_env.py --force    # overwrite an existing .env (asks first)
     python3 scripts/create_env.py --generate # also generate the local test-account passwords that are empty
+    python3 scripts/create_env.py --generate --app demo   # also <DEMO>_TEST_PASSWORD and <DEMO>_BUILD_PASSWORD for a new app
 
     --generate fills only GENERATED_KEYS (fictional test accounts the testbed creates itself, such as the FEL
     and CSC example apps'; a key missing from an older .env is added) and only when they are empty; it never shows the values. Administrator passwords stay the
@@ -26,6 +27,7 @@ Notes:
 
 import argparse
 import getpass
+import re
 import secrets
 import shutil
 import string
@@ -113,8 +115,17 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--force", action="store_true", help="Overwrite an existing .env (asks first)")
     parser.add_argument("--generate", action="store_true",
                         help="Generate empty local test-account passwords (" + ", ".join(sorted(GENERATED_KEYS)) + ")")
+    parser.add_argument("--app", action="append", default=[],
+                        help="With --generate: also generate <CODE>_TEST_PASSWORD and <CODE>_BUILD_PASSWORD for an app "
+                             "built with building-oracle-forms-apps (code: 3-8 lowercase letters or digits; repeatable)")
     args = parser.parse_args(argv)
     interactive = sys.stdin.isatty()
+    generated_keys = set(GENERATED_KEYS)
+    for code in args.app:
+        if not re.fullmatch(r"[a-z][a-z0-9]{2,7}", code):
+            print(f"FAIL  --app {code}: use 3 to 8 lowercase letters or digits, starting with a letter.")
+            return 1
+        generated_keys |= {f"{code.upper()}_TEST_PASSWORD", f"{code.upper()}_BUILD_PASSWORD"}
 
     repo_root = find_repo_root(Path(__file__).resolve().parent)
     example = repo_root / "example.env"
@@ -148,7 +159,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.generate:
         # An older .env may predate a generated key (for example the CSC example app's): add it empty.
         present = {key for key, _ in rows if key}
-        for key in sorted(GENERATED_KEYS - present):
+        for key in sorted(generated_keys - present):
             rows.append((key, ""))
     filled = 0
     generated: List[str] = []
@@ -156,7 +167,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     for index, (key, value) in enumerate(rows):
         if key is None or value:
             continue
-        if args.generate and key in GENERATED_KEYS:
+        if args.generate and key in generated_keys:
             rows[index] = (key, generate_password())
             generated.append(key)
             continue

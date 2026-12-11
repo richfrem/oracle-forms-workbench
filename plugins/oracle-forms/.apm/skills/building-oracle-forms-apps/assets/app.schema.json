@@ -1,0 +1,91 @@
+{
+ "version": 1,
+ "note": "Minimal structure check for the structured app spec, enforced by validate_app.py (standard library only).",
+ "spec": {
+  "identity": {
+   "type": "object",
+   "required": [
+    "code",
+    "title",
+    "purpose"
+   ]
+  },
+  "roles": {
+   "type": "list",
+   "min": 1,
+   "item": {
+    "type": "object",
+    "required": [
+     "code",
+     "name",
+     "can"
+    ]
+   }
+  },
+  "entities": {
+   "type": "list",
+   "min": 1,
+   "item": {
+    "type": "object",
+    "required": [
+     "name",
+     "fields"
+    ]
+   }
+  },
+  "lifecycle": {
+   "type": "object",
+   "required": [
+    "statuses",
+    "transitions"
+   ]
+  },
+  "rules": {
+   "type": "object",
+   "required": [
+    "catalogue"
+   ]
+  },
+  "screens": {
+   "type": "list",
+   "min": 1,
+   "item": {
+    "type": "object",
+    "required": [
+     "code",
+     "title",
+     "roles",
+     "purpose"
+    ]
+   }
+  },
+  "architecture": {
+   "type": "object",
+   "required": [
+    "design",
+    "navigation",
+    "security_model"
+   ]
+  },
+  "data": {
+   "type": "object",
+   "required": [
+    "source",
+    "sensitive"
+   ]
+  },
+  "acceptance_criteria": {
+   "type": "list",
+   "min": 1,
+   "item": {
+    "type": "string"
+   }
+  }
+ },
+ "interview": {
+  "required_paths": [
+   "interview.case",
+   "acceptance_criteria"
+  ]
+ }
+}

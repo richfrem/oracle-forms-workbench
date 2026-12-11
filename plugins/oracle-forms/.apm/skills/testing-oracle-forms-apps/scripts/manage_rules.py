@@ -40,6 +40,19 @@ CLI Arguments:
                                      one rule at a time and records each answer as it comes).
     uat CATALOGUE                  : --ac CRITERION (or --all with pass; open issues are kept), --result pass|issue|accepted|skip, --note, --by.
                                      Records the owner's UAT result for one acceptance criterion.
+    gate CATALOGUE --stage build|uat : The deterministic gate the app-building process uses (exit 0 = may proceed).
+                                     build: the rules are signed off and the fingerprint is current; test results
+                                     are not looked at (they do not exist before the build). uat: also needs
+                                     --results with database tests and form tests, all passing, every rule tested,
+                                     every UAT criterion passed or accepted one at a time (a criterion recorded
+                                     with uat --all is refused unless --allow-bulk), and a current UAT sign-off.
+                                     --require-human: refuse a run whose records were made by a simulated
+                                     requestor. Always prints the run type.
+    --actor human|simulated        : on signoff, review and uat. The requestor signs off. A person's records are
+                                     "human" (the default; records made before this option count as human). An
+                                     agent running its own rehearsal or eval is not a person: use "simulated";
+                                     the records are labelled, gate reports "simulated", and it is never an
+                                     acceptance by a person.
     checklist CATALOGUE            : --out FILE (Markdown). The UAT checklist, generated from the acceptance
                                      criteria with "uat": {"check": true}: the same criteria the owner
                                      approved with the rules.
@@ -131,6 +144,15 @@ def uat_state(cat: Dict) -> (str, str):
         return "stale", f"UAT by {u.get('by')} on {u.get('at')} predates a change to the rules: test again."
     return "signed", (f"UAT signed off by {u.get('by')} on {u.get('at')} ({u.get('tests_passed')} tests passed)"
                       + (f": {u['note']}" if u.get("note") else ""))
+
+
+def run_type(cat: Dict) -> str:
+    """'simulated' if any sign-off, review or UAT record was made by a simulated requestor, else 'human'."""
+    recs = [cat.get("signoff"), cat.get("uat_signoff")]
+    for r in cat["rules"]:
+        recs.append(r.get("review"))
+        recs.extend(c.get("uat") for c in r.get("acceptance", []))
+    return "simulated" if any(x and x.get("actor") == "simulated" for x in recs) else "human"
 
 
 def load_results(paths: List[str], prefix: str) -> List[Dict]:
@@ -230,7 +252,7 @@ def cmd_signoff(cat: Dict, a) -> int:
                   f"failing: {', '.join(failed) or 'none'}; untested: {', '.join(g['untested']) or 'none'}")
             return 1
         cat["uat_signoff"] = {"by": a.by, "at": time.strftime("%Y-%m-%d %H:%M"), "fingerprint": fingerprint(cat),
-                              "tests_passed": len(tests), "note": a.note or ""}
+                              "tests_passed": len(tests), "note": a.note or "", "actor": a.actor}
         Path(a.catalogue).write_text(json.dumps(cat, indent=2) + "\n")
         print(f"UAT signed off by {a.by} ({len(tests)} tests passed)")
         return 0
@@ -239,7 +261,7 @@ def cmd_signoff(cat: Dict, a) -> int:
         print(f"REFUSED  rules sign-off needs every rule approved (review); not yet: {', '.join(pending)}")
         return 1
     cat["signoff"] = {"by": a.by, "at": time.strftime("%Y-%m-%d %H:%M"), "fingerprint": fingerprint(cat),
-                      "rule_count": len(cat["rules"]), "note": a.note or ""}
+                      "rule_count": len(cat["rules"]), "note": a.note or "", "actor": a.actor}
     Path(a.catalogue).write_text(json.dumps(cat, indent=2) + "\n")
     print(f"signed off {len(cat['rules'])} rules by {a.by} (fingerprint {cat['signoff']['fingerprint']})")
     return 0
@@ -253,14 +275,15 @@ def cmd_review(cat: Dict, a) -> int:
         n = 0
         for r in cat["rules"]:
             if (r.get("review") or {}).get("decision") != "approve":
-                r["review"] = {"decision": "approve", "note": a.note or "accepted as a set", "by": a.by or "", "at": now()}
+                r["review"] = {"decision": "approve", "note": a.note or "accepted as a set", "by": a.by or "", "at": now(),
+                               "actor": a.actor, "bulk": True}
                 n += 1
         Path(a.catalogue).write_text(json.dumps(cat, indent=2) + "\n")
         print(f"approved {n} remaining rules as a set ({len(cat['rules'])} approved)")
         return 0
     for r in cat["rules"]:
         if r["id"] == a.id:
-            r["review"] = {"decision": a.decision, "note": a.note or "", "by": a.by or "", "at": now()}
+            r["review"] = {"decision": a.decision, "note": a.note or "", "by": a.by or "", "at": now(), "actor": a.actor}
             Path(a.catalogue).write_text(json.dumps(cat, indent=2) + "\n")
             done = sum(1 for x in cat["rules"] if (x.get("review") or {}).get("decision"))
             print(f"{a.id}: {a.decision} ({done} of {len(cat['rules'])} rules answered)")
@@ -278,7 +301,8 @@ def cmd_uat(cat: Dict, a) -> int:
         for c in (c for r in cat["rules"] for c in r.get("acceptance", [])):
             u = c.get("uat", {})
             if u.get("check") and u.get("result") not in ("pass", "accepted", "issue"):
-                c["uat"] = dict(u, result="pass", note=a.note or "accepted as a set", by=a.by or "", at=now())
+                c["uat"] = dict(u, result="pass", note=a.note or "accepted as a set", by=a.by or "", at=now(),
+                                actor=a.actor, bulk=True)
                 n += 1
         Path(a.catalogue).write_text(json.dumps(cat, indent=2) + "\n")
         print(f"recorded pass for {n} remaining UAT criteria (open issues are kept)")
@@ -286,7 +310,8 @@ def cmd_uat(cat: Dict, a) -> int:
     for r in cat["rules"]:
         for c in r.get("acceptance", []):
             if c["id"] == a.ac:
-                c["uat"] = dict(c.get("uat", {}), result=a.result, note=a.note or "", by=a.by or "", at=now())
+                c["uat"] = dict(c.get("uat", {}), result=a.result, note=a.note or "", by=a.by or "", at=now(),
+                                actor=a.actor, bulk=False)
                 Path(a.catalogue).write_text(json.dumps(cat, indent=2) + "\n")
                 todo = [x for x in criteria(cat) if x.get("uat", {}).get("check")]
                 done = sum(1 for x in todo if x["uat"].get("result"))
@@ -324,7 +349,8 @@ def cmd_check(cat: Dict, a) -> int:
               "unknown_in_sql": "WARN  rule IDs in SQL missing from the catalogue",
               "not_in_sql": "INFO  rules the SQL never names (enforced by grants or constraints?)"}
     for key, label in labels.items():
-        print(f"{label}: " + (", ".join(g[key]) or "none"))
+        level = label.split("  ", 1)[0] if g[key] else "PASS"
+        print(f"{level}  {label.split('  ', 1)[1]}: " + (", ".join(g[key]) or "none"))
     names = {t["name"] for t in tests} | {t.get("key") for t in tests}
     no_ac = [r["id"] for r in cat["rules"] if not r.get("acceptance")]
     bad = [f"{c['id']}:{n}" for c in criteria(cat) for n in c.get("tests", []) if tests and n not in names]
@@ -341,6 +367,50 @@ def cmd_check(cat: Dict, a) -> int:
     if not tests:
         print("WARN  no results given (--results): every rule counts as untested")
     return 1 if g["untested"] or g["unknown_in_tests"] or state == "changed" else 0
+
+
+def cmd_gate(cat: Dict, a) -> int:
+    """Pass/fail gate for the app-building process. build: signed and current only. uat: the full acceptance."""
+    problems: List[str] = []
+    state, text = signoff_state(cat)
+    print(f"{len(cat['rules'])} rules, stage {a.stage}")
+    print(f"{'PASS' if state == 'signed' else 'FAIL'}  rules sign-off: {text}")
+    print(f"INFO  current rules fingerprint: {fingerprint(cat)}")
+    if state != "signed":
+        problems.append("rules are not signed off or changed since sign-off")
+    if a.stage == "uat":
+        tests, _sql, g = prepare(cat, a)
+        form = [t for t in tests if t["suite"] == "scenario" or t["suite"].startswith("robot:")]
+        database = [t for t in tests if t not in form]
+        failed = [t["name"] for t in tests if t["status"] != "PASS"]
+        for label, found in (("database tests", database), ("form tests", form)):
+            if not found:
+                problems.append(f"no {label} in --results")
+        if failed:
+            problems.append(f"failing tests: {', '.join(failed)}")
+        if g["untested"]:
+            problems.append(f"rules no test covers: {', '.join(g['untested'])}")
+        if g["unknown_in_tests"]:
+            problems.append(f"tests naming an unknown rule: {', '.join(g['unknown_in_tests'])}")
+        uat = [c for c in criteria(cat) if c.get("uat", {}).get("check")]
+        open_ac = [c["id"] for c in uat if c["uat"].get("result") not in ("pass", "accepted")]
+        if open_ac:
+            problems.append(f"UAT criteria not passed or accepted: {', '.join(open_ac)}")
+        bulk = [c["id"] for c in uat if c["uat"].get("bulk")]
+        if bulk and not a.allow_bulk:
+            problems.append(f"UAT criteria accepted in bulk (uat --all), not one at a time: {', '.join(bulk)}")
+        u_state, u_text = uat_state(cat)
+        if u_state != "signed":
+            problems.append(f"no current UAT sign-off ({u_state})")
+        print(f"{len(database)} database tests, {len(form)} form tests, {len(uat)} UAT criteria to check")
+    rtype = run_type(cat)
+    if a.require_human and rtype != "human":
+        problems.append("the run was made by a simulated requestor (--require-human)")
+    for p in problems:
+        print(f"FAIL  {p}")
+    note = "" if rtype == "human" else " (SIMULATED: a rehearsal, not an acceptance by a person)"
+    print(f"{'GATE FAIL' if problems else 'GATE PASS'}  run type: {rtype}{note}")
+    return 1 if problems else 0
 
 
 def cmd_report(cat: Dict, a) -> int:
@@ -418,15 +488,20 @@ def cmd_report(cat: Dict, a) -> int:
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description="Business rules catalogue: add, list, check against tests, report.")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("list", "add", "check", "report", "signoff", "review", "uat", "checklist"):
+    for name in ("list", "add", "check", "report", "signoff", "review", "uat", "checklist", "gate"):
         p = sub.add_parser(name)
         p.add_argument("catalogue")
         if name == "add":
             p.add_argument("--id"); p.add_argument("--title", required=True); p.add_argument("--statement", required=True)
             p.add_argument("--stages"); p.add_argument("--enforced-in", action="append"); p.add_argument("--error")
             p.add_argument("--ui"); p.add_argument("--source")
-        if name in ("check", "report", "signoff"):
+        if name in ("check", "report", "signoff", "gate"):
             p.add_argument("--results", action="append"); p.add_argument("--sql", action="append")
+        if name in ("signoff", "review", "uat"):
+            p.add_argument("--actor", choices=["human", "simulated"], default="human")
+        if name == "gate":
+            p.add_argument("--stage", choices=["build", "uat"], required=True)
+            p.add_argument("--require-human", action="store_true"); p.add_argument("--allow-bulk", action="store_true")
         if name == "check":
             p.add_argument("--require-uat", action="store_true")
         if name == "signoff":
@@ -453,7 +528,8 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 2
     cat = load_catalogue(path)
     return {"list": cmd_list, "add": cmd_add, "check": cmd_check, "report": cmd_report,
-            "signoff": cmd_signoff, "review": cmd_review, "uat": cmd_uat, "checklist": cmd_checklist}[a.cmd](cat, a)
+            "signoff": cmd_signoff, "review": cmd_review, "uat": cmd_uat, "checklist": cmd_checklist,
+            "gate": cmd_gate}[a.cmd](cat, a)
 
 
 if __name__ == "__main__":

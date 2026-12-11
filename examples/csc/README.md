@@ -2,7 +2,7 @@
 
 A fictional internal service-case app (case to resolution) built to show **workflow navigation instead of
 tabs**: the six chevrons of a Java process bar are the navigation, and each shows only its stage's section.
-It re-exercises every oracle-forms skill. Design and decisions: [plan 20](../../docs/plans/in-progress/20-CSC-WORKFLOW-NAVIGATION-EXAMPLE-APP.md).
+It re-exercises every oracle-forms skill. Design and decisions: [plan 20](../../docs/plans/done/20-CSC-WORKFLOW-NAVIGATION-EXAMPLE-APP.md).
 All people, offices and cases are fictional.
 
 **Status (2026-12-03, macOS): variant 1 built.** Database, rules catalogue and reports, Java beans, forms,

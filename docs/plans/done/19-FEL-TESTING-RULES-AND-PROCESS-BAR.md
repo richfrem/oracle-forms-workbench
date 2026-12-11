@@ -1,5 +1,7 @@
 # 19: FEL testing hardening, business-rule traceability and a process bar
 
+**Status (2026-12-11): closed.** The FEL app, skills, Java components, container runner, dashboard and rule traceability (B2-B5) are done. Open items moved: A1, C5 and B1 to [plan 21](../in-progress/21-STANDARD-APP-BUILD-GRAPH-PROCESS.md) (21.15, 21.16); the test rerun C4 and review fixes A2-A7 to [plan 24](../backlog/24-FEL-TEST-RERUN-AND-REVIEW-FIXES.md); C6 (design-system skill, separate repo) is flagged for the owner and listed in plan 24; close-out D goes with whichever plan finishes.
+
 Tracks the work on branch `feat/fel-container-tests` after PR #71 (FEL example app and the
 `testing-oracle-forms-apps` skill). Update the status column as each item lands; mark anything not
 run as **not verified**.
@@ -69,7 +71,7 @@ every transition (B1 rules).
 | C4 | Tests: scenario `expect` on the `STAGES ... = ...` trace line per status; container anchor of the bar; rerun scenarios, host Robot and container with `[fel]` (`FORMS_CONFIG=fel`) | **next** |
 | C5 | Fold the pattern into the build guide (A1) | open |
 | C6 | **Flag: update back to the `bc-gov-design-system` skill** (its Oracle Forms mode): add the process-bar pattern, its colours per state and a pointer to building-forms-java-components; release through that repo's flow (branch, PR, merge, global install) | flagged, owner to confirm |
-| C8 | Chevron section navigator instead of many tab pages | done in CSC (plan [20](20-CSC-WORKFLOW-NAVIGATION-EXAMPLE-APP.md), variant 1) |
+| C8 | Chevron section navigator instead of many tab pages | done in CSC (plan [20](../done/20-CSC-WORKFLOW-NAVIGATION-EXAMPLE-APP.md), variant 1) |
 | C7 | Bar label size: Forms scales its fonts, the bean does not; set `FONT_SIZE` from the form if the owner wants it larger | open (owner called the look "perfect") |
 
 ## D. Close-out

@@ -1,0 +1,322 @@
+{
+ "version": 1,
+ "start": "entry",
+ "title": "Interview decision tree for building oracle-forms apps",
+ "nodes": [
+  {
+   "id": "entry",
+   "kind": "question",
+   "text": "What do you want to do?",
+   "help": "Picks the branch. A new app is the fully supported path in version 1; the other cases run the interview and rule extraction.",
+   "answer": {
+    "type": "choice",
+    "options": [
+     "new_app",
+     "new_form",
+     "change_app",
+     "change_form",
+     "document_app",
+     "document_form"
+    ]
+   },
+   "sets": "interview.case",
+   "next": {
+    "by_answer": {
+     "new_app": "n_purpose",
+     "new_form": "f_app",
+     "change_app": "c_source",
+     "change_form": "c_source",
+     "document_app": "d_source",
+     "document_form": "d_source"
+    }
+   }
+  },
+  {
+   "id": "n_purpose",
+   "kind": "question",
+   "text": "In a sentence or two, what is the app for, and who is it for?",
+   "answer": {
+    "type": "text"
+   },
+   "sets": "identity.purpose",
+   "next": "n_title"
+  },
+  {
+   "id": "n_title",
+   "kind": "question",
+   "text": "What should the app be called (a title, and a short code of 3 to 8 lowercase letters used for the schema and files)?",
+   "answer": {
+    "type": "text"
+   },
+   "sets": "identity.title_and_code",
+   "next": "n_users"
+  },
+  {
+   "id": "n_users",
+   "kind": "question",
+   "text": "Who uses it? List each kind of user and what they can do (one per line).",
+   "help": "Each becomes a role and a test account.",
+   "answer": {
+    "type": "list"
+   },
+   "sets": "roles",
+   "next": "n_lifecycle"
+  },
+  {
+   "id": "n_lifecycle",
+   "kind": "question",
+   "text": "What are the stages from start to finish, and who moves it on at each stage?",
+   "answer": {
+    "type": "text"
+   },
+   "sets": "lifecycle",
+   "next": "n_entities"
+  },
+  {
+   "id": "n_entities",
+   "kind": "question",
+   "text": "What things does it keep track of, and what do you need to record about each (one thing per line)?",
+   "answer": {
+    "type": "list"
+   },
+   "sets": "entities",
+   "next": "n_scope"
+  },
+  {
+   "id": "n_scope",
+   "kind": "question",
+   "text": "What is deliberately out of scope?",
+   "answer": {
+    "type": "text"
+   },
+   "sets": "scope.out",
+   "next": "n_docs"
+  },
+  {
+   "id": "n_docs",
+   "kind": "question",
+   "text": "Do you have existing requirements, guides, tickets or form code to start from?",
+   "answer": {
+    "type": "yesno"
+   },
+   "sets": "interview.has_documents",
+   "next": {
+    "by_answer": {
+     "yes": "n_docs_list",
+     "no": "n_rules_seed"
+    }
+   }
+  },
+  {
+   "id": "n_docs_list",
+   "kind": "question",
+   "text": "List them (paths or links, one per line). They are read from a copy; candidate rules are marked 'extracted, not yet confirmed'.",
+   "help": "Existing apps and documents are worked on as copies outside the repository.",
+   "answer": {
+    "type": "list"
+   },
+   "sets": "interview.documents",
+   "next": "n_rules_seed"
+  },
+  {
+   "id": "n_rules_seed",
+   "kind": "question",
+   "text": "What rules must always hold, whatever screen is used (one per line)?",
+   "answer": {
+    "type": "list"
+   },
+   "sets": "rules_seed",
+   "next": "n_acceptance"
+  },
+  {
+   "id": "n_acceptance",
+   "kind": "question",
+   "text": "How will you know the app is acceptable? State your success and acceptance criteria in business words (one per line).",
+   "answer": {
+    "type": "list"
+   },
+   "sets": "acceptance_criteria",
+   "next": {
+    "by_case": {
+     "new_app": "n_data",
+     "new_form": "n_screens",
+     "change_app": "summary",
+     "change_form": "summary",
+     "document_app": "summary",
+     "document_form": "summary"
+    }
+   }
+  },
+  {
+   "id": "n_data",
+   "kind": "question",
+   "text": "Where should the sample data come from?",
+   "answer": {
+    "type": "choice",
+    "options": [
+     "synthetic",
+     "csv",
+     "extract"
+    ]
+   },
+   "sets": "data.source",
+   "next": "n_sensitive"
+  },
+  {
+   "id": "n_sensitive",
+   "kind": "question",
+   "text": "Will any of the data be personal or sensitive?",
+   "help": "If yes, the build uses synthetic data only.",
+   "answer": {
+    "type": "yesno"
+   },
+   "sets": "data.sensitive",
+   "next": "n_volume"
+  },
+  {
+   "id": "n_volume",
+   "kind": "question",
+   "text": "Roughly how many records, and which stages should have sample records?",
+   "answer": {
+    "type": "text"
+   },
+   "sets": "data.volume",
+   "next": "n_screens"
+  },
+  {
+   "id": "n_screens",
+   "kind": "question",
+   "text": "What screens do people need, and who uses each (one per line)?",
+   "answer": {
+    "type": "list"
+   },
+   "sets": "screens",
+   "next": "n_look"
+  },
+  {
+   "id": "n_look",
+   "kind": "question",
+   "text": "Which look and feel?",
+   "answer": {
+    "type": "choice",
+    "options": [
+     "bc-gov-design-system",
+     "other"
+    ]
+   },
+   "sets": "architecture.design",
+   "next": "n_security"
+  },
+  {
+   "id": "n_security",
+   "kind": "question",
+   "text": "Who may see or change what? Offices, teams or other scope limits.",
+   "answer": {
+    "type": "text"
+   },
+   "sets": "security",
+   "next": "summary"
+  },
+  {
+   "id": "f_app",
+   "kind": "question",
+   "text": "Which existing app is the form for (path to its app.json)?",
+   "answer": {
+    "type": "text"
+   },
+   "sets": "change.target_app",
+   "next": "f_task"
+  },
+  {
+   "id": "f_task",
+   "kind": "question",
+   "text": "Which stage or task does the new form support, and who uses it?",
+   "answer": {
+    "type": "text"
+   },
+   "sets": "change.task",
+   "next": "f_rules"
+  },
+  {
+   "id": "f_rules",
+   "kind": "question",
+   "text": "Which existing rules apply, and what new rules does it need (one per line)?",
+   "answer": {
+    "type": "list"
+   },
+   "sets": "change.rules",
+   "next": "n_docs"
+  },
+  {
+   "id": "c_source",
+   "kind": "question",
+   "text": "Where is the app or form now (path to its files or the schema)? It is worked on as a copy.",
+   "answer": {
+    "type": "text"
+   },
+   "sets": "change.source",
+   "next": "c_goal"
+  },
+  {
+   "id": "c_goal",
+   "kind": "question",
+   "text": "What do you want to change?",
+   "answer": {
+    "type": "choice",
+    "options": [
+     "ui",
+     "workflow",
+     "ui_and_workflow",
+     "behaviour"
+    ]
+   },
+   "sets": "change.goal",
+   "next": "c_keep"
+  },
+  {
+   "id": "c_keep",
+   "kind": "question",
+   "text": "What must not change in how it behaves today?",
+   "answer": {
+    "type": "text"
+   },
+   "sets": "change.must_keep",
+   "next": "c_baseline"
+  },
+  {
+   "id": "c_baseline",
+   "kind": "question",
+   "text": "Do you have existing tests or a business-user checklist to treat as the baseline?",
+   "answer": {
+    "type": "yesno"
+   },
+   "sets": "change.has_baseline",
+   "next": "n_docs"
+  },
+  {
+   "id": "d_source",
+   "kind": "question",
+   "text": "Where are the files (forms, libraries, SQL)? They are read from a copy outside the repository, with external names removed.",
+   "answer": {
+    "type": "text"
+   },
+   "sets": "document.source",
+   "next": "d_scope"
+  },
+  {
+   "id": "d_scope",
+   "kind": "question",
+   "text": "Which forms or packages should be documented?",
+   "answer": {
+    "type": "text"
+   },
+   "sets": "document.scope",
+   "next": "n_docs"
+  },
+  {
+   "id": "summary",
+   "kind": "end",
+   "text": "Read the answers back to the requestor, write app.json, and move on to the rules catalogue and sign-off."
+  }
+ ]
+}

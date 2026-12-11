@@ -108,3 +108,9 @@ Database Should Return
     ${rows}=    Query    ${sql}
     Should Not Be Empty    ${rows}    No row for: ${sql}
     Should Be Equal As Strings    ${rows}[0][0]    ${expected}
+
+Screen Should Not Show A Forms Error
+    [Documentation]    Read the screen with OCR (tesseract) and fail on any FRM- or ORA- message, whatever the test
+    ...                was checking. Found FRM-41033 on a status line that the visible run had not noticed.
+    ${r}=    Run Process    bash    -c    scrot --overwrite /tmp/err.png \&\& tesseract /tmp/err.png stdout 2>/dev/null
+    Should Not Match Regexp    ${r.stdout}    (FRM|ORA)-\\d+    Forms error on screen: ${r.stdout}

@@ -2,7 +2,7 @@
 
 What was built and verified for the FEL ("Field equipment loans") example app and the oracle-forms
 skills it grew. Each item names its evidence. Open work is in
-[19](../in-progress/19-FEL-TESTING-RULES-AND-PROCESS-BAR.md) and [WORK-STATUS-AND-NEXT](../WORK-STATUS-AND-NEXT.md).
+[19](19-FEL-TESTING-RULES-AND-PROCESS-BAR.md) and [WORK-STATUS-AND-NEXT](../WORK-STATUS-AND-NEXT.md).
 
 ## Merged to main (PR #71, squash `d446ad4`)
 

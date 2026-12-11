@@ -1,0 +1,66 @@
+flowchart TD
+    %% generated from interview-tree.json (version 1); do not edit by hand
+    entry["entry: What do you want to do?"]
+    n_purpose["n_purpose: In a sentence or two, what is the app for, and who is it..."]
+    n_title["n_title: What should the app be called (a title, and a short code..."]
+    n_users["n_users: Who uses it? List each kind of user and what they can do..."]
+    n_lifecycle["n_lifecycle: What are the stages from start to finish, and who moves i..."]
+    n_entities["n_entities: What things does it keep track of, and what do you need t..."]
+    n_scope["n_scope: What is deliberately out of scope?"]
+    n_docs["n_docs: Do you have existing requirements, guides, tickets or for..."]
+    n_docs_list["n_docs_list: List them (paths or links, one per line). They are read f..."]
+    n_rules_seed["n_rules_seed: What rules must always hold, whatever screen is used (one..."]
+    n_acceptance["n_acceptance: How will you know the app is acceptable? State your succe..."]
+    n_data["n_data: Where should the sample data come from?"]
+    n_sensitive["n_sensitive: Will any of the data be personal or sensitive?"]
+    n_volume["n_volume: Roughly how many records, and which stages should have sa..."]
+    n_screens["n_screens: What screens do people need, and who uses each (one per l..."]
+    n_look["n_look: Which look and feel?"]
+    n_security["n_security: Who may see or change what? Offices, teams or other scope..."]
+    f_app["f_app: Which existing app is the form for (path to its app.json)?"]
+    f_task["f_task: Which stage or task does the new form support, and who us..."]
+    f_rules["f_rules: Which existing rules apply, and what new rules does it ne..."]
+    c_source["c_source: Where is the app or form now (path to its files or the sc..."]
+    c_goal["c_goal: What do you want to change?"]
+    c_keep["c_keep: What must not change in how it behaves today?"]
+    c_baseline["c_baseline: Do you have existing tests or a business-user checklist t..."]
+    d_source["d_source: Where are the files (forms, libraries, SQL)? They are rea..."]
+    d_scope["d_scope: Which forms or packages should be documented?"]
+    summary(["summary: Read the answers back to the requestor, write app.json, a..."])
+    entry -->|change_app| c_source
+    entry -->|change_form| c_source
+    entry -->|document_app| d_source
+    entry -->|document_form| d_source
+    entry -->|new_app| n_purpose
+    entry -->|new_form| f_app
+    n_purpose --> n_title
+    n_title --> n_users
+    n_users --> n_lifecycle
+    n_lifecycle --> n_entities
+    n_entities --> n_scope
+    n_scope --> n_docs
+    n_docs -->|no| n_rules_seed
+    n_docs -->|yes| n_docs_list
+    n_docs_list --> n_rules_seed
+    n_rules_seed --> n_acceptance
+    n_acceptance -->|change_app| summary
+    n_acceptance -->|change_form| summary
+    n_acceptance -->|document_app| summary
+    n_acceptance -->|document_form| summary
+    n_acceptance -->|new_app| n_data
+    n_acceptance -->|new_form| n_screens
+    n_data --> n_sensitive
+    n_sensitive --> n_volume
+    n_volume --> n_screens
+    n_screens --> n_look
+    n_look --> n_security
+    n_security --> summary
+    f_app --> f_task
+    f_task --> f_rules
+    f_rules --> n_docs
+    c_source --> c_goal
+    c_goal --> c_keep
+    c_keep --> c_baseline
+    c_baseline --> n_docs
+    d_source --> d_scope
+    d_scope --> n_docs

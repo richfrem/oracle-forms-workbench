@@ -1,0 +1,276 @@
+{
+ "schema_version": "1.0.0",
+ "graph_id": "new-app-build",
+ "version": "1.0.0",
+ "caller": {
+  "skill": "building-oracle-forms-apps",
+  "planning_notes": "Linear on purpose: one agent, one session (owner decision). The build steps mutate one database and one Forms install, so they cannot run in parallel; the graph is the contract for order, gates and evidence, not a fan-out."
+ },
+ "budget": {
+  "token_ceiling_total": 400000,
+  "max_parallel_concurrency": 1,
+  "max_retries_per_node": 1
+ },
+ "nodes": [
+  {
+   "id": "owner_approval",
+   "label": "Owner approves container use and any visible host run",
+   "type": "verifier_gate",
+   "tier": "deterministic_script",
+   "command_or_eval": "python3 plugins/oracle-forms/.apm/skills/building-oracle-forms-apps/scripts/preflight.py --code {code}",
+   "input_bindings": [],
+   "output_contract": "exit code 0 and a run-log entry",
+   "depends_on": [],
+   "failure_escalation": "rollback_and_halt",
+   "timeout_seconds": 600,
+   "role": "approval"
+  },
+  {
+   "id": "interview",
+   "label": "Interview (resumable) and ingest requirements",
+   "type": "parallel_read",
+   "tier": "frontier_engine",
+   "command_or_eval": "python3 plugins/oracle-forms/.apm/skills/building-oracle-forms-apps/scripts/interview_state.py status --app-dir {app_dir}",
+   "input_bindings": [
+    "owner_approval"
+   ],
+   "output_contract": "exit code 0 and a run-log entry",
+   "depends_on": [
+    "owner_approval"
+   ],
+   "failure_escalation": "rollback_and_halt",
+   "timeout_seconds": 600,
+   "role": "worker"
+  },
+  {
+   "id": "rules",
+   "label": "Rules catalogue drafted and each rule confirmed",
+   "type": "parallel_read",
+   "tier": "frontier_engine",
+   "command_or_eval": "python3 plugins/oracle-forms/.apm/skills/testing-oracle-forms-apps/scripts/manage_rules.py list {catalogue}",
+   "input_bindings": [
+    "interview"
+   ],
+   "output_contract": "exit code 0 and a run-log entry",
+   "depends_on": [
+    "interview"
+   ],
+   "failure_escalation": "rollback_and_halt",
+   "timeout_seconds": 600,
+   "role": "worker"
+  },
+  {
+   "id": "signoff",
+   "label": "Requestor signs off the rules (gate: build)",
+   "type": "verifier_gate",
+   "tier": "deterministic_script",
+   "command_or_eval": "python3 plugins/oracle-forms/.apm/skills/testing-oracle-forms-apps/scripts/manage_rules.py gate {catalogue} --stage build",
+   "input_bindings": [
+    "rules"
+   ],
+   "output_contract": "exit code 0 and a run-log entry",
+   "depends_on": [
+    "rules"
+   ],
+   "failure_escalation": "rollback_and_halt",
+   "timeout_seconds": 600,
+   "role": "verifier"
+  },
+  {
+   "id": "database",
+   "label": "Schema, accounts, tables, API, seed data",
+   "type": "sequential_mutation",
+   "tier": "deterministic_script",
+   "command_or_eval": "python3 plugins/oracle-forms/.apm/skills/building-oracle-forms-apps/scripts/run_step.py run --run {run_dir} --step database -- bash install.sh {repo_root}",
+   "input_bindings": [
+    "signoff"
+   ],
+   "output_contract": "exit code 0 and a run-log entry",
+   "depends_on": [
+    "signoff"
+   ],
+   "failure_escalation": "rollback_and_halt",
+   "timeout_seconds": 600,
+   "role": "worker",
+   "reversible": true,
+   "mutation_targets": [
+    "{app_dir}/sql"
+   ],
+   "forbidden_paths": [
+    "samples/**",
+    ".env"
+   ]
+  },
+  {
+   "id": "db_tests",
+   "label": "Database tests: every rule has a test",
+   "type": "verifier_gate",
+   "tier": "deterministic_script",
+   "command_or_eval": "python3 plugins/oracle-forms/.apm/skills/building-oracle-forms-apps/scripts/run_step.py run --run {run_dir} --step db_tests -- python3 tests/db_tests.py --json {results_dir}/{code}-db.json",
+   "input_bindings": [
+    "database"
+   ],
+   "output_contract": "exit code 0 and a run-log entry",
+   "depends_on": [
+    "database"
+   ],
+   "failure_escalation": "rollback_and_halt",
+   "timeout_seconds": 600,
+   "role": "verifier"
+  },
+  {
+   "id": "components",
+   "label": "Java components built and deployed",
+   "type": "sequential_mutation",
+   "tier": "deterministic_script",
+   "command_or_eval": "python3 plugins/oracle-forms/.apm/skills/building-oracle-forms-apps/scripts/run_step.py run --run {run_dir} --step components -- bash forms/build_forms.sh {repo_root}",
+   "input_bindings": [
+    "db_tests"
+   ],
+   "output_contract": "exit code 0 and a run-log entry",
+   "depends_on": [
+    "db_tests"
+   ],
+   "failure_escalation": "rollback_and_halt",
+   "timeout_seconds": 600,
+   "role": "worker",
+   "mutation_targets": [
+    "{app_dir}/components"
+   ],
+   "forbidden_paths": [
+    "samples/**",
+    ".env"
+   ]
+  },
+  {
+   "id": "forms",
+   "label": "Forms generated and compiled",
+   "type": "sequential_mutation",
+   "tier": "deterministic_script",
+   "command_or_eval": "python3 plugins/oracle-forms/.apm/skills/building-oracle-forms-apps/scripts/run_step.py run --run {run_dir} --step forms -- python3 plugins/oracle-forms/.apm/skills/building-oracle-forms-apps/scripts/new_app_forms.py model.json --out {work_dir}/{code}/src",
+   "input_bindings": [
+    "components"
+   ],
+   "output_contract": "exit code 0 and a run-log entry",
+   "depends_on": [
+    "components"
+   ],
+   "failure_escalation": "rollback_and_halt",
+   "timeout_seconds": 600,
+   "role": "worker",
+   "mutation_targets": [
+    "{app_dir}/forms"
+   ],
+   "forbidden_paths": [
+    "samples/**",
+    ".env"
+   ]
+  },
+  {
+   "id": "form_tests",
+   "label": "Form scenarios run (visible, owner told first)",
+   "type": "sequential_mutation",
+   "tier": "deterministic_script",
+   "command_or_eval": "python3 plugins/oracle-forms/.apm/skills/building-oracle-forms-apps/scripts/run_step.py run --run {run_dir} --step form_tests -- bash tests/run_scenarios.sh {repo_root}",
+   "input_bindings": [
+    "forms"
+   ],
+   "output_contract": "exit code 0 and a run-log entry",
+   "depends_on": [
+    "forms"
+   ],
+   "failure_escalation": "rollback_and_halt",
+   "timeout_seconds": 600,
+   "role": "verifier",
+   "mutation_targets": [
+    "{app_dir}/tests"
+   ],
+   "forbidden_paths": [
+    "samples/**",
+    ".env"
+   ]
+  },
+  {
+   "id": "acceptance",
+   "label": "Requestor accepts each criterion (gate: uat)",
+   "type": "verifier_gate",
+   "tier": "deterministic_script",
+   "command_or_eval": "python3 plugins/oracle-forms/.apm/skills/testing-oracle-forms-apps/scripts/manage_rules.py gate {catalogue} --stage uat",
+   "input_bindings": [
+    "form_tests"
+   ],
+   "output_contract": "exit code 0 and a run-log entry",
+   "depends_on": [
+    "form_tests"
+   ],
+   "failure_escalation": "rollback_and_halt",
+   "timeout_seconds": 600,
+   "role": "verifier"
+  },
+  {
+   "id": "architecture_review",
+   "label": "Architecture review (read-only sub-agent)",
+   "type": "parallel_read",
+   "tier": "frontier_engine",
+   "command_or_eval": "test -s {run_dir}/architecture-review.md",
+   "input_bindings": [
+    "acceptance"
+   ],
+   "output_contract": "exit code 0 and a run-log entry",
+   "depends_on": [
+    "acceptance"
+   ],
+   "failure_escalation": "rollback_and_halt",
+   "timeout_seconds": 600,
+   "role": "verifier"
+  },
+  {
+   "id": "handover",
+   "label": "README, setup, how to run",
+   "type": "sequential_mutation",
+   "tier": "deterministic_script",
+   "command_or_eval": "test -s {app_dir}/README.md && test -s {app_dir}/UAT-CHECKLIST.md",
+   "input_bindings": [
+    "architecture_review"
+   ],
+   "output_contract": "exit code 0 and a run-log entry",
+   "depends_on": [
+    "architecture_review"
+   ],
+   "failure_escalation": "rollback_and_halt",
+   "timeout_seconds": 600,
+   "role": "worker",
+   "mutation_targets": [
+    "{app_dir}/README.md"
+   ],
+   "forbidden_paths": [
+    "samples/**",
+    ".env"
+   ]
+  },
+  {
+   "id": "retrospective",
+   "label": "Retrospective: lessons into the owning skill",
+   "type": "sequential_mutation",
+   "tier": "frontier_engine",
+   "command_or_eval": "test -s {run_dir}/retrospective.md",
+   "input_bindings": [
+    "handover"
+   ],
+   "output_contract": "exit code 0 and a run-log entry",
+   "depends_on": [
+    "handover"
+   ],
+   "failure_escalation": "rollback_and_halt",
+   "timeout_seconds": 600,
+   "role": "worker",
+   "mutation_targets": [
+    "{run_dir}/retrospective.md"
+   ],
+   "forbidden_paths": [
+    "samples/**",
+    ".env"
+   ]
+  }
+ ]
+}

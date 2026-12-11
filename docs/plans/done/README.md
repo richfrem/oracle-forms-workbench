@@ -6,6 +6,8 @@ Finished plans and the evidence for them. They record history, not current behav
 ## Forms 14c skills and example apps (current focus)
 
 - [CSC example app and business-rule traceability](CSC-EXAMPLE-APP-AND-RULES-COMPLETED.md): 2026-12-03, CSC variant 1 core, rules catalogue, `manage_rules.py`, reports with filters, owner sign-offs.
+- [20: CSC workflow-navigation example app](20-CSC-WORKFLOW-NAVIGATION-EXAMPLE-APP.md): done 2026-12-11; remainder in [plan 23](../backlog/23-CSC-TABS-COMPARISON-AND-ROBOT-TESTS.md).
+- [19: FEL testing, rules and process bar](19-FEL-TESTING-RULES-AND-PROCESS-BAR.md): closed 2026-12-11; open items moved to plans 21 and 24.
 - [FEL example app, Forms skills, testing and Java components](FEL-APP-SKILLS-AND-JAVA-COMPONENTS-COMPLETED.md): 21 items with evidence (2026-12-02 to 2026-12-03).
 - [12: Form previewer](12-FORM-PREVIEWER.md): Forms 14c part delivered (`build_form_previewer.py`, PR #69).
 

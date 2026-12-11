@@ -1,6 +1,6 @@
 # 21: A standard, repeatable process for building and modernizing Forms apps (spec, skill, graph plan)
 
-**Status: backlog, not started.** Owner request (2026-12-03), after FEL (about 3 hours) and CSC (about
+**Status: in progress (started 2026-12-11).** Next step: intent, then plan, per [the way of working](../../ai-native-sdlc-way-of-working.md). Owner request (2026-12-03), after FEL (about 3 hours) and CSC (about
 1 hour). Goal: what was done by hand for the two example apps becomes a standard process that a new session
 runs interactively, from an interview to a tested, documented app, and that keeps improving with each use.
 
@@ -283,7 +283,7 @@ more.
 
 | # | Task | Status |
 |---|---|---|
-| 21.1 | Finish CSC variant 1 (tabs comparison screen, UI tests, screenshots); it is the worked example | open |
+| 21.1 | CSC variant 1 is the worked example; its tabs comparison screen, Robot tests and screenshots are plan [23](../backlog/23-CSC-TABS-COMPARISON-AND-ROBOT-TESTS.md) (not a blocker) | tracked in 23 |
 | 21.2 | App spec format (`app.json` schema) and CSC's spec written from what was built | open |
 | 21.3 | Skill `building-oracle-forms-apps`: references (process, sequencing, rules first, architecture, modernize) | open |
 | 21.4 | App kit: shared library, XML helpers, build and install skeletons; `new_app.py` | open |
@@ -293,8 +293,10 @@ more.
 | 21.8 | Dependencies documented (AGENTS.md, README.md, skill); audits; evals | open |
 | 21.10 | Sign-off before build in every graph (owner rule): done in `manage_rules.py` (2026-12-03); wire into the graph templates | partly done |
 | 21.11 | Interactive interview for the six cases; rule review loop one by one or per form/app; `manage_rules.py edit` and `review` (reviewed state); test stubs updated with rule edits; built with `authoring-skills` stateful mode | open |
-| 21.12 | Security review nodes in every graph (`forensic-code-auditor`): database layer, whole app, as-is app; findings linked to rules, tests or owner acceptance; first run and baseline security rules: plan [22](22-APP-SECURITY-REVIEW-AND-CONTROLS.md) | open |
+| 21.12 | Security review nodes in every graph (`forensic-code-auditor`): database layer, whole app, as-is app; findings linked to rules, tests or owner acceptance; first run and baseline security rules: plan [22](../backlog/22-APP-SECURITY-REVIEW-AND-CONTROLS.md) | open |
 | 21.13 | Retrospective node and continuous improvement loop: `LESSONS.md` per app, routing to skill/script/template/eval/graph, metrics trend, proof rerun after process changes | open |
+| 21.15 | End-to-end build guide `compiling-and-running-oracle-forms/references/building-a-forms-application.md` (from plan 19 A1): a worked vertical slice in order (rules, schema and data, forms, Java components, tests) linking each skill by name; includes the process-bar and Java component pattern (plan 19 C5). It is the human-readable form of 21.3 | open |
+| 21.16 | FEL rules catalogue (plan 19 B1): number FEL's rules, tag its tests, rules report, owner sign-off. Doubles as proof 3 for the "document an existing app" case | open |
 | 21.14 | Architecture review node at the end of every build (and after a modernization): `architect-review` sub-agent on the built app; findings into fixes, backlog or the retrospective; first run on CSC | open |
 | 21.9 | Continuous improvement: each run's lessons recorded and folded into the skill (done by hand for FEL and CSC; made a graph node by 21.13) | ongoing |
 
@@ -304,3 +306,7 @@ more.
    same rules report).
 2. The modernize graph turns a legacy tabbed sample form into chevron sections with the same test results.
 3. Only then a third app, which should need minutes of owner time, not an hour.
+
+## Status (2026-12-11)
+
+Built: skill `building-oracle-forms-apps` (steps 1 to 10 of the orchestrator plan). Proved: CSC structural comparison PASS; simulated run of a parking-permits app reached 45/45 database tests. **Open:** visible form scenarios and UAT acceptance (need the owner's Accessibility grant for the terminal app), kit v1.1 items from the architecture review (`docs/intents/2026-12-11-orchestrator/`), human run.

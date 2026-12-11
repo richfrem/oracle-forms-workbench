@@ -1,13 +1,14 @@
 # 20: Second example app: Civic Service Cases (CSC), workflow navigation instead of tabs
 
-**Status (2026-12-03): variant 1 built, about 80%.** Done: database (`CSC_API`, VPD, audit, seed), 24-rule
-catalogue, 35/35 database tests covering every rule, rules and test reports (HTML, search and filters,
-owner sign-off), header and process-bar beans (new `SELECTED` property), CSC_SEARCH, CSC_CASE (chevron
-sections on stacked canvases, side panel, next-step line), CSC_MENU (Go to), csc_common, build and deploy
-(`[csc]`), README, SETUP. Seen by the owner in FSAL. **Remaining for variant 1:** the 8-tab comparison
-screen `CSC_CASE_TABS`; Robot tests and screenshots in the test report (the 8 rule-tagged form scenarios in
-`tests/ui_scenarios/` pass, 46 checks, 2026-12-03); owner sign-off of the rules; owner UAT sign-off
-(`manage_rules.py signoff --stage uat`) after the form tests pass. Variant 2 after that. Done items: [completed/CSC-EXAMPLE-APP-AND-RULES-COMPLETED.md](../done/CSC-EXAMPLE-APP-AND-RULES-COMPLETED.md).
+**Status (2026-12-11): done, with the remainder moved to [plan 23](../backlog/23-CSC-TABS-COMPARISON-AND-ROBOT-TESTS.md).**
+Variant 1 is built and merged (PRs #73, #77, #80): database (`CSC_API`, VPD, audit, seed), 24-rule catalogue,
+35 database tests covering every rule, rules and test reports, header and process-bar beans, CSC_SEARCH,
+CSC_CASE (chevron sections on stacked canvases, side panel, next-step line), CSC_MENU (Go to), csc_common,
+build and deploy (`[csc]`), README, SETUP. The 8 rule-tagged form scenarios in `tests/ui_scenarios/` passed
+(46 checks, 2026-12-03). The owner signed off the rules and UAT on 2026-12-03 (`manage_rules.py check
+--require-uat` passes). Not rerun on 2026-12-11. **Moved to plan 23:** the `CSC_CASE_TABS` comparison screen,
+Robot tests, screenshots in the test report, and the variant 2 decision. Done items:
+[CSC-EXAMPLE-APP-AND-RULES-COMPLETED.md](CSC-EXAMPLE-APP-AND-RULES-COMPLETED.md).
 
 Original status: proposed design. Owner request (2026-12-03): a second example app that replaces
 legacy multi-tab screens with chevron, workflow-style navigation (Dynamics 365 business process flow) and

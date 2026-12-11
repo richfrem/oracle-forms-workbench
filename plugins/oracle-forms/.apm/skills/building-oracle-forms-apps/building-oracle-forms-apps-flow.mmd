@@ -1,0 +1,11 @@
+flowchart TD
+    P0[0 Preflight] --> I1[1 Interview and ingest]
+    I1 --> R2[2 Rules and acceptance criteria]
+    R2 --> G{{Requestor signs off}}
+    G -->|signed and fingerprint current| D3[3 Database and seed data]
+    D3 --> C4[4 Java components]
+    C4 --> F5[5 Forms: generate, validate, compile]
+    F5 --> T6[6 Database tests, form scenarios, acceptance]
+    T6 --> V7[7 Architecture review]
+    V7 --> X8[8 Run audit, handover, retrospective]
+    G -->|rules edited after sign-off| R2

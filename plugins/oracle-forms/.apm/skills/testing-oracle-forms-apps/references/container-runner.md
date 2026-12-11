@@ -154,3 +154,11 @@ Anchors captured on Xvfb may not match on the WSLg screen (different size and fo
 | Container suites on `forms-test-net` (`oracle14c`, `oracle23ai`), `XVFB_SCREEN=1440x1024x24` | 3/3: smoke; clerk saves a draft (UI message + database row); quantity 9 refused (UI message + nothing saved) |
 | `forms-test-net` | Works after `podman restart oracle-forms-14c` (servlet back in 110 s) |
 | WSL2, WSLg and XQuartz live viewing | Not run |
+
+## Lessons from the parking app (2026-12-11)
+
+- **Works without touching the owner's containers when `forms-test-net` is already connected**: run the runner image with `podman run --rm --platform linux/amd64 --network oracle-reference-stack_oracle-net` and `FORMS_HOST=oracle-forms-14c`, `DB_HOST=oracle23ai-lite`, `FORMS_CONFIG=<app config section>`, `XVFB_SCREEN=1440x1024x24`, and the app's test password as `TEST_DB_PASSWORD`.
+- **Headless found a bug the visible run missed**: FRM-41033 (setting ENABLED on a hidden item) sat on the status line. Every data-changing test now ends with `Screen Should Not Show A Forms Error` (OCR for FRM-/ORA- text).
+- **A focused button changes its look, so an anchor of the whole button fails** (InvocationTargetException on click): crop the label text only.
+- **Do not set up anchors in zsh loops with `set -- $var`** (zsh does not word-split): use bash.
+- Chain scenarios on one request (employee requests, clerk checks, manager rejects without a reason, approves) after resetting the test rows; each step checks the screen and the database.

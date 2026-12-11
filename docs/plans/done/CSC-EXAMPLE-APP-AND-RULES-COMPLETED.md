@@ -1,7 +1,7 @@
 # Completed: CSC example app (variant 1 core) and business-rule traceability (2026-12-03)
 
-Done items from [plan 20](../in-progress/20-CSC-WORKFLOW-NAVIGATION-EXAMPLE-APP.md) and plan 19 section B. Remaining
-work stays in those plans and in [plan 21](../backlog/21-STANDARD-APP-BUILD-GRAPH-PROCESS.md). Verified on macOS.
+Done items from [plan 20](20-CSC-WORKFLOW-NAVIGATION-EXAMPLE-APP.md) and plan 19 section B. Remaining
+work stays in those plans and in [plan 21](../in-progress/21-STANDARD-APP-BUILD-GRAPH-PROCESS.md). Verified on macOS.
 
 | # | Item | Evidence |
 |---|---|---|

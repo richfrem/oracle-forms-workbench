@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "note": "The ordered steps of an app build run. A run copies this list; audit_run.py fails if a step is missing or reordered. 'fingerprint_bound' steps are stale when the rules change after they ran.",
+  "steps": [
+    {"id": "preflight", "title": "Preflight: containers up, database reachable, accounts, platform, no name collision", "requires": []},
+    {"id": "interview", "title": "Interview and app spec (app.json), acceptance criteria confirmed, requirements ingested", "requires": ["preflight"]},
+    {"id": "rules", "title": "Rules catalogue with acceptance criteria, reviewed by the requestor", "requires": ["interview"]},
+    {"id": "signoff", "title": "Requestor signs off the rules (gate: build)", "requires": ["rules"], "gate": "build"},
+    {"id": "database", "title": "Schema, accounts, tables, API, grants, security, seed data", "requires": ["signoff"], "fingerprint_bound": true},
+    {"id": "db_tests", "title": "Database tests as each account", "requires": ["database"], "fingerprint_bound": true},
+    {"id": "components", "title": "Java components built and deployed", "requires": ["db_tests"], "fingerprint_bound": true},
+    {"id": "forms", "title": "Forms generated, validated and compiled", "requires": ["components"], "fingerprint_bound": true},
+    {"id": "form_tests", "title": "Headless form scenarios", "requires": ["forms"], "fingerprint_bound": true},
+    {"id": "acceptance", "title": "Requestor accepts each criterion; UAT gate", "requires": ["form_tests"], "gate": "uat", "fingerprint_bound": true},
+    {"id": "architecture_review", "title": "Architecture review (read-only sub-agent)", "requires": ["acceptance"], "fingerprint_bound": true},
+    {"id": "handover", "title": "README, SETUP, reports, screenshots, not-verified list", "requires": ["architecture_review"], "fingerprint_bound": true},
+    {"id": "retrospective", "title": "Lessons routed into the skills", "requires": ["handover"]}
+  ]
+}

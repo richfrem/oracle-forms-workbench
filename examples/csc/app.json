@@ -1,0 +1,244 @@
+{
+  "_provenance": "Written 2026-12-11 from what was built (sql/, forms/, components/, README, rules catalogue), not from an interview. Use it to prove the build stage, not the interview.",
+  "identity": {
+    "code": "csc",
+    "title": "Civic Service Cases",
+    "purpose": "A fictional internal service-case app: a case goes from capture to resolution, handed between four roles, with returns and independent review.",
+    "offices": [
+      "ALDER",
+      "CEDAR"
+    ]
+  },
+  "roles": [
+    {
+      "code": "INTAKE",
+      "name": "Intake",
+      "can": "Creates, edits and submits own drafts",
+      "accounts": [
+        "csc_intake_a",
+        "csc_intake_b",
+        "csc_intake_c"
+      ]
+    },
+    {
+      "code": "COORDINATOR",
+      "name": "Coordinator",
+      "can": "Classifies, assigns, reassigns before work starts",
+      "accounts": [
+        "csc_coord_a"
+      ]
+    },
+    {
+      "code": "OFFICER",
+      "name": "Officer",
+      "can": "Starts work, records and submits the resolution",
+      "accounts": [
+        "csc_officer_a",
+        "csc_officer_b",
+        "csc_officer_c"
+      ]
+    },
+    {
+      "code": "SUPERVISOR",
+      "name": "Supervisor",
+      "can": "Closes or returns a case, never their own resolution",
+      "accounts": [
+        "csc_sup_a",
+        "csc_dual_a"
+      ]
+    },
+    {
+      "code": "REVIEWER",
+      "name": "Reviewer",
+      "can": "Reads cases",
+      "accounts": [
+        "csc_review_a"
+      ]
+    }
+  ],
+  "entities": [
+    {
+      "name": "csc_office",
+      "fields": [
+        "office_id",
+        "office_code",
+        "office_name",
+        "active_flag"
+      ]
+    },
+    {
+      "name": "csc_user_access",
+      "fields": [
+        "db_username",
+        "role_code",
+        "office_id",
+        "display_name",
+        "active_flag"
+      ]
+    },
+    {
+      "name": "csc_category",
+      "fields": [
+        "category_code",
+        "label",
+        "active_flag"
+      ]
+    },
+    {
+      "name": "csc_case",
+      "fields": [
+        "case_id",
+        "title",
+        "status",
+        "office_id",
+        "assigned_to",
+        "version",
+        "closed_by",
+        "closed_at"
+      ]
+    },
+    {
+      "name": "csc_note",
+      "fields": [
+        "case_id",
+        "note_text",
+        "created_by",
+        "created_at"
+      ]
+    },
+    {
+      "name": "csc_case_event",
+      "fields": [
+        "case_id",
+        "event_type",
+        "actor",
+        "created_at"
+      ]
+    }
+  ],
+  "lifecycle": {
+    "statuses": [
+      "DRAFT",
+      "TRIAGE",
+      "ASSIGNED",
+      "IN_PROGRESS",
+      "REVIEW",
+      "CLOSED"
+    ],
+    "transitions": [
+      {
+        "from": null,
+        "to": "DRAFT",
+        "action": "Create",
+        "actor": "INTAKE"
+      },
+      {
+        "from": "DRAFT",
+        "to": "TRIAGE",
+        "action": "Submit",
+        "actor": "INTAKE"
+      },
+      {
+        "from": "TRIAGE",
+        "to": "ASSIGNED",
+        "action": "Assign",
+        "actor": "COORDINATOR"
+      },
+      {
+        "from": "ASSIGNED",
+        "to": "IN_PROGRESS",
+        "action": "Start work",
+        "actor": "OFFICER"
+      },
+      {
+        "from": "IN_PROGRESS",
+        "to": "REVIEW",
+        "action": "Submit resolution",
+        "actor": "OFFICER"
+      },
+      {
+        "from": "REVIEW",
+        "to": "IN_PROGRESS",
+        "action": "Return",
+        "actor": "SUPERVISOR"
+      },
+      {
+        "from": "REVIEW",
+        "to": "CLOSED",
+        "action": "Close",
+        "actor": "SUPERVISOR"
+      }
+    ]
+  },
+  "rules": {
+    "catalogue": "examples/csc/rules/csc-rules.json"
+  },
+  "screens": [
+    {
+      "code": "CSC_SEARCH",
+      "title": "Case list and search",
+      "roles": [
+        "INTAKE",
+        "COORDINATOR",
+        "OFFICER",
+        "SUPERVISOR",
+        "REVIEWER"
+      ],
+      "purpose": "Search by status, category, assignee and title; open or create a case"
+    },
+    {
+      "code": "CSC_CASE",
+      "title": "Case",
+      "roles": [
+        "INTAKE",
+        "COORDINATOR",
+        "OFFICER",
+        "SUPERVISOR",
+        "REVIEWER"
+      ],
+      "purpose": "One case through the stage sections, with notes and history in a side panel"
+    },
+    {
+      "code": "CSC_MENU",
+      "title": "Menu",
+      "roles": [
+        "INTAKE",
+        "COORDINATOR",
+        "OFFICER",
+        "SUPERVISOR",
+        "REVIEWER"
+      ],
+      "purpose": "Go to navigation from the keyboard"
+    }
+  ],
+  "architecture": {
+    "design": "bc-gov-design-system",
+    "navigation": "chevron_sections",
+    "security_model": "database_only: CSC_API package, grants, VPD by office, audit; screens are presentation",
+    "components": [
+      "csc.components.AppHeader",
+      "csc.components.ProcessBar"
+    ]
+  },
+  "data": {
+    "source": "csv",
+    "sensitive": false,
+    "volume": "3 offices-level lookups plus seeded cases at every status",
+    "statuses_seeded": [
+      "DRAFT",
+      "TRIAGE",
+      "ASSIGNED",
+      "IN_PROGRESS",
+      "REVIEW",
+      "CLOSED"
+    ]
+  },
+  "acceptance_criteria": [
+    "Each lifecycle step can be done by its role and refused for every other role",
+    "Every refusal names its rule ID",
+    "Cases from another office are never visible",
+    "Nobody can close or return their own resolution",
+    "A closed case cannot be changed",
+    "The screen shows the section for the status and role, and a click on a stage never changes the status"
+  ]
+}

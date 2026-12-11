@@ -70,8 +70,16 @@ on walk(e)
     return out
   end tell
 end walk
-tell application "System Events" to set w to window 1 of process "java"
+tell application "System Events" to set w to window 1 of @PROC@
 return my walk(w)'''
+
+
+def fsal_proc() -> str:
+    """The FSAL process, found by its pid. Any other Java app that is open (for example WebLogic Remote Console)
+    is also called "java" to System Events, so `process "java"` can pick the wrong one."""
+    r = subprocess.run(["pgrep", "-f", "frmsal.jar"], capture_output=True, text=True)
+    pids = r.stdout.split()
+    return f"(first process whose unix id is {pids[0]})" if pids else 'process "java"'
 
 
 def osa(script: str, timeout: int = 20) -> str:
@@ -89,7 +97,7 @@ def elements() -> List[Row]:
     """Every element of the FSAL window. Properties are fetched in bulk per container: one Apple event per
     element took over 20 s on a 12-row grid; in bulk it takes about 3 s."""
     rows = []
-    for line in osa(WALK, timeout=90).splitlines():
+    for line in osa(WALK.replace("@PROC@", fsal_proc()), timeout=90).splitlines():
         parts = line.split("\t")
         if len(parts) == 6:
             rows.append((parts[0], parts[1], *map(int, parts[2:])))
@@ -108,7 +116,7 @@ def find(role: str, desc: str, index: int = 1) -> Row:
 def robot(*args: str) -> None:
     """Bring FSAL to the front, then run one Robot command. -Dapple.awt.UIElement=true keeps the Robot JVM
     from becoming the active app (it would take the keyboard focus, and the keystrokes would be lost)."""
-    osa('tell application "System Events" to set frontmost of process "java" to true')
+    osa(f'tell application "System Events" to set frontmost of {fsal_proc()} to true')
     time.sleep(0.4)
     subprocess.run(["java", "-Dapple.awt.UIElement=true", str(ROBOT), *args], check=True,
                    stderr=subprocess.DEVNULL)

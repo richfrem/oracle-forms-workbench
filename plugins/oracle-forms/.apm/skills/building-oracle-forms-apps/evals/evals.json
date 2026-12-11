@@ -1,0 +1,11 @@
+[
+  {"query": "I want to build a new Oracle Forms app for tracking building permits, can you interview me and set it all up?", "should_trigger": true},
+  {"query": "Start a new Forms 14c app: schema, test accounts, sample data, forms and tests, and check the acceptance criteria with me", "should_trigger": true},
+  {"query": "Here are our requirements documents for a records app; turn them into a signed-off rules catalogue and build the app", "should_trigger": true},
+  {"query": "Audit whether the app build run we just did actually completed every step with evidence", "should_trigger": true},
+  {"query": "Compile this .fmb to a .fmx with frmcmp_batch", "should_trigger": false},
+  {"query": "Run the headless scenarios against the running CSC form and show me the report", "should_trigger": false},
+  {"query": "Add a status column and a check constraint to the CSC_CASES table", "should_trigger": false},
+  {"query": "Why does tnsping fail with ORA-12154 from the Forms container?", "should_trigger": false},
+  {"query": "Write me a Python script that parses a CSV", "should_trigger": false}
+]

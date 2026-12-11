@@ -25,5 +25,5 @@ Keep application executables in their configured application runtime directory a
 
 - Never embed `userid=` or database credentials in `.jnlp` descriptors, launch URLs, or `formsweb.cfg`.
 - Require HTTPS (`https://`) for `codebase` and `frmservlet` on any non-loopback 14c server.
-- Lock down `restrictedURLparams` in `formsweb.cfg` (`envFile,userid,serverURL,otherparams,...`) to prevent query-string overrides.
+- Lock down `restrictedURLparams` in `formsweb.cfg` (`envFile,userid,serverURL,otherparams,record,tracegroup,recordFileName,...`) to prevent query-string overrides. Include the trace keys: Forms Trace output is unencrypted and contains typed values and returned rows, and without them any client can switch tracing on for its own launch from the URL.
 - Full threat matrix (`JNLP-R1`–`R5`) and hardening checklist (`S15.1`–`S15.4`): `docs/plans/15-JNLP-AND-LEGACY-LAUNCH-SECURITY-RISK-ANALYSIS.md` (in the repository).

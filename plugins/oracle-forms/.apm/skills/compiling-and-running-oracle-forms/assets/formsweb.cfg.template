@@ -31,7 +31,7 @@ webstart=enabled
 webstartRequest=true
 
 # Block caller-supplied URL/JNLP overrides of sensitive parameters (JNLP-R4)
-restrictedURLparams=envFile,userid,serverURL,otherparams,pageTitle,HTMLbodyAttrs,HTMLbeforeForm,HTMLafterForm
+restrictedURLparams=envFile,userid,serverURL,otherparams,record,tracegroup,recordFileName,pageTitle,HTMLbodyAttrs,HTMLbeforeForm,HTMLafterForm
 
 # Keep false unless static HTML embedding is explicitly required (JNLP-R4)
 allowStaticHTML=false

@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Module xmlns="http://xmlns.oracle.com/Forms" version="141020000">
+  <FormModule Name="CSC_SEARCH" Title="Civic Service Cases" ConsoleWindow="WIN" MenuModule="CSC_MENU" FirstNavigationBlockName="CTL">
+    <Coordinate CharacterCellWidth="8" RealUnit="Pixel" DefaultFontScaling="true" CharacterCellHeight="16" CoordinateSystem="Real" />
+    <AttachedLibrary Name="BCDS_THEME" LibraryLocation="bcds_theme" LibrarySource="File" />
+    <AttachedLibrary Name="CSC_COMMON" LibraryLocation="csc_common" LibrarySource="File" />
+    <ModuleParameter Name="UI_TRACE" ParameterDataType="Char" ParameterInitializeValue="N" Comment="Test mode: Y writes a UI trace (launch_fsal.py --param otherparams=UI_TRACE=Y)" />
+    <Block Name="CTL" DatabaseBlock="false" RecordsDisplayCount="1">
+      <Item Name="F_SCOPE" ItemType="List Item" DataType="Char" MaximumLength="12" CanvasName="CV" XPosition="24" YPosition="130" Width="220" Height="28" VisualAttributeName="BCDS_VA_TEXT" Prompt="Show" PromptAttachmentEdge="Top" PromptAttachmentOffset="4" PromptAlign="Start" PromptVisualAttributeName="BCDS_VA_PROMPT" ListStyle="Poplist" InitializeValue="ALL">
+        <ListItemElement Index="1" Name="All cases" Value="ALL" />
+        <ListItemElement Index="2" Name="Waiting for me" Value="MINE" />
+      </Item>
+      <Item Name="F_STATUS" ItemType="List Item" DataType="Char" MaximumLength="12" CanvasName="CV" XPosition="260" YPosition="130" Width="180" Height="28" VisualAttributeName="BCDS_VA_TEXT" Prompt="Status" PromptAttachmentEdge="Top" PromptAttachmentOffset="4" PromptAlign="Start" PromptVisualAttributeName="BCDS_VA_PROMPT" ListStyle="Poplist" InitializeValue="ALL">
+        <ListItemElement Index="1" Name="All statuses" Value="ALL" />
+        <ListItemElement Index="2" Name="Capture" Value="DRAFT" />
+        <ListItemElement Index="3" Name="Triage" Value="TRIAGE" />
+        <ListItemElement Index="4" Name="Assigned" Value="ASSIGNED" />
+        <ListItemElement Index="5" Name="Resolve" Value="IN_PROGRESS" />
+        <ListItemElement Index="6" Name="Review" Value="REVIEW" />
+        <ListItemElement Index="7" Name="Closed" Value="CLOSED" />
+      </Item>
+      <Item Name="F_TEXT" ItemType="Text Item" DataType="Char" MaximumLength="60" CanvasName="CV" XPosition="456" YPosition="130" Width="260" Height="28" VisualAttributeName="BCDS_VA_TEXT" Prompt="Title contains" PromptAttachmentEdge="Top" PromptAttachmentOffset="4" PromptAlign="Start" PromptVisualAttributeName="BCDS_VA_PROMPT" />
+      <Item Name="BTN_SEARCH" ItemType="Push Button" Label="Search" CanvasName="CV" XPosition="732" YPosition="127" Width="120" Height="34" VisualAttributeName="BCDS_VA_BUTTON_PRIMARY" MouseNavigate="true">
+        <Trigger Name="WHEN-BUTTON-PRESSED" TriggerText="run_search;" />
+      </Item>
+      <Item Name="BTN_CLEAR" ItemType="Push Button" Label="Clear" CanvasName="CV" XPosition="864" YPosition="127" Width="120" Height="34" VisualAttributeName="BCDS_VA_BUTTON_SECONDARY" MouseNavigate="true">
+        <Trigger Name="WHEN-BUTTON-PRESSED" TriggerText="COPY('ALL', 'CTL.F_SCOPE');&#10;COPY('ALL', 'CTL.F_STATUS');&#10;COPY(NULL, 'CTL.F_TEXT');&#10;run_search;" />
+      </Item>
+      <Item Name="BTN_OPEN" ItemType="Push Button" Label="Open" CanvasName="CV" XPosition="1072" YPosition="127" Width="140" Height="34" VisualAttributeName="BCDS_VA_BUTTON_SECONDARY" MouseNavigate="true">
+        <Trigger Name="WHEN-BUTTON-PRESSED" TriggerText="open_case(:RESULTS.CASE_ID);" />
+      </Item>
+      <Item Name="BTN_NEW" ItemType="Push Button" Label="New case" CanvasName="CV" XPosition="1224" YPosition="127" Width="152" Height="34" VisualAttributeName="BCDS_VA_BUTTON_PRIMARY" MouseNavigate="true">
+        <Trigger Name="WHEN-BUTTON-PRESSED" TriggerText="open_case(NULL, TRUE);" />
+      </Item>
+      <Item Name="HELP" ItemType="Display Item" DataType="Char" MaximumLength="200" CanvasName="CV" XPosition="24" YPosition="556" Width="1100" Height="28" VisualAttributeName="BCDS_VA_TEXT_SECONDARY" Bevel="None" InitializeValue="Select a row and choose Open, or double-click it. 'Waiting for me' lists the cases where the next step is yours." />
+    </Block>
+    <Block Name="RESULTS" DatabaseBlock="true" QueryDataSourceType="Table" QueryDataSourceName="CSC_OWNER.CSC_CASE_V" DMLDataName="CSC_OWNER.CSC_CASE_V" InsertAllowed="false" UpdateAllowed="false" DeleteAllowed="false" RecordsDisplayCount="12" RecordVisualAttributeGroupName="BCDS_VA_CURRENT_RECORD" ShowScrollbar="true" ScrollbarCanvasName="CV" ScrollbarXPosition="1360" ScrollbarYPosition="206" ScrollbarLength="336" ScrollbarWidth="16" WhereClause="(:CTL.F_STATUS = 'ALL' OR status = :CTL.F_STATUS) AND (:CTL.F_TEXT IS NULL OR UPPER(title) LIKE '%' || UPPER(:CTL.F_TEXT) || '%') AND (:CTL.F_SCOPE = 'ALL' OR REGEXP_LIKE(csc_owner.csc_api.actions(case_id), 'SUBMIT_CASE|ASSIGN_CASE|START_WORK|SUBMIT_RESOLUTION|CLOSE_CASE'))" OrderByClause="updated_at DESC, case_id DESC">
+      <Item Name="CASE_ID" ItemType="Text Item" DataType="Number" MaximumLength="10" CanvasName="CV" XPosition="24" YPosition="206" Width="80" Height="28" VisualAttributeName="BCDS_VA_TEXT" Prompt="Case" PromptAttachmentEdge="Top" PromptAttachmentOffset="4" PromptAlign="Start" PromptVisualAttributeName="BCDS_VA_PROMPT" DistanceBetweenRecords="0" Justification="End" />
+      <Item Name="STATUS" ItemType="Text Item" DataType="Char" MaximumLength="12" CanvasName="CV" XPosition="104" YPosition="206" Width="130" Height="28" VisualAttributeName="BCDS_VA_TEXT" Prompt="Status" PromptAttachmentEdge="Top" PromptAttachmentOffset="4" PromptAlign="Start" PromptVisualAttributeName="BCDS_VA_PROMPT" DistanceBetweenRecords="0" />
+      <Item Name="PRIORITY" ItemType="Text Item" DataType="Char" MaximumLength="6" CanvasName="CV" XPosition="234" YPosition="206" Width="90" Height="28" VisualAttributeName="BCDS_VA_TEXT" Prompt="Priority" PromptAttachmentEdge="Top" PromptAttachmentOffset="4" PromptAlign="Start" PromptVisualAttributeName="BCDS_VA_PROMPT" DistanceBetweenRecords="0" />
+      <Item Name="TITLE" ItemType="Text Item" DataType="Char" MaximumLength="100" CanvasName="CV" XPosition="324" YPosition="206" Width="400" Height="28" VisualAttributeName="BCDS_VA_TEXT" Prompt="Title" PromptAttachmentEdge="Top" PromptAttachmentOffset="4" PromptAlign="Start" PromptVisualAttributeName="BCDS_VA_PROMPT" DistanceBetweenRecords="0" />
+      <Item Name="CATEGORY_LABEL" ItemType="Text Item" DataType="Char" MaximumLength="60" CanvasName="CV" XPosition="724" YPosition="206" Width="230" Height="28" VisualAttributeName="BCDS_VA_TEXT" Prompt="Category" PromptAttachmentEdge="Top" PromptAttachmentOffset="4" PromptAlign="Start" PromptVisualAttributeName="BCDS_VA_PROMPT" DistanceBetweenRecords="0" />
+      <Item Name="ASSIGNEE_NAME" ItemType="Text Item" DataType="Char" MaximumLength="80" CanvasName="CV" XPosition="954" YPosition="206" Width="190" Height="28" VisualAttributeName="BCDS_VA_TEXT" Prompt="Assigned to" PromptAttachmentEdge="Top" PromptAttachmentOffset="4" PromptAlign="Start" PromptVisualAttributeName="BCDS_VA_PROMPT" DistanceBetweenRecords="0" />
+      <Item Name="NOTE_COUNT" ItemType="Text Item" DataType="Number" MaximumLength="4" CanvasName="CV" XPosition="1144" YPosition="206" Width="70" Height="28" VisualAttributeName="BCDS_VA_TEXT" Prompt="Notes" PromptAttachmentEdge="Top" PromptAttachmentOffset="4" PromptAlign="Start" PromptVisualAttributeName="BCDS_VA_PROMPT" DistanceBetweenRecords="0" Justification="End" />
+      <Item Name="UPDATED_AT" ItemType="Text Item" DataType="Date" MaximumLength="20" CanvasName="CV" XPosition="1214" YPosition="206" Width="146" Height="28" VisualAttributeName="BCDS_VA_TEXT" Prompt="Last change" PromptAttachmentEdge="Top" PromptAttachmentOffset="4" PromptAlign="Start" PromptVisualAttributeName="BCDS_VA_PROMPT" DistanceBetweenRecords="0" FormatMask="YYYY-MM-DD HH24:MI" />
+      <Trigger Name="POST-QUERY" TriggerText="SET_ITEM_INSTANCE_PROPERTY('RESULTS.STATUS', TO_NUMBER(:SYSTEM.TRIGGER_RECORD), VISUAL_ATTRIBUTE,&#10;                           'BCDS_VA_' || csc_common.status_role(:RESULTS.STATUS));" />
+      <Trigger Name="WHEN-MOUSE-DOUBLECLICK" TriggerText="open_case(:RESULTS.CASE_ID);" />
+      <Trigger Name="KEY-ENTER" TriggerText="open_case(:RESULTS.CASE_ID);" />
+    </Block>
+    <Block Name="HDR" DatabaseBlock="false" RecordsDisplayCount="1">
+      <Item Name="APP_HEADER" ItemType="Bean Area" ImplementationClass="csc.components.AppHeader" CanvasName="CV" XPosition="0" YPosition="0" Width="1400" Height="56" KeyboardNavigable="false" />
+      <Item Name="TITLE" ItemType="Display Item" DataType="Char" MaximumLength="200" CanvasName="CV" XPosition="24" YPosition="64" Width="920" Height="38" VisualAttributeName="BCDS_VA_TITLE" Bevel="None" />
+      <Item Name="MSG" ItemType="Display Item" DataType="Char" MaximumLength="200" CanvasName="CV" XPosition="24" YPosition="598" Width="1352" Height="32" VisualAttributeName="BCDS_VA_CANVAS" Bevel="None" />
+      <Item Name="FOOTER" ItemType="Display Item" DataType="Char" MaximumLength="200" CanvasName="CV" XPosition="0" YPosition="640" Width="1400" Height="40" VisualAttributeName="BCDS_VA_FOOTER" Bevel="None" />
+    </Block>
+    <ProgramUnit Name="RUN_SEARCH" ProgramUnitType="Procedure" ProgramUnitText="PROCEDURE run_search IS&#10;BEGIN&#10;  csc_common.clear_status;&#10;  GO_BLOCK('RESULTS');&#10;  EXECUTE_QUERY;&#10;  IF :RESULTS.CASE_ID IS NOT NULL THEN&#10;    csc_common.show_info(GET_BLOCK_PROPERTY('RESULTS', QUERY_HITS) || ' case(s) found.');&#10;  END IF;&#10;END;" />
+    <ProgramUnit Name="SET_ROLE_UI" ProgramUnitType="Procedure" ProgramUnitText="PROCEDURE set_role_ui IS&#10;  v_intake BOOLEAN := csc_common.has_role('INTAKE');&#10;BEGIN&#10;  -- Presentation only: CSC_API refuses anything the role may not do (CSC-BR-002).&#10;  csc_common.enable_button('CTL.BTN_NEW', v_intake);&#10;  csc_common.set_menu_item('CASES_MENU.NEW_CASE', v_intake);&#10;  csc_common.set_menu_item('CASES_MENU.SAVE_WORK', FALSE);&#10;  csc_common.set_menu_item('GOTO_MENU.CAPTURE', FALSE);&#10;  csc_common.set_menu_item('GOTO_MENU.TRIAGE', FALSE);&#10;  csc_common.set_menu_item('GOTO_MENU.ASSIGNED', FALSE);&#10;  csc_common.set_menu_item('GOTO_MENU.RESOLVE', FALSE);&#10;  csc_common.set_menu_item('GOTO_MENU.REVIEW', FALSE);&#10;  csc_common.set_menu_item('GOTO_MENU.CLOSED', FALSE);&#10;END;" />
+    <ProgramUnit Name="OPEN_CASE" ProgramUnitType="Procedure" ProgramUnitText="PROCEDURE open_case(p_case_id IN NUMBER, p_new IN BOOLEAN DEFAULT FALSE) IS&#10;BEGIN&#10;  IF p_case_id IS NULL AND NOT p_new THEN&#10;    csc_common.show_warning('Select a case first.');&#10;    RETURN;&#10;  END IF;&#10;  COPY(TO_CHAR(p_case_id), 'GLOBAL.CSC_CASE_ID');&#10;  CALL_FORM('csc_case', HIDE, DO_REPLACE);&#10;  set_role_ui;&#10;  run_search;&#10;END;" />
+    <Trigger Name="WHEN-NEW-FORM-INSTANCE" TriggerText="DEFAULT_VALUE(NULL, 'GLOBAL.CSC_CASE_ID');&#10;DEFAULT_VALUE(NULL, 'GLOBAL.CSC_GOTO');&#10;COPY(NVL(:PARAMETER.UI_TRACE, 'N'), 'GLOBAL.CSC_UI_TRACE');&#10;csc_common.start_form('Cases');&#10;set_role_ui;&#10;IF csc_common.g_roles IS NOT NULL THEN&#10;  run_search;&#10;END IF;&#10;GO_ITEM('CTL.F_SCOPE');" />
+    <Trigger Name="GO_SECTION" TriggerText="csc_common.show_info('Open a case to move between its stages.');" />
+    <Canvas Name="CV" CanvasType="Content" WindowName="WIN" Width="1400" Height="680" ViewportWidth="1400" ViewportHeight="680" VisualAttributeName="BCDS_VA_CANVAS" BackColor="gray4" />
+    <Window Name="WIN" Title="Civic Service Cases" Width="1400" Height="680" PrimaryCanvas="CV" BackColor="gray4" />
+    <VisualAttribute Name="BCDS_VA_TEXT" VisualAttributeType="Common" BackColor="white" ForegroundColor="gray84" FontName="BC Sans" FontSize="1000" FontWeight="Medium" FontStyle="Plain" FontSpacing="Normal" Comment="bg surface-white #FFFFFF, fg text-primary #2D2D2D" />
+    <VisualAttribute Name="BCDS_VA_TEXT_SECONDARY" VisualAttributeType="Common" BackColor="white" ForegroundColor="gray72" FontName="BC Sans" FontSize="900" FontWeight="Medium" FontStyle="Plain" FontSpacing="Normal" Comment="bg surface-white #FFFFFF, fg text-secondary #474543" />
+    <VisualAttribute Name="BCDS_VA_DISPLAY" VisualAttributeType="Common" BackColor="gray4" ForegroundColor="gray84" FontName="BC Sans" FontSize="1000" FontWeight="Medium" FontStyle="Plain" FontSpacing="Normal" Comment="bg surface-default #FAF9F8, fg text-primary #2D2D2D" />
+    <VisualAttribute Name="BCDS_VA_DISABLED" VisualAttributeType="Common" BackColor="gray8" ForegroundColor="gray72" FontName="BC Sans" FontSize="1000" FontWeight="Medium" FontStyle="Plain" FontSpacing="Normal" Comment="bg surface-disabled #EDEBE9, fg text-secondary #474543" />
+    <VisualAttribute Name="BCDS_VA_CANVAS" VisualAttributeType="Common" BackColor="gray4" ForegroundColor="gray84" FontName="BC Sans" FontSize="1000" FontWeight="Medium" FontStyle="Plain" FontSpacing="Normal" Comment="bg surface-default #FAF9F8, fg text-primary #2D2D2D" />
+    <VisualAttribute Name="BCDS_VA_PROMPT" VisualAttributeType="Common" BackColor="gray4" ForegroundColor="gray84" FontName="BC Sans" FontSize="900" FontWeight="Bold" FontStyle="Plain" FontSpacing="Normal" Comment="bg surface-default #FAF9F8, fg text-primary #2D2D2D" />
+    <VisualAttribute Name="BCDS_VA_BUTTON_PRIMARY" VisualAttributeType="Common" BackColor="r0g25b50" ForegroundColor="white" FontName="BC Sans" FontSize="1000" FontWeight="Bold" FontStyle="Plain" FontSpacing="Normal" Comment="bg brand-primary #013366, fg text-invert #FFFFFF" />
+    <VisualAttribute Name="BCDS_VA_BUTTON_SECONDARY" VisualAttributeType="Common" BackColor="white" ForegroundColor="r0g25b50" FontName="BC Sans" FontSize="1000" FontWeight="Bold" FontStyle="Plain" FontSpacing="Normal" Comment="bg surface-white #FFFFFF, fg brand-primary #013366" />
+    <VisualAttribute Name="BCDS_VA_BUTTON_DANGER" VisualAttributeType="Common" BackColor="r75g0b0" ForegroundColor="white" FontName="BC Sans" FontSize="1000" FontWeight="Bold" FontStyle="Plain" FontSpacing="Normal" Comment="bg danger #CE3E39, fg text-invert #FFFFFF" />
+    <VisualAttribute Name="BCDS_VA_CURRENT_RECORD" VisualAttributeType="Common" BackColor="r75g88b100" ForegroundColor="gray84" FontName="BC Sans" FontSize="1000" FontWeight="Medium" FontStyle="Plain" FontSpacing="Normal" Comment="bg info-bg #D8EAFD, fg text-primary #2D2D2D" />
+    <VisualAttribute Name="BCDS_VA_CURRENT_ITEM" VisualAttributeType="Common" BackColor="r75g88b100" ForegroundColor="r0g25b50" FontName="BC Sans" FontSize="1000" FontWeight="Bold" FontStyle="Plain" FontSpacing="Normal" Comment="bg info-bg #D8EAFD, fg brand-primary #013366" />
+    <VisualAttribute Name="BCDS_VA_INFO" VisualAttributeType="Common" BackColor="r75g88b100" ForegroundColor="gray84" FontName="BC Sans" FontSize="1000" FontWeight="Medium" FontStyle="Plain" FontSpacing="Normal" Comment="bg info-bg #D8EAFD, fg text-primary #2D2D2D" />
+    <VisualAttribute Name="BCDS_VA_SUCCESS" VisualAttributeType="Common" BackColor="white" ForegroundColor="gray84" FontName="BC Sans" FontSize="1000" FontWeight="Medium" FontStyle="Plain" FontSpacing="Normal" Comment="bg success-bg #F6FFF8, fg text-primary #2D2D2D" />
+    <VisualAttribute Name="BCDS_VA_WARNING" VisualAttributeType="Common" BackColor="r100g100b88" ForegroundColor="gray84" FontName="BC Sans" FontSize="1000" FontWeight="Medium" FontStyle="Plain" FontSpacing="Normal" Comment="bg warning-bg #FEF1D8, fg text-primary #2D2D2D" />
+    <VisualAttribute Name="BCDS_VA_DANGER" VisualAttributeType="Common" BackColor="r100g88b88" ForegroundColor="r75g0b0" FontName="BC Sans" FontSize="1000" FontWeight="Medium" FontStyle="Plain" FontSpacing="Normal" Comment="bg danger-bg #F4E1E2, fg text-danger #CE3E39" />
+    <VisualAttribute Name="BCDS_VA_HEADER" VisualAttributeType="Common" BackColor="r0g25b50" ForegroundColor="white" FontName="BC Sans" FontSize="1500" FontWeight="Bold" FontStyle="Plain" FontSpacing="Normal" Comment="bg brand-primary #013366, fg text-invert #FFFFFF" />
+    <VisualAttribute Name="BCDS_VA_TITLE" VisualAttributeType="Common" BackColor="gray4" ForegroundColor="r0g25b50" FontName="BC Sans" FontSize="1800" FontWeight="Bold" FontStyle="Plain" FontSpacing="Normal" Comment="bg surface-default #FAF9F8, fg brand-primary #013366" />
+    <VisualAttribute Name="BCDS_VA_FOOTER" VisualAttributeType="Common" BackColor="gray84" ForegroundColor="white" FontName="BC Sans" FontSize="900" FontWeight="Medium" FontStyle="Plain" FontSpacing="Normal" Comment="bg surface-dark #252423, fg text-invert #FFFFFF" />
+    <Trigger Name="ON-ERROR" TriggerText="csc_common.handle_error;" />
+    <Trigger Name="ON-MESSAGE" TriggerText="csc_common.handle_message;" />
+    <Trigger Name="WHEN-NEW-ITEM-INSTANCE" TriggerText="csc_common.focus_in;" />
+    <Trigger Name="POST-TEXT-ITEM" TriggerText="csc_common.focus_out;" />
+    <Trigger Name="WHEN-WINDOW-RESIZED" TriggerText="csc_common.fit_to_window;" />
+  </FormModule>
+</Module>

@@ -22,6 +22,8 @@ What you need to bring: an Oracle account for eDelivery, the three installer fil
 
 ### Optional: the example app and its tests
 
+On any machine, first run `python3 plugins/oracle-forms/.apm/skills/setting-up-oracle-testbed/scripts/app_ready.py <csc|fel>`; it says which step below is missing ([running-an-example-app.md](running-an-example-app.md)). CSC follows the same steps as FEL with `examples/csc/` (`install.sh`, `forms/build_forms.sh`, `tests/db_tests.py`, launch with `--config csc`).
+
 With the testbed up, install the FEL example app to have a real application to build and test against: generate `FEL_TEST_PASSWORD` and `FEL_BUILD_PASSWORD` into `.env` with `python3 plugins/oracle-forms/.apm/skills/setting-up-oracle-testbed/scripts/create_env.py --generate` (an agent may do this; the values are never shown), run `bash examples/fel/install.sh` (accounts, schema, data, security), `bash examples/fel/forms/build_forms.sh` (forms, menu, library) and `python3 examples/fel/tests/db_tests.py`. Full steps and the test accounts: `examples/fel/README.md` in the repository; step by step for Windows 11 (WSL2) and macOS, with the JDK, fonts, Java components and `--config fel`: `examples/fel/SETUP.md`. On Windows the UI tests run in the container runner (the host driver is macOS only). UI tests: the `testing-oracle-forms-apps` skill (its container runner needs the `forms-test-net` network; see that skill).
 
 After a reboot or `wsl --shutdown`, only `python3 start_testbed.py` is needed (it recreates the Windows runtime directory and prompts for the WSL password). Problems: [troubleshooting.md](troubleshooting.md).

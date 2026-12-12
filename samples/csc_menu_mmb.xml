@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Module xmlns="http://xmlns.oracle.com/Forms" version="141020000">
+  <MenuModule Name="CSC_MENU" MainMenu="MAIN_MENU">
+    <Menu Name="MAIN_MENU">
+      <MenuItem Name="CASES" Label="&amp;Cases" MenuItemType="Plain" CommandType="Menu" SubMenuName="CASES_MENU" />
+      <MenuItem Name="GOTO" Label="&amp;Go to" MenuItemType="Plain" CommandType="Menu" SubMenuName="GOTO_MENU" />
+      <MenuItem Name="HELP" Label="&amp;Help" MenuItemType="Plain" CommandType="Menu" SubMenuName="HELP_MENU" />
+    </Menu>
+    <Menu Name="CASES_MENU">
+      <MenuItem Name="NEW_CASE" Label="&amp;New case" MenuItemType="Plain" CommandType="PL/SQL" MenuItemCode="BEGIN&#10;  GO_ITEM('CTL.BTN_NEW');&#10;  EXECUTE_TRIGGER('WHEN-BUTTON-PRESSED');&#10;END;" />
+      <MenuItem Name="SEARCH" Label="&amp;Search cases" MenuItemType="Plain" CommandType="PL/SQL" MenuItemCode="BEGIN&#10;  GO_ITEM('CTL.BTN_SEARCH');&#10;  EXECUTE_TRIGGER('WHEN-BUTTON-PRESSED');&#10;END;" />
+      <MenuItem Name="SEP1" MenuItemType="Separator" />
+      <MenuItem Name="SAVE_WORK" Label="Sa&amp;ve" MenuItemType="Plain" CommandType="PL/SQL" MenuItemCode="BEGIN&#10;  DO_KEY('COMMIT_FORM');&#10;END;" />
+      <MenuItem Name="SEP2" MenuItemType="Separator" />
+      <MenuItem Name="EXIT_APP" Label="E&amp;xit" MenuItemType="Plain" CommandType="PL/SQL" MenuItemCode="BEGIN&#10;  DO_KEY('EXIT_FORM');&#10;END;" />
+    </Menu>
+    <Menu Name="GOTO_MENU">
+      <MenuItem Name="CAPTURE" Label="&amp;1 Capture" MenuItemType="Plain" CommandType="PL/SQL" MenuItemCode="BEGIN&#10;  COPY('1', 'GLOBAL.CSC_GOTO');&#10;  EXECUTE_TRIGGER('GO_SECTION');&#10;END;" />
+      <MenuItem Name="TRIAGE" Label="&amp;2 Triage" MenuItemType="Plain" CommandType="PL/SQL" MenuItemCode="BEGIN&#10;  COPY('2', 'GLOBAL.CSC_GOTO');&#10;  EXECUTE_TRIGGER('GO_SECTION');&#10;END;" />
+      <MenuItem Name="ASSIGNED" Label="&amp;3 Assigned" MenuItemType="Plain" CommandType="PL/SQL" MenuItemCode="BEGIN&#10;  COPY('3', 'GLOBAL.CSC_GOTO');&#10;  EXECUTE_TRIGGER('GO_SECTION');&#10;END;" />
+      <MenuItem Name="RESOLVE" Label="&amp;4 Resolve" MenuItemType="Plain" CommandType="PL/SQL" MenuItemCode="BEGIN&#10;  COPY('4', 'GLOBAL.CSC_GOTO');&#10;  EXECUTE_TRIGGER('GO_SECTION');&#10;END;" />
+      <MenuItem Name="REVIEW" Label="&amp;5 Review" MenuItemType="Plain" CommandType="PL/SQL" MenuItemCode="BEGIN&#10;  COPY('5', 'GLOBAL.CSC_GOTO');&#10;  EXECUTE_TRIGGER('GO_SECTION');&#10;END;" />
+      <MenuItem Name="CLOSED" Label="&amp;6 Closed" MenuItemType="Plain" CommandType="PL/SQL" MenuItemCode="BEGIN&#10;  COPY('6', 'GLOBAL.CSC_GOTO');&#10;  EXECUTE_TRIGGER('GO_SECTION');&#10;END;" />
+    </Menu>
+    <Menu Name="HELP_MENU">
+      <MenuItem Name="KEYS" Label="&amp;Keyboard" MenuItemType="Plain" CommandType="PL/SQL" MenuItemCode="BEGIN&#10;  SHOW_KEYS;&#10;END;" />
+      <MenuItem Name="ABOUT" Label="&amp;About" MenuItemType="Plain" CommandType="PL/SQL" MenuItemCode="BEGIN&#10;  COPY('Civic Service Cases: an Oracle Forms 14c example where the stage bar replaces tabs.', 'HDR.MSG');&#10;END;" />
+    </Menu>
+  </MenuModule>
+</Module>

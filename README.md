@@ -23,7 +23,7 @@ It covers the whole lifecycle:
   into the backlog.
 
 All of it is packaged as agent skills (the `oracle-forms` plugin) and proven on two worked example apps,
-[FEL](examples/fel/README.md) and [CSC](examples/csc/README.md).
+[FEL](examples/fel/README.md) and [CSC](examples/csc/README.md). To start and see them: [examples/README.md](examples/README.md).
 
 See the [vision](docs/vision.md) and the [roadmap](docs/plans/ROADMAP.md).
 

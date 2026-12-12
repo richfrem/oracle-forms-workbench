@@ -11,6 +11,7 @@ Sets up and runs the Oracle Forms 14c and Oracle Database Free testbed in Podman
 
 - [Constraints](#constraints)
 - [Quick start](#quick-start)
+- [Run an example app on any machine](#run-an-example-app-on-any-machine)
 - [Workflow](#workflow)
 - [Choose your platform](#choose-your-platform)
 - [Verification](#verification)
@@ -37,6 +38,10 @@ python3 start_testbed.py --status        # read-only: what is up
 python3 start_testbed.py                 # start everything and confirm each part
 ```
 
+## Run an example app on any machine
+
+Before "start the CSC / FEL app", run the read-only check `python3 plugins/oracle-forms/.apm/skills/setting-up-oracle-testbed/scripts/app_ready.py <app>`. It finds which of four scenarios you are in (1 no Podman, 2 no database or Forms 14c, 3 installed but not running, 4 running but the app is not built on this machine) and prints the next steps. How to handle each: [references/running-an-example-app.md](references/running-an-example-app.md).
+
 ## Workflow
 
 1. Read [references/clean-clone-checklist.md](references/clean-clone-checklist.md): the ordered steps from a fresh clone, per platform.
@@ -56,7 +61,7 @@ python3 start_testbed.py                 # start everything and confirm each par
 All references, linked directly (grouped list: [references/index.md](references/index.md)):
 
 - Setup: [installing-forms-14c.md](references/installing-forms-14c.md), [database-23ai.md](references/database-23ai.md) (connections and `tnsnames.ora`: skill `connecting-to-oracle-databases`), [rust-workbench-setup.md](references/rust-workbench-setup.md), [dependencies.md](references/dependencies.md), [oracle-home-location.md](references/oracle-home-location.md), [oracle-reference-stack-map.md](references/oracle-reference-stack-map.md), [legacy-12c.md](references/legacy-12c.md)
-- Running and testing: [starting-the-stack.md](references/starting-the-stack.md), [external-repository-integration.md](references/external-repository-integration.md), [forms-and-reports-testing-guide.md](references/forms-and-reports-testing-guide.md), [forms-builder-gui.md](references/forms-builder-gui.md), [reports-conversion.md](references/reports-conversion.md), [troubleshooting.md](references/troubleshooting.md)
+- Running and testing: [running-an-example-app.md](references/running-an-example-app.md), [starting-the-stack.md](references/starting-the-stack.md), [external-repository-integration.md](references/external-repository-integration.md), [forms-and-reports-testing-guide.md](references/forms-and-reports-testing-guide.md), [forms-builder-gui.md](references/forms-builder-gui.md), [reports-conversion.md](references/reports-conversion.md), [troubleshooting.md](references/troubleshooting.md)
 - Reference and history: [native-rust-workbench-architecture.md](references/native-rust-workbench-architecture.md), [podman-architecture.mmd](references/podman-architecture.mmd), [setting-up-oracle-testbed-flow.mmd](references/setting-up-oracle-testbed-flow.mmd), [acceptance-criteria.md](references/acceptance-criteria.md), [windows-wsl-change-log.md](references/windows-wsl-change-log.md)
 
 Converting and compiling modules that attach other modules: [references/module-dependencies-and-compile-order.md](references/module-dependencies-and-compile-order.md).

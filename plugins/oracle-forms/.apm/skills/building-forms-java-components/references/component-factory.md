@@ -29,7 +29,34 @@ kind's templates, or stop regenerating once a component is hand-maintained.
 |---|---|---|---|
 | `process-bar` | `STAGES`, `STATES` (done, current, todo, success, danger), `SELECTED` (optional: the stage being shown, gold underline), `FONT_SIZE`; get `DESCRIPTION` | `STAGE_CLICKED` (`STAGE`, `STAGE_LABEL`) | Where a record is in a workflow (Dynamics-style business process bar); with `SELECTED`, also the navigation between stage sections (CSC example) |
 | `page-header` | `TITLE`, `USER_TEXT`; get `DESCRIPTION` | `HEADER_CLICKED` (`AREA`: TITLE or USER) | BC Design System style app header: white band, title, user text, gold border (no logo: an official logo must come from the design system's assets) |
+| `side-nav` | `TITLE`, `SUBTITLE`, `ITEMS` (`A|B|C`), `SELECTED` (1-based active entry), `FOOTER`; get `DESCRIPTION` | `ITEM_CLICKED` (`ITEM`, `ITEM_LABEL`) | Dark left navigation rail; the form switches the tab page or section on a click (see Side-nav wiring below) |
 | `blank` | `TEXT`; get `DESCRIPTION` | `CLICKED` (`TEXT`) | Start of a new component |
+
+Aliases: `process-bar` is also called status chevrons, stage stepper, progress tracker or business process flow;
+the kind name stays `process-bar` because shipped apps use it.
+
+## Side-nav wiring
+
+```sql
+-- WHEN-NEW-FORM-INSTANCE
+SET_CUSTOM_PROPERTY('CTL.SIDE_NAV', 1, 'ITEMS', 'Customers|Orders|Summary');
+SET_CUSTOM_PROPERTY('CTL.SIDE_NAV', 1, 'SELECTED', '1');
+-- WHEN-CUSTOM-ITEM-EVENT on CTL.SIDE_NAV
+IF :SYSTEM.CUSTOM_ITEM_EVENT = 'ITEM_CLICKED' THEN
+  -- read ITEM from the parameter list (see FORMS-USAGE.md), then:
+  SET_CUSTOM_PROPERTY('CTL.SIDE_NAV', 1, 'SELECTED', v_item);
+  GO_ITEM('<first item of that section>');   -- shows its tab page; use SET_TAB_PAGE_PROPERTY for a hidden section
+END IF;
+```
+
+The rail never changes the section itself: the form does, and sets `SELECTED` back so the highlight follows.
+
+## Java conventions
+
+`.agent/rules/coding-conventions.md` names Python, TS and C#; Java templates follow the same rules: a file
+header (Purpose, Key inputs, Usage, Index of every method), a Javadoc line on every method and class,
+`camelCase` methods, `PascalCase` classes, `UPPER_SNAKE_CASE` constants, and methods split before 50 lines or
+complexity 10. Keep these when adding a kind.
 
 ## Adding a kind
 
@@ -39,4 +66,4 @@ kind's templates, or stop regenerating once a component is hand-maintained.
    `build_component.py` it: no javac warnings, a PNG preview that shows each state.
 4. Add a row above and a case to `evals/evals.json`.
 
-Ideas not built: a status badge, a mini chart (sparkline), a progress meter, a signature pad.
+Ideas not built: a status pill (badge), a mini chart (sparkline), a progress meter, a signature pad.

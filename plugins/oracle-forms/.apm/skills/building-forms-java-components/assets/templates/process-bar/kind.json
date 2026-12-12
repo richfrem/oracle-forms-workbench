@@ -1,6 +1,6 @@
 {
   "kind": "process-bar",
-  "summary": "Stage bar (chevrons) showing where a record is in its process; a click reports the stage to Forms.",
+  "summary": "Stage bar (chevrons) showing where a record is in its process; a click reports the stage to Forms. Also known as: status chevrons, stage stepper, progress tracker, business process flow.",
   "bean_area": {
     "width": 720,
     "height": 40

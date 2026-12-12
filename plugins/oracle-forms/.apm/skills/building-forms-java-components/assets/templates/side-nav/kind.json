@@ -1,0 +1,64 @@
+{
+  "kind": "side-nav",
+  "summary": "Dark vertical navigation rail (left menu): brand mark, icon entries, the selected one highlighted; a click reports the entry to Forms, which switches the tab or section.",
+  "bean_area": {
+    "width": 180,
+    "height": 520
+  },
+  "properties": [
+    {
+      "name": "TITLE",
+      "direction": "set",
+      "example": "Sales",
+      "meaning": "Brand title at the top of the rail"
+    },
+    {
+      "name": "SUBTITLE",
+      "direction": "set",
+      "example": "Cockpit",
+      "meaning": "Smaller line under the title"
+    },
+    {
+      "name": "ITEMS",
+      "direction": "set",
+      "example": "Customers|Orders|Summary",
+      "meaning": "Entry labels separated by | (up to 8; icons repeat people, receipt, chart)"
+    },
+    {
+      "name": "SELECTED",
+      "direction": "set",
+      "example": "1",
+      "meaning": "1-based entry shown as active (teal highlight); 0 or empty = none"
+    },
+    {
+      "name": "FOOTER",
+      "direction": "set",
+      "example": "Connected",
+      "meaning": "Status text at the foot of the rail, next to a green dot; empty hides it"
+    },
+    {
+      "name": "DESCRIPTION",
+      "direction": "get",
+      "example": "Customers: selected; Orders; Summary",
+      "meaning": "Plain-language state of the rail, for tests and assistive technology"
+    }
+  ],
+  "events": [
+    {
+      "name": "ITEM_CLICKED",
+      "parameters": [
+        "ITEM",
+        "ITEM_LABEL"
+      ],
+      "meaning": "The user clicked an entry (ITEM is 1-based); the form sets SELECTED and shows that section"
+    }
+  ],
+  "preview": {
+    "width": 180,
+    "height": 360,
+    "cases": [
+      "Sales|Cockpit|Customers|Orders|Summary|Connected;1",
+      "Loans|Equipment|Requests|Approvals|Returns|Reports|Online;3"
+    ]
+  }
+}

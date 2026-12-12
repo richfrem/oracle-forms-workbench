@@ -4,6 +4,10 @@
     "should_trigger": true
   },
   {
+    "query": "Add a dark left navigation menu to my Oracle Forms app that switches tab pages when clicked",
+    "should_trigger": true
+  },
+  {
     "query": "Scaffold a Java bean for a Bean Area in Forms 14c and deploy the jar",
     "should_trigger": true
   },

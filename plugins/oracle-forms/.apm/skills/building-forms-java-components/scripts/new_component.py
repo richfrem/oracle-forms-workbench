@@ -18,7 +18,7 @@ Usage Examples:
     python3 new_component.py --list
 
 CLI Arguments:
-    --kind      : Template kind (folder under assets/templates): process-bar, blank.
+    --kind      : Template kind (folder under assets/templates): process-bar, page-header, side-nav, blank.
     --name      : Java class name (CamelCase).
     --package   : Java package (lowercase, dotted).
     --jar       : Jar file name (default: <snake_name>.jar).

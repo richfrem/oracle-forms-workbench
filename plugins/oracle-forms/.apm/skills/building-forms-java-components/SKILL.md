@@ -34,6 +34,7 @@ python3 $S/deploy_component.py <app>/components/process_bar --config myapp --dry
 
 ## Workflow
 
+0. Before scaffolding, ask the questions in [planning-and-reuse.md](references/planning-and-reuse.md): can native items do it, which screens need it, is it reusable.
 1. Pick a kind (`--list`) or start from `blank`; scaffold with `new_component.py`. It writes the Java source, `component.json` and `FORMS-USAGE.md` (Bean Area XML, PL/SQL, trigger).
 2. Change the painter; build with `build_component.py` and look at the PNG preview before touching Forms.
 3. Add the Bean Area and the PL/SQL from `FORMS-USAGE.md` to the form ([forms-side.md](references/forms-side.md)); compile the form (compiling-and-running-oracle-forms).
@@ -48,7 +49,7 @@ python3 $S/deploy_component.py <app>/components/process_bar --config myapp --dry
 | `scripts/build_component.py` | `javac --release 17` against `frmall.jar`, jar with a Forms-style manifest, headless PNG preview |
 | `scripts/deploy_component.py` | Copy the jar to `forms/java`, add it to a formsweb.cfg section, back up, check the server serves it |
 
-Template kinds: `process-bar` (stage chevrons, BC Design System colours, click event, optional `SELECTED` stage for chevron navigation), `page-header` (BC-style app header with gold border) and `blank` (text, one property, one event). Add a kind: a folder with `kind.json` and `__CLASS__*.java.tmpl` files ([component-factory.md](references/component-factory.md)).
+Template kinds: `process-bar` (stage chevrons, BC Design System colours, click event, optional `SELECTED` stage for chevron navigation), `page-header` (BC-style app header with gold border), `side-nav` (dark left rail, click switches sections) and `blank` (text, one property, one event). Add a kind: a folder with `kind.json` and `__CLASS__*.java.tmpl` files ([component-factory.md](references/component-factory.md)).
 
 ## Dependencies
 
@@ -69,4 +70,5 @@ Gates: [acceptance-criteria.md](references/acceptance-criteria.md). Routing case
 - [forms-side.md](references/forms-side.md): Bean Area XML, SET/GET_CUSTOM_PROPERTY, WHEN-CUSTOM-ITEM-EVENT
 - [deploying-components.md](references/deploying-components.md): forms/java, formsweb.cfg `archive`, caching, signing, the container runner
 - [component-factory.md](references/component-factory.md): kinds, templates, adding a kind
+- [planning-and-reuse.md](references/planning-and-reuse.md): ask first whether a bean is worth it and whether it should be shared; candidate components
 - [testing-components.md](references/testing-components.md) • [dependencies.md](references/dependencies.md) • [acceptance-criteria.md](references/acceptance-criteria.md) • [building-forms-java-components-flow.mmd](building-forms-java-components-flow.mmd)

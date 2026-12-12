@@ -20,6 +20,7 @@ Usage Examples:
 CLI Arguments:
     init          : --app-dir, --catalogue, --run-type human|simulated (required), --run DIR (default APP/run),
                     --results PATH (repeatable; the test results the acceptance gate reads), --env-file.
+    add-results   : --run DIR --results PATH (repeatable): add result files later (logged).
     run           : --run, --step, --evidence REL (repeatable, relative to the app folder), --image-id, then
                     "--" and the command (run from the app folder).
     not-verified  : --run, --step, --reason.
@@ -60,6 +61,32 @@ def cmd_init(a) -> int:
     return 0
 
 
+def cmd_add_results(a) -> int:
+    """Add test-result files after init (the acceptance gate reads them); logged in the chain."""
+    run_dir = Path(a.run).resolve()
+    if not (run_dir / "run.json").exists():
+        print("FAIL  need an initialised run", file=sys.stderr)
+        return 2
+    run = runlib.load_run(run_dir)
+    new = [str(Path(r).resolve()) for r in a.results if str(Path(r).resolve()) not in run.get("results", [])]
+    run["results"] = run.get("results", []) + new
+    (run_dir / "run.json").write_text(json.dumps(run, indent=2) + "\n")
+    runlib.append_entry(run_dir, {"kind": "results", "step": "-", "added": new, "app": run["app"], "run_type": run["run_type"],
+                                  "fingerprint": runlib.catalogue_fingerprint(Path(run["catalogue"]))})
+    print(f"results now: {', '.join(run['results']) or '(none)'}")
+    return 0
+
+
+def runner_image_id() -> str:
+    """The headless runner image id, so a form-test step records which image ran (best effort)."""
+    try:
+        p = subprocess.run(["podman", "image", "inspect", "localhost/forms-ui-runner:latest", "--format", "{{.Id}}"],
+                           capture_output=True, text=True, timeout=20)
+        return p.stdout.strip()[:19] if p.returncode == 0 and p.stdout.strip() else "none"
+    except (OSError, subprocess.SubprocessError):
+        return "none"
+
+
 def set_status(run_dir: Path, step: str, status: str) -> None:
     path = run_dir / "checklist.json"
     data = json.loads(path.read_text())
@@ -80,6 +107,9 @@ def cmd_run(a, command) -> int:
         return 2
     run = runlib.load_run(run_dir)
     app = Path(run["app_dir"])
+    if len(command) == 3 and command[0] in ("bash", "sh") and command[1] == "-c":
+        # A pipe (| tee) would hide a failing first command and record the step as done: always use pipefail.
+        command = ["bash", "-o", "pipefail", "-c", command[2]]
     proc = subprocess.run(command, cwd=app, capture_output=True, text=True)
     sys.stdout.write(proc.stdout)
     sys.stderr.write(proc.stderr)
@@ -91,7 +121,7 @@ def cmd_run(a, command) -> int:
     runlib.append_entry(run_dir, {
         "kind": "run", "step": a.step, "cmd": command, "exit": code,
         "stdout_sha256": runlib.sha256_text(proc.stdout), "evidence": evidence or [],
-        "git_sha": runlib.git_sha(app), "image_id": a.image_id or os.environ.get("OFW_IMAGE_ID", "none"),
+        "git_sha": runlib.git_sha(app), "image_id": a.image_id or os.environ.get("OFW_IMAGE_ID") or (runner_image_id() if a.step == "form_tests" else "none"),
         "fingerprint": runlib.catalogue_fingerprint(Path(run["catalogue"])), "app": run["app"],
         "run_type": run["run_type"]})
     set_status(run_dir, a.step, "done" if code == 0 else "failed")
@@ -128,11 +158,15 @@ def main(argv=None) -> int:
     p = sub.add_parser("run")
     p.add_argument("--run", required=True); p.add_argument("--step", required=True)
     p.add_argument("--evidence", action="append"); p.add_argument("--image-id")
+    p = sub.add_parser("add-results")
+    p.add_argument("--run", required=True); p.add_argument("--results", action="append", required=True)
     p = sub.add_parser("not-verified")
     p.add_argument("--run", required=True); p.add_argument("--step", required=True); p.add_argument("--reason", required=True)
     a = ap.parse_args(argv)
     if a.cmd == "init":
         return cmd_init(a)
+    if a.cmd == "add-results":
+        return cmd_add_results(a)
     if a.cmd == "run":
         return cmd_run(a, command)
     return cmd_not_verified(a)

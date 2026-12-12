@@ -22,6 +22,18 @@ PL/SQL libraries and packages, and the existing schema's constraints and trigger
    database rules.
 5. Record what was not covered ("the documents say nothing about X") as open questions in the handover.
 
+## Confirming the rules (one round, exempt from the four-question cap)
+
+A document with 12 rules cannot be confirmed four at a time. Present the rules in one confirmation round: a list, each rule
+worded separately with an id, the source, and CONFIRM / EDIT / SPLIT / MERGE / REJECT beside it, plus a short list of
+**flags** (conflicts, gaps, rules you propose to add). The requestor answers each rule by id; record each with
+`review --id` (never `review --all` when they confirmed one by one: that records a bulk approval). Draft the catalogue
+rules with status `proposed`; they become approved only through `review`.
+
+Before wording the rules, ask three questions the documents rarely answer (they are in the interview tree): can one person
+hold two roles (the dual-role account that proves four-eyes), what existing data do the rules depend on, and walk one
+example through every status (this surfaces who frees an item, one open request per item, who can see what).
+
 ## Isolation
 
 `.agent/rules/cross-project-isolation.md` applies. Work on a copy under `OFW_WORK_DIR`. Never write external names, file
@@ -31,7 +43,8 @@ under `OFW_WORK_DIR` (`new_app.py --target`).
 
 ## Recording "extracted, not yet confirmed"
 
-`interview_state.py` has no flag for provenance. Write `extracted.json` beside `app.json`: for each node answered from a
+Answer a node drafted from a document with `interview_state.py answer ... --extracted` (it lists the node under
+`interview.extracted` until the requestor answers it, without the flag). Write `extracted.json` beside `app.json`: for each node answered from a
 document, the node, the source file and passage, and `"status": "extracted, not yet confirmed"`; list conflicts between
 sources (for example "12 months" against "calendar year") with both passages. The requestor settles each conflict and
 confirms or changes each extracted item before the rules are written. Pick a provisional app code at the start (the folder and

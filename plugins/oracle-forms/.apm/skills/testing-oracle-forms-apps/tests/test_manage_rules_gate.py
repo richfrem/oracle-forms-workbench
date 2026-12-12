@@ -179,5 +179,24 @@ class GateTests(unittest.TestCase):
         self.assertIn("run type: human", run("gate", self.cat, "--stage", "build")[1])
 
 
+class AddCriterion(unittest.TestCase):
+    def test_add_ac_numbers_criteria_and_lists_them_for_uat(self):
+        cat = make_catalogue(Path(tempfile.mkdtemp()))
+        args = ["--rule", "T-BR-001", "--as", "a clerk", "--given", "g", "--when", "w", "--then", "t"]
+        code, out = run("add-ac", cat, *args, "--test", "t_one")
+        self.assertEqual(code, 0, out)
+        code, out = run("add-ac", cat, *args, "--tests-only")
+        self.assertEqual(code, 0, out)
+        acs = [r for r in json.loads(cat.read_text())["rules"] if r["id"] == "T-BR-001"][0]["acceptance"]
+        self.assertEqual([a["id"] for a in acs][-2:], ["T-BR-001.AC2", "T-BR-001.AC3"] if len(acs) > 2 else ["T-BR-001.AC1", "T-BR-001.AC2"])
+        self.assertTrue(acs[-2]["uat"]["check"])
+        self.assertNotIn("uat", acs[-1])
+
+    def test_add_ac_refuses_an_unknown_rule(self):
+        cat = make_catalogue(Path(tempfile.mkdtemp()))
+        code, _ = run("add-ac", cat, "--rule", "NOPE", "--as", "a", "--given", "g", "--when", "w", "--then", "t")
+        self.assertEqual(code, 2)
+
+
 if __name__ == "__main__":
     unittest.main()

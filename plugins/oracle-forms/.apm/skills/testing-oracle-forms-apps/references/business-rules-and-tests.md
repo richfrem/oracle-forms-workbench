@@ -173,3 +173,11 @@ person's records are `human` (the default; older records count as human). An age
 is not a person: use `simulated`; the records are labelled, `gate` prints the run type, and a simulated run is never
 an acceptance by a person (`--require-human` refuses it). The scripts cannot prove who typed a command.
 Tests: `python3 -m unittest discover -s <skill>/tests -v` (14 cases).
+
+## Adding criteria, and tagging Robot tests
+
+- `manage_rules.py add-ac CATALOGUE --rule ID --as ... --given ... --when ... --then ... --test <name>` appends a numbered
+  acceptance criterion (`--tests-only`: proven by tests, left off the UAT checklist). The building skill ships a catalogue template.
+- Tag each Robot test with its rule ids (`[Tags]    EQR-BR-001`) and pass the run's `output.xml` to `--results`; any `robot:` suite counts as form
+  tests for the UAT gate. Do not write a converter.
+- Accepting criteria "as a set" (`uat --all`) is marked bulk: `gate` needs `--allow-bulk`, and `audit_run.py` needs `--allow-bulk` too.

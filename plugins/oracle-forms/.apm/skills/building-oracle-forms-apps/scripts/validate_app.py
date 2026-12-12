@@ -69,7 +69,7 @@ def check_part(name: str, value, rule: Dict, problems: List[str]) -> None:
                 check_part(f"{name}[{i}]", it, item, problems)
 
 
-def validate(app: Dict, stage: str, root: Path, app_dir: Path = None) -> List[str]:
+def validate(app: Dict, stage: str, root: Path, app_dir: Path = None, need_catalogue: bool = True) -> List[str]:
     schema = json.loads(SCHEMA.read_text())
     problems: List[str] = []
     if stage == "interview":
@@ -97,9 +97,13 @@ def validate(app: Dict, stage: str, root: Path, app_dir: Path = None) -> List[st
         problems += [f"screen {s['code']}: unknown role {r}" for r in s["roles"] if r not in roles]
     reached = {t["to"] for t in app["lifecycle"]["transitions"]}
     problems += [f"status {s} is never reached by a transition" for s in statuses if s not in reached]
+    for t in app["lifecycle"]["transitions"]:
+        for i in t.get("inputs", []):
+            if not (isinstance(i, str) and i.strip("*").split(":")[0]) and not (isinstance(i, dict) and i.get("name")):
+                problems.append(f"transition '{t.get('action')}': an input needs a name (a string 'name[:type]' or an object with name)")
     catalogue = Path(app["rules"]["catalogue"])
     here = app_dir or root
-    if not any(c.is_file() for c in ([catalogue] if catalogue.is_absolute() else [root / catalogue, here / catalogue])):
+    if need_catalogue and not any(c.is_file() for c in ([catalogue] if catalogue.is_absolute() else [root / catalogue, here / catalogue])):
         problems.append(f"rules.catalogue: {catalogue} not found")
     sens = app["data"]["sensitive"]
     sens = sens.strip().lower() in ("yes", "y", "true") if isinstance(sens, str) else bool(sens)
@@ -112,12 +116,13 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Validate app.json.")
     ap.add_argument("app_json"); ap.add_argument("--stage", choices=["interview", "spec"], default="spec")
     ap.add_argument("--root")
+    ap.add_argument("--no-catalogue", action="store_true", help="do not require the rules catalogue yet (spec shown before the rules are written)")
     a = ap.parse_args(argv)
     path = Path(a.app_json)
     if not path.is_file():
         print(f"FAIL  {path} not found", file=sys.stderr)
         return 2
-    problems = validate(json.loads(path.read_text()), a.stage, Path(a.root) if a.root else repo_root(path.resolve().parent), path.resolve().parent)
+    problems = validate(json.loads(path.read_text()), a.stage, Path(a.root) if a.root else repo_root(path.resolve().parent), path.resolve().parent, not a.no_catalogue)
     for p in problems:
         print(f"FAIL  {p}")
     print(f"APP OK ({a.stage})" if not problems else f"APP INVALID ({len(problems)} problem(s))")

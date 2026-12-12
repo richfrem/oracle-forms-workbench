@@ -26,6 +26,8 @@ CLI Arguments:
                      is re-run.
     --require-human  Fail unless the run is human.
     --strict         Fail when any step is labelled not verified.
+    --allow-bulk     Accept a run where the requestor accepted some criteria "as a set" (uat --all). Without it
+                     such a run fails the audit; with it the report says so. Use only when the requestor asked.
 
 Output / exit codes:
     0 = AUDIT PASS (the run type and any not-verified steps are printed). 1 = AUDIT FAIL. 2 = bad input.
@@ -106,15 +108,17 @@ def derive(steps: List[Dict], entries: List[Dict], app: Path, current_fp: str, r
     return status
 
 
-def run_gate(stage: str, run: Dict, require_human: bool, rep: Report) -> None:
+def run_gate(stage: str, run: Dict, require_human: bool, rep: Report, allow_bulk: bool = False) -> None:
     cmd = [sys.executable, str(runlib.manage_rules_path()), "gate", run["catalogue"], "--stage", stage]
     for r in run.get("results", []):
         cmd += ["--results", r]
     if require_human:
         cmd.append("--require-human")
+    if allow_bulk:
+        cmd.append("--allow-bulk")
     p = subprocess.run(cmd, capture_output=True, text=True)
     if p.returncode == 0:
-        rep.ok(f"{stage} gate still passes")
+        rep.ok(f"{stage} gate still passes" + (" (bulk acceptance allowed: the requestor accepted some criteria as a set)" if allow_bulk else ""))
     else:
         rep.fail(f"{stage} gate no longer passes: " + " | ".join(l for l in p.stdout.splitlines() if l.startswith("FAIL")))
 
@@ -149,6 +153,7 @@ def main(argv=None) -> int:
     ap.add_argument("--complete", action="store_true")
     ap.add_argument("--require-human", action="store_true")
     ap.add_argument("--strict", action="store_true")
+    ap.add_argument("--allow-bulk", action="store_true")
     a = ap.parse_args(argv)
     run_dir = Path(a.run).resolve()
     if not all((run_dir / f).exists() for f in runlib.RUN_FILES):
@@ -186,7 +191,7 @@ def main(argv=None) -> int:
         if not run.get("results"):
             rep.fail("acceptance is recorded but the run lists no test results for the uat gate")
         else:
-            run_gate("uat", run, False, rep)
+            run_gate("uat", run, False, rep, a.allow_bulk)
     nv = [s for s, st in status.items() if st == "not_verified"]
     if a.complete:
         for s in steps:

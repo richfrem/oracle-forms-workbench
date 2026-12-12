@@ -63,7 +63,7 @@ status and version checks, forms and scenarios. Signed-off rules beyond that go 
 `sql/03_packages.sql`, each with a test in `tests/db_tests.py`. `snapshot_diff.py` and `remove_app_forms.py` prove and do
 the clean uninstall; `compare_to_reference.py` is the build-stage check against CSC.
 
-Read before use: [process.md](references/process.md) (order, gates, failure, handover), [skill-map.md](references/skill-map.md),
+Read before use: [tutorial.md](references/tutorial.md) (one build start to finish; read first), [process.md](references/process.md) (order, gates, failure, handover), [skill-map.md](references/skill-map.md),
 [app-spec.md](references/app-spec.md), [ingesting-requirements.md](references/ingesting-requirements.md),
 [fallback-tree.md](references/fallback-tree.md), [acceptance-criteria.md](references/acceptance-criteria.md).
 The interview tree is `assets/interview-tree.json` (diagram: `assets/interview-tree.mmd`, generated).

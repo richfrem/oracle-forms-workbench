@@ -119,6 +119,7 @@ def main(argv: Optional[List[str]] = None) -> int:
                         help="With --generate: also generate <CODE>_TEST_PASSWORD and <CODE>_BUILD_PASSWORD for an app "
                              "built with building-oracle-forms-apps (code: 3-8 lowercase letters or digits; repeatable)")
     args = parser.parse_args(argv)
+    args.app = [c.lower() for c in args.app]     # the code is lowercase; EQR and eqr mean the same app
     interactive = sys.stdin.isatty()
     generated_keys = set(GENERATED_KEYS)
     for code in args.app:

@@ -13,7 +13,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 # Xvfb for a fixed 1280x1024x24 screen; x11-utils for xdpyinfo; scrot for evidence screenshots; tesseract for SikuliX OCR; fonts for Forms text.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         xvfb x11-utils xauth scrot python3 python3-pip python3-venv curl ca-certificates \
-        libtesseract4 tesseract-ocr-eng fonts-dejavu-core fontconfig \
+        libtesseract4 tesseract-ocr tesseract-ocr-eng fonts-dejavu-core fontconfig \
     && rm -rf /var/lib/apt/lists/*
 
 # requirements.txt is the pip-compile lockfile of requirements.in (commit both; never install ad hoc).

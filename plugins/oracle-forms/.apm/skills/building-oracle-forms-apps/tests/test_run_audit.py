@@ -217,6 +217,29 @@ class AuditTests(unittest.TestCase):
         self.sign(bulk=True); self.init(); self.run_all()
         self.assertFails("uat gate no longer passes", "--complete")
 
+    def test_bulk_acceptance_passes_only_with_allow_bulk(self):
+        self.sign(bulk=True); self.init(); self.run_all()
+        code, out = self.audit("--complete", "--allow-bulk")
+        self.assertEqual(code, 0, out)
+        self.assertIn("bulk acceptance allowed", out)
+
+    def test_results_can_be_added_after_init_and_the_log_stays_intact(self):
+        self.sign(); self.init(results=[])
+        extra = Path(self.app) / "reports" / "late-results.json"
+        extra.parent.mkdir(exist_ok=True); extra.write_text('{"suite": "x", "results": []}')
+        code, out = py(SCRIPTS / "run_step.py", "add-results", "--run", self.run, "--results", extra)
+        self.assertEqual(code, 0, out)
+        self.assertIn("late-results.json", (Path(self.run) / "run.json").read_text())
+        self.run_all(upto="forms")
+        self.assertEqual(self.audit()[0], 0, self.audit()[1])
+
+    def test_a_piped_command_cannot_hide_a_failure(self):
+        self.sign(); self.init()
+        code, out = py(SCRIPTS / "run_step.py", "run", "--run", self.run, "--step", "preflight", "--",
+                       "bash", "-c", "false | cat")
+        self.assertNotEqual(code, 0, out)
+        self.assertIn("FAILED", out)
+
     def test_step_recorded_without_its_required_step_fails(self):
         self.sign(); self.init()
         self.assertEqual(step(self.run, "forms")[0], 0)

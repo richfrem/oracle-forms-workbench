@@ -2,9 +2,13 @@ flowchart TD
     %% generated from interview-tree.json (version 1); do not edit by hand
     entry["entry: What do you want to do?"]
     n_purpose["n_purpose: In a sentence or two, what is the app for, and who is it..."]
-    n_title["n_title: What should the app be called (a title, and a short code..."]
+    n_title["n_title: What should the app be called (the title shown on screen)?"]
+    n_code["n_code: What short code should it have (3 to 8 lowercase letters..."]
     n_users["n_users: Who uses it? List each kind of user and what they can do..."]
+    n_dual_roles["n_dual_roles: Can one person hold more than one role (for example start..."]
     n_lifecycle["n_lifecycle: What are the stages from start to finish, and who moves i..."]
+    n_walkthrough["n_walkthrough: Walk one real example through every stage: who does what..."]
+    n_existing["n_existing: What existing data or records do the rules depend on that..."]
     n_entities["n_entities: What things does it keep track of, and what do you need t..."]
     n_scope["n_scope: What is deliberately out of scope?"]
     n_docs["n_docs: Do you have existing requirements, guides, tickets or for..."]
@@ -34,9 +38,13 @@ flowchart TD
     entry -->|new_app| n_purpose
     entry -->|new_form| f_app
     n_purpose --> n_title
-    n_title --> n_users
-    n_users --> n_lifecycle
-    n_lifecycle --> n_entities
+    n_title --> n_code
+    n_code --> n_users
+    n_users --> n_dual_roles
+    n_dual_roles --> n_lifecycle
+    n_lifecycle --> n_walkthrough
+    n_walkthrough --> n_existing
+    n_existing --> n_entities
     n_entities --> n_scope
     n_scope --> n_docs
     n_docs -->|no| n_rules_seed

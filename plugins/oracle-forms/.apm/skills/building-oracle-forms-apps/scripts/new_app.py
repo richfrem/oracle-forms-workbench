@@ -71,6 +71,20 @@ def parse_field(raw: str) -> Dict:
     return {"name": name, "type": typ, "len": length, "required": required}
 
 
+def parse_input(raw) -> Dict:
+    """A step input: 'name[:type[:len]]*' or {name, type, len, required, choices}. It sets the item column of that name."""
+    if isinstance(raw, str):
+        f = parse_field(raw)
+        f["choices"] = []
+        return f
+    f = parse_field(raw["name"] + ":" + raw.get("type", "text") + (":" + str(raw["len"]) if raw.get("len") else "")
+                    + ("*" if raw.get("required") else ""))
+    f["choices"] = [str(x) for x in raw.get("choices", [])]
+    if any("'" in x for x in f["choices"]):
+        die(f"input '{f['name']}': choices cannot contain a quote")
+    return f
+
+
 def ddl_type(f: Dict) -> str:
     return {"text": f"VARCHAR2({f['len']})", "long": f"VARCHAR2({f['len']})", "number": "NUMBER", "date": "DATE"}[f["type"]]
 
@@ -94,13 +108,19 @@ class Model:
         life = spec["lifecycle"]
         self.statuses = [s.upper() for s in life["statuses"]]
         self.transitions = [{"from": (t["from"] or "").upper() or None, "to": t["to"].upper(),
-                             "action": t["action"], "proc": snake(t["action"]) + ("_step" if snake(t["action"]) in RESERVED else ""), "actor": t["actor"].upper()}
+                             "action": t["action"], "proc": snake(t["action"]) + ("_step" if snake(t["action"]) in RESERVED else ""), "actor": t["actor"].upper(),
+                             "inputs": [parse_input(i) for i in t.get("inputs", [])]}
                             for t in life["transitions"]]
         self.roles = [{"code": r["code"].upper(), "accounts": [self.rename(a) for a in r.get("accounts", [])]}
                       for r in spec["roles"]]
         self.entities = [{"name": self.rename(e["name"]), "fields": [parse_field(x) for x in e["fields"]]}
                          for e in spec["entities"]]
         self.item = self.primary(spec)
+        # Optional: give a generic check the id of the app rule it implements, e.g. {"STALE": "EQR-BR-010"}.
+        self.kit_rule_ids = {k.upper(): v for k, v in spec.get("kit_rule_ids", {}).items()}
+        for k, v in self.kit_rule_ids.items():
+            if k not in ("ROLE", "STATUS", "STALE", "INPUT") or not re.fullmatch(r"[A-Z0-9-]{3,30}", v):
+                die(f"kit_rule_ids: '{k}': '{v}' (tags are ROLE, STATUS, STALE, INPUT; ids look like ABC-BR-010)")
         self.guard()
 
     def rename(self, name: str) -> str:
@@ -124,6 +144,19 @@ class Model:
                 die(f"'{n}' is not a safe identifier")
         if len(set(names)) != len(names):
             die("entity names are not unique")
+        for n in names:
+            if n in RESERVED or n.upper() in RESERVED:
+                die(f"entity '{n}' is an Oracle reserved word. Prefix it with the app code ({self.code}_{n}) or add a suffix "
+                    f"({n}_case); screens and messages can still say '{n.replace('_', ' ').capitalize()}'")
+        cols = {f["name"]: f for f in self.item["fields"]}
+        for t in self.transitions:
+            for i in t["inputs"]:
+                if i["name"] not in cols or i["name"] in SYSTEM_COLS:
+                    die(f"step '{t['action']}' input '{i['name']}' must be a field of {self.item['name']} (add it to the entity)")
+                if cols[i["name"]]["required"]:
+                    die(f"input '{i['name']}' is set at step '{t['action']}', so the entity field cannot be required (NOT NULL); drop the '*' there")
+                if t["from"] is None:
+                    die(f"the create step takes the entity's fields, not inputs: move '{i['name']}' into the entity fields")
         if not self.create_transition():
             die("the lifecycle needs one transition with no 'from' (the create step)")
         for r in self.roles:
@@ -142,7 +175,15 @@ class Model:
     def user_fields(self) -> List[Dict]:
         """Item fields the caller supplies at create time."""
         first = self.item["fields"]
-        return [f for f in first if f["name"] not in SYSTEM_COLS and f["name"] != self.id_col()]
+        later = {i["name"] for t in self.transitions for i in t["inputs"]}   # set by a later step, not at create
+        return [f for f in first if f["name"] not in SYSTEM_COLS and f["name"] != self.id_col() and f["name"] not in later]
+
+    def item_columns(self) -> List[Dict]:
+        """Every column of the item table the caller can fill: create-time fields and the fields steps set."""
+        return [f for f in self.item["fields"] if f["name"] not in SYSTEM_COLS and f["name"] != self.id_col()]
+
+    def choices(self, name: str) -> List[str]:
+        return next((i["choices"] for t in self.transitions for i in t["inputs"] if i["name"] == name and i["choices"]), [])
 
     def id_col(self) -> str:
         return next((f["name"] for f in self.item["fields"] if f["name"].endswith("_id")),
@@ -204,7 +245,7 @@ def sql_tables(m: Model) -> str:
            f"CREATE SEQUENCE {c}_item_seq START WITH 5000 NOCACHE;",
            f"CREATE SEQUENCE {c}_event_seq START WITH 5000 NOCACHE;", ""]
     item_cols = [f"  {idc} NUMBER(10) NOT NULL"]
-    item_cols += [column_sql(f) for f in m.user_fields()]
+    item_cols += [column_sql(f) for f in m.item_columns()]
     item_cols += ["  status VARCHAR2(20) NOT NULL", "  version_no NUMBER(10) DEFAULT 1 NOT NULL",
                   "  created_by VARCHAR2(128) NOT NULL", "  created_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL",
                   "  updated_by VARCHAR2(128) NOT NULL", "  updated_at TIMESTAMP DEFAULT SYSTIMESTAMP NOT NULL"]
@@ -226,24 +267,50 @@ def sql_tables(m: Model) -> str:
     return "\n".join(out) + "\n"
 
 
+def kit_id_sql(m: Model) -> str:
+    """The id shown for a generic check: KIT-<TAG>, or the app's rule id when app.json maps it (kit_rule_ids)."""
+    whens = "".join(f" WHEN '{tag}' THEN '{rid}'" for tag, rid in sorted(m.kit_rule_ids.items()))
+    return f"CASE p_tag{whens} ELSE '{m.code.upper()}-KIT-' || p_tag END" if whens else f"'{m.code.upper()}-KIT-' || p_tag"
+
+
+def step_params(t: Dict) -> str:
+    return "".join(f", p_{i['name']} IN {ddl_type_param(i)}" for i in t["inputs"])
+
+
+def input_checks(t: Dict) -> List[str]:
+    out = []
+    for i in t["inputs"]:
+        if i["required"]:
+            out.append(f"    IF p_{i['name']} IS NULL THEN fail(4, 'INPUT', '{label_of(i)} is required for {t['action'].lower()}'); END IF;")
+        if i["choices"]:
+            lst = ", ".join("'" + x + "'" for x in i["choices"])
+            out.append(f"    IF p_{i['name']} IS NOT NULL AND p_{i['name']} NOT IN ({lst}) THEN "
+                       f"fail(4, 'INPUT', '{label_of(i)} must be one of: {', '.join(i['choices'])}'); END IF;")
+    return out
+
+
+def label_of(f: Dict) -> str:
+    return f["name"].replace("_", " ").capitalize()
+
+
 def sql_package(m: Model) -> str:
     c, o, idc, tab = m.code, m.code + "_owner", m.id_col(), m.item["name"]
     uf = m.user_fields()
-    pre = f"{c.upper()}-BR-"
     spec = [f"CREATE OR REPLACE PACKAGE {c}_api AUTHID DEFINER IS",
             f"  FUNCTION create_item ({', '.join(f"p_{f['name']} IN {ddl_type_param(f)}" for f in uf)}) RETURN NUMBER;" if uf
             else "  FUNCTION create_item RETURN NUMBER;"]
-    spec += [f"  PROCEDURE {t['proc']} (p_id IN NUMBER, p_version_no IN NUMBER);" for t in m.move_transitions()]
+    spec += [f"  PROCEDURE {t['proc']} (p_id IN NUMBER, p_version_no IN NUMBER{step_params(t)});" for t in m.move_transitions()]
     spec += [f"END {c}_api;", "/"]
     body = [f"CREATE OR REPLACE PACKAGE BODY {c}_api IS",
-            "  PROCEDURE fail (p_code IN PLS_INTEGER, p_rule IN PLS_INTEGER, p_text IN VARCHAR2) IS",
-            f"  BEGIN RAISE_APPLICATION_ERROR(-20000 - p_code, '{pre}' || LPAD(p_rule, 3, '0') || ': ' || p_text); END;",
+            "  -- Generic checks of the kit are tagged KIT-<TAG>, never with a rule id; app rules use their own ids (BR) in RULE-HOOKs.",
+            "  PROCEDURE fail (p_code IN PLS_INTEGER, p_tag IN VARCHAR2, p_text IN VARCHAR2) IS",
+            f"  BEGIN RAISE_APPLICATION_ERROR(-20000 - p_code, {kit_id_sql(m)} || ': ' || p_text); END;",
             "",
             "  PROCEDURE require_role (p_role IN VARCHAR2, p_doing IN VARCHAR2) IS l_n NUMBER;",
             "  BEGIN",
             f"    SELECT COUNT(*) INTO l_n FROM {c}_user_access WHERE db_username = SYS_CONTEXT('USERENV','SESSION_USER')",
             "      AND role_code = p_role AND active_flag = 'Y';",
-            "    IF l_n = 0 THEN fail(2, 1, 'Only ' || LOWER(p_role) || ' can ' || p_doing); END IF;  -- BR-001",
+            "    IF l_n = 0 THEN fail(2, 'ROLE', 'Only ' || LOWER(p_role) || ' can ' || p_doing); END IF;",
             "  END;", "",
             "  PROCEDURE log_event (p_id NUMBER, p_action VARCHAR2, p_from VARCHAR2, p_to VARCHAR2, p_version NUMBER) IS",
             "  BEGIN",
@@ -262,17 +329,19 @@ def sql_package(m: Model) -> str:
              f"    log_event(l_id, '{ct['action']}', NULL, '{ct['to']}', 1);",
              "    RETURN l_id;", "  END;", ""]
     for t in m.move_transitions():
-        body += [f"  PROCEDURE {t['proc']} (p_id IN NUMBER, p_version_no IN NUMBER) IS l_row {tab}%ROWTYPE;",
+        sets = "".join(f", {i['name']} = p_{i['name']}" for i in t["inputs"])
+        body += [f"  PROCEDURE {t['proc']} (p_id IN NUMBER, p_version_no IN NUMBER{step_params(t)}) IS l_row {tab}%ROWTYPE;",
                  "  BEGIN",
                  f"    require_role('{t['actor']}', '{t['action'].lower()}');",
                  f"    SELECT * INTO l_row FROM {tab} WHERE {idc} = p_id FOR UPDATE;",
-                 f"    IF l_row.status <> '{t['from']}' THEN fail(1, 2, '{t['action']} needs status {t['from']}, not ' || l_row.status); END IF;  -- BR-002",
-                 "    IF p_version_no IS NULL OR l_row.version_no <> p_version_no THEN fail(3, 3, 'Changed by someone else; reload and try again'); END IF;  -- BR-003",
-                 f"    -- RULE-HOOK {t['proc']}: rules for this step go here (for example four-eyes, required fields)",
-                 f"    UPDATE {tab} SET status = '{t['to']}', version_no = version_no + 1, updated_by = SYS_CONTEXT('USERENV','SESSION_USER'),",
+                 f"    IF l_row.status <> '{t['from']}' THEN fail(1, 'STATUS', '{t['action']} needs status {t['from']}, not ' || l_row.status); END IF;",
+                 "    IF p_version_no IS NULL OR l_row.version_no <> p_version_no THEN fail(3, 'STALE', 'Changed by someone else; reload and try again'); END IF;",
+                 *input_checks(t),
+                 f"    -- RULE-HOOK {t['proc']}: rules for this step go here (for example four-eyes, conditions on the inputs)",
+                 f"    UPDATE {tab} SET status = '{t['to']}'{sets}, version_no = version_no + 1, updated_by = SYS_CONTEXT('USERENV','SESSION_USER'),",
                  f"      updated_at = SYSTIMESTAMP WHERE {idc} = p_id;",
                  f"    log_event(p_id, '{t['action']}', '{t['from']}', '{t['to']}', l_row.version_no + 1);",
-                 "  EXCEPTION WHEN NO_DATA_FOUND THEN fail(1, 2, 'Item not found');",
+                 "  EXCEPTION WHEN NO_DATA_FOUND THEN fail(1, 'STATUS', 'Item not found');",
                  "  END;", ""]
     body += [f"END {c}_api;", "/"]
     head = [f"-- {c.upper()} app: API package (generated skeleton). Run as an administrator.",
@@ -311,10 +380,11 @@ def sql_seed(m: Model) -> str:
     for r in m.roles:
         for a in r["accounts"]:
             out.append(f"INSERT INTO {c}_user_access (db_username, role_code, display_name) VALUES ('{a.upper()}', '{r['code']}', '{a}');")
-    uf = m.user_fields()
+    uf = m.item_columns()
     for i, s in enumerate(m.statuses, start=1):
         cols = ", ".join([idc] + [f["name"] for f in uf] + ["status", "version_no", "created_by", "updated_by"])
-        vals = ", ".join([str(1000 + i)] + [sample(f, i) for f in uf] + [f"'{s}'", "1", "'SEED'", "'SEED'"])
+        vals = ", ".join([str(1000 + i)] + [("'" + m.choices(f["name"])[0] + "'") if m.choices(f["name"]) else sample(f, i) for f in uf]
+                         + [f"'{s}'", "1", "'SEED'", "'SEED'"])
         out.append(f"INSERT INTO {tab} ({cols}) VALUES ({vals});")
     out.append("COMMIT;")
     return "\n".join(out) + "\n"
@@ -352,13 +422,8 @@ python3 $S/inspect_db_objects.py invalid --owner {C}_OWNER
 
 def rules_json(m: Model) -> Dict:
     pre = m.code.upper() + "-BR-"
-    def rule(n, title, detail):
-        return {"id": f"{pre}{n:03d}", "title": title, "detail": detail, "source": "generated skeleton: confirm with the requestor",
-                "status": "extracted, not yet confirmed", "criteria": [], "tests": []}
-    return {"app": m.code, "rules": [
-        rule(1, "Only the named role can take each step", "Each lifecycle step is refused with -20002 unless the caller holds the step's role."),
-        rule(2, "Steps follow the lifecycle order", "A step is refused with -20001 unless the item is in the step's starting status."),
-        rule(3, "A stale change is refused", "A step with an old version number is refused with -20003 (optimistic locking).")]}
+    return {"app": m.code, "rules": [], "note": "Empty on purpose: the kit's generic checks (KIT-ROLE, KIT-STATUS, KIT-STALE, KIT-INPUT) are not rules. "
+                    "Write the confirmed rules here (ids " + pre + "001...), each with acceptance criteria and tests."}
 
 
 def build_forms_sh(m: Model) -> str:
@@ -366,10 +431,12 @@ def build_forms_sh(m: Model) -> str:
     return f"""#!/usr/bin/env bash
 # {C} app: generate the Forms XML and Java components, compile as {c}_build, publish, deploy the jars.
 # Everything generated goes to $OFW_WORK_DIR/{c}; the compiled forms go to <OFW_ORACLE_HOME>/forms_apps/{c}.
-# Usage: bash forms/build_forms.sh [repo-root]. Never starts or stops a container.
+# Usage: bash forms/build_forms.sh [repo-root] [all|components|forms]  (components and forms are separate run steps).
+# Never starts or stops a container.
 set -euo pipefail
 APP="$(cd "$(dirname "$0")/.." && pwd)"
-REPO="${{1:-$PWD}}"; cd "$REPO"
+REPO="${{1:-$PWD}}"; MODE="${{2:-all}}"; cd "$REPO"
+case "$MODE" in all|components|forms) ;; *) echo "mode must be all, components or forms"; exit 2;; esac
 set -a; source .env; set +a
 : "${{OFW_WORK_DIR:?set OFW_WORK_DIR in .env}}" "${{{C}_BUILD_PASSWORD:?set {C}_BUILD_PASSWORD in .env}}"
 SK="$REPO/plugins/oracle-forms/.apm/skills"
@@ -377,11 +444,21 @@ KIT="$SK/building-oracle-forms-apps/scripts"
 JC="$SK/building-forms-java-components/scripts"
 W="$OFW_WORK_DIR/{c}"
 rm -rf "$W/src" "$W/build"; mkdir -p "$W/src"
+if [ "$MODE" != forms ]; then
 echo "== 1. Java components (header, process bar) from the factory"
 for spec in "page-header AppHeader app_header {c}_app_header.jar" "process-bar ProcessBar process_bar {c}_process_bar.jar"; do
   set -- $spec
-  [ -d "$APP/components/$3" ] || python3 "$JC/new_component.py" --kind "$1" --name "$2" --package {c}.components --jar "$4" --out "$APP/components/$3"
+  [ -d "$APP/components/$3" ] || {{ python3 "$JC/new_component.py" --kind "$1" --name "$2" --package {c}.components --jar "$4" --out "$APP/components/$3"; fresh=1; }}
 done
+# Only for components just created (never overwrite edits): previews and examples use this app's own text.
+[ "${{fresh:-}}" = 1 ] && python3 "$KIT/personalise_components.py" "$APP/model.json" "$APP/components" || true
+echo "== 6. Build and deploy the components to forms/java and the [{c}] section"
+for comp in "$APP"/components/*/; do
+  python3 "$JC/build_component.py" "$comp"
+  python3 "$JC/deploy_component.py" "$comp" --config {c}
+done
+fi
+if [ "$MODE" != components ]; then
 echo "== 2. Forms XML"
 python3 "$KIT/new_app_forms.py" "$APP/model.json" --out "$W/src"
 echo "== 3a. Lint (static checks for the known form mistakes)"
@@ -393,11 +470,7 @@ python3 "$SK/converting-oracle-artifacts/scripts/build_dependency_manifest.py" -
 echo "== 5. Compile as {c}_build and publish to forms_apps/{c}"
 OFW_PREVIEW_DB_LOGON="{c}_build/${{{C}_BUILD_PASSWORD}}@${{DB_SERVICE:-FREEPDB1}}" \
   python3 "$SK/compiling-and-running-oracle-forms/scripts/compile_from_manifest.py" --build-dir "$W/build" --compile-from-env --app-name {c} --rebuild-all
-echo "== 6. Build and deploy the components to forms/java and the [{c}] section"
-for comp in "$APP"/components/*/; do
-  python3 "$JC/build_component.py" "$comp"
-  python3 "$JC/deploy_component.py" "$comp" --config {c}
-done
+fi
 echo "Run: launch_fsal.py {c}_search.fmx --config {c}"
 """
 
@@ -438,7 +511,7 @@ def scenarios(m: Model) -> Dict[str, Dict]:
             {"say": ct["action"], "do": ["click", "AXButton", ct["action"]], "expect": f"{ct['action']} done"}],
         "sql": [{"say": f"the item is in {ct['to']}", "user": m.account(ct["actor"]).upper(),
                  "password_env": f"{C}_TEST_PASSWORD", "query": q, "expect": f"^status={ct['to']}$"}]}}
-    if first:
+    if first and not first["inputs"]:   # a step with inputs needs scenario steps the kit cannot guess
         other = next((r for r in m.roles if r["code"] != first["actor"]), None)
         if other:
             out["02_wrong_role_cannot.json"] = {
@@ -493,6 +566,17 @@ only. Add the signed-off rules where the `RULE-HOOK` markers are in `sql/03_pack
 """
 
 
+def input_lit(f: Dict, bad: bool = False) -> str:
+    """A SQL literal for a step input: a valid value, or (bad) one the checks refuse."""
+    if bad:
+        return "NULL" if f["required"] else "'~not-a-choice~'"
+    return "'" + f["choices"][0] + "'" if f["choices"] else sample(f, 1)
+
+
+def step_args(t: Dict, bad_name: Optional[str] = None) -> str:
+    return "".join(", " + input_lit(i, i["name"] == bad_name) for i in t["inputs"])
+
+
 def db_tests(m: Model) -> str:
     c, C = m.code, m.code.upper()
     cases = []
@@ -502,13 +586,14 @@ def db_tests(m: Model) -> str:
     create_call = f"{c}_owner.{c}_api.create_item({args})" if uf else f"{c}_owner.{c}_api.create_item"
     plan = {"create": {"account": m.account(ct["actor"]).upper(), "call": create_call, "status": ct["to"]},
             "moves": [{"proc": t["proc"], "from": t["from"], "to": t["to"], "action": t["action"],
-                       "actor": t["actor"], "account": m.account(t["actor"]).upper(),
+                       "actor": t["actor"], "account": m.account(t["actor"]).upper(), "args": step_args(t),
+                       "bad": [{"input": i["name"], "args": step_args(t, i["name"])} for i in t["inputs"] if i["required"] or i["choices"]],
                        "others": [m.account(r["code"]).upper() for r in m.roles if r["code"] != t["actor"]][:1],
-                       "path": [{"proc": p["proc"], "account": m.account(p["actor"]).upper()} for p in m.path_to(t["from"])]}
+                       "path": [{"proc": p["proc"], "account": m.account(p["actor"]).upper(), "args": step_args(p)} for p in m.path_to(t["from"])]}
                       for t in m.move_transitions()]}
-    plan["wrong_status"] = [{"proc": t["proc"], "account": m.account(t["actor"]).upper(), "from": t["from"]}
+    plan["wrong_status"] = [{"proc": t["proc"], "account": m.account(t["actor"]).upper(), "from": t["from"], "args": step_args(t)}
                             for t in m.move_transitions()]
-    return TEST_TEMPLATE.replace("__CODE__", c).replace("__CAP__", C).replace("__PLAN__", json.dumps(plan, indent=1)).replace(
+    return TEST_TEMPLATE.replace("__CODE__", c).replace("__CAP__", C).replace("__REPO__", str(Path(__file__).resolve().parents[6])).replace("__PLAN__", json.dumps(plan, indent=1)).replace(
         "__STATUS_OTHER__", json.dumps(m.statuses))
 
 
@@ -519,8 +604,8 @@ db_tests.py (CLI)
 
 Purpose:
     Generated state-machine database tests for the __CAP__ app: each step works for its role, is refused for
-    another role (-20002), is refused in the wrong status (-20001), and is refused with a stale version
-    (-20003). Add one test per signed-off rule below the generated ones; name the rule ID in the test.
+    another role (-20002), is refused in the wrong status (-20001), is refused with a stale version
+    (-20003), and a required or listed step input is refused when missing or wrong (-20004). Add one test per signed-off rule below the generated ones; name the rule ID in the test.
 
 Layer: Generated app tests (building-oracle-forms-apps)
 
@@ -540,12 +625,15 @@ from pathlib import Path
 REPO = Path(__import__("os").environ.get("OFW_REPO", Path.cwd()))
 CODE = "__CODE__"
 PLAN = json.loads(r"""__PLAN__""")
+DEFAULT_REPO = "__REPO__"  # where the skill was when this file was generated (a fallback; OFW_REPO overrides)
 
 
 def find_repo(start):
     for p in [start, *start.parents]:
         if (p / "plugins/oracle-forms").exists():
             return p
+    if DEFAULT_REPO and (Path(DEFAULT_REPO) / "plugins/oracle-forms").exists():  # run_step runs from the app folder
+        return Path(DEFAULT_REPO)
     sys.exit("run from the repository root or set OFW_REPO")
 
 
@@ -582,7 +670,7 @@ def new_item_at(status_path):
     assert m, f"create failed: {out.strip()}"
     item, ver = int(m.group(1)), 1
     for step in status_path:
-        out = call(step["account"], f"{API}.{step['proc']}({item}, {ver});")
+        out = call(step["account"], f"{API}.{step['proc']}({item}, {ver}{step['args']});")
         assert "ERR" not in out, f"setup step {step['proc']} refused: {out.strip()}"
         ver += 1
     return item, ver
@@ -601,29 +689,35 @@ def tests():
     for mv in PLAN["moves"]:
         def ok(mv=mv):
             item, ver = new_item_at(mv["path"])
-            out = call(mv["account"], f"{API}.{mv['proc']}({item}, {ver});")
+            out = call(mv["account"], f"{API}.{mv['proc']}({item}, {ver}{mv['args']});")
             assert "ERR" not in out, out.strip()
         def wrong_role(mv=mv):
             item, ver = new_item_at(mv["path"])
             if not mv["others"]:
                 return
-            expect_err(call(mv["others"][0], f"{API}.{mv['proc']}({item}, {ver});"), 20002)
+            expect_err(call(mv["others"][0], f"{API}.{mv['proc']}({item}, {ver}{mv['args']});"), 20002)
         def stale(mv=mv):
             item, ver = new_item_at(mv["path"])
-            expect_err(call(mv["account"], f"{API}.{mv['proc']}({item}, {ver + 7});"), 20003)
+            expect_err(call(mv["account"], f"{API}.{mv['proc']}({item}, {ver + 7}{mv['args']});"), 20003)
         def no_version(mv=mv):
             item, ver = new_item_at(mv["path"])
-            expect_err(call(mv["account"], f"{API}.{mv['proc']}({item}, NULL);"), 20003)
+            expect_err(call(mv["account"], f"{API}.{mv['proc']}({item}, NULL{mv['args']});"), 20003)
         def wrong_status(mv=mv):
             item, ver = new_item_at([])
             if mv["from"] == PLAN["create"]["status"]:
                 return
-            expect_err(call(mv["account"], f"{API}.{mv['proc']}({item}, {ver});"), 20001)
-        t += [(f"{mv['action']}: works for {mv['actor']}", [f"{CODE.upper()}-BR-001"], ok),
-              (f"{mv['action']}: refused for another role", [f"{CODE.upper()}-BR-001"], wrong_role),
-              (f"{mv['action']}: refused with a stale version", [f"{CODE.upper()}-BR-003"], stale),
-              (f"{mv['action']}: refused with no version", [f"{CODE.upper()}-BR-003"], no_version),
-              (f"{mv['action']}: refused in the wrong status", [f"{CODE.upper()}-BR-002"], wrong_status)]
+            expect_err(call(mv["account"], f"{API}.{mv['proc']}({item}, {ver}{mv['args']});"), 20001)
+        # Kit checks carry no rule ids (KIT-ROLE, KIT-STATUS, KIT-STALE, KIT-INPUT in the messages): rule tests are the app's own.
+        t += [(f"KIT {mv['action']}: works for {mv['actor']}", [], ok),
+              (f"KIT {mv['action']}: refused for another role", [], wrong_role),
+              (f"KIT {mv['action']}: refused with a stale version", [], stale),
+              (f"KIT {mv['action']}: refused with no version", [], no_version),
+              (f"KIT {mv['action']}: refused in the wrong status", [], wrong_status)]
+        for bad in mv["bad"]:
+            def bad_input(mv=mv, bad=bad):
+                item, ver = new_item_at(mv["path"])
+                expect_err(call(mv["account"], f"{API}.{mv['proc']}({item}, {ver}{bad['args']});"), 20004)
+            t.append((f"KIT {mv['action']}: refused with a bad {bad['input']}", [], bad_input))
     # RULE-TESTS: add one test per signed-off rule here, appended to t as (name, [rule ids], function)
     return t
 

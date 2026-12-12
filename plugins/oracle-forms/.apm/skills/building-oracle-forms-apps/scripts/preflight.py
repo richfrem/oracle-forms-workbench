@@ -42,8 +42,10 @@ def line(level: str, text: str) -> int:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.split("Layer:")[0])
-    ap.add_argument("--code", required=True)
+    ap.add_argument("--code", required=True, type=str.lower)
     ap.add_argument("--work-dir")
+    ap.add_argument("--stage", choices=["start", "build"], default="build",
+                    help="start: the app's passwords do not exist yet (create_env.py --generate comes after the code is final), so missing ones are INFO")
     a = ap.parse_args()
     if not re.match(r"^[a-z][a-z0-9]{2,7}$", a.code):
         print("FAIL  --code must be 3 to 8 lowercase letters or digits, starting with a letter")
@@ -61,7 +63,12 @@ def main() -> None:
         if s.get(key):
             line("OK", f".env has {key}")
         else:
-            bad += line("FAIL", f".env lacks {key}" + (f"; run create_env.py --generate --app {a.code}" if key.startswith(a.code.upper()) else ""))
+            mine = key.startswith(a.code.upper())
+            hint = f"; run create_env.py --generate --app {a.code}" if mine else ""
+            if mine and a.stage == "start":
+                line("INFO", f".env lacks {key} (expected now{hint})")
+            else:
+                bad += line("FAIL", f".env lacks {key}{hint}")
     work = a.work_dir or s.get("OFW_WORK_DIR") or os.environ.get("OFW_WORK_DIR", "")
     if not work:
         bad += line("FAIL", "OFW_WORK_DIR is not set")

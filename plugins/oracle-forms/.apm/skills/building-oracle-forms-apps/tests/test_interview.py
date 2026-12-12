@@ -127,10 +127,24 @@ class InterviewTests(unittest.TestCase):
         drive(self.app, "new_app", stop_after="n_lifecycle")
         status = json.loads(py("interview_state.py", "status", "--app-dir", self.app)[1])
         self.assertFalse(status["done"])
-        self.assertEqual(status["next"], "n_entities")
+        self.assertEqual(status["next"], "n_walkthrough")
         rest = drive(self.app, "new_app")
-        self.assertEqual(rest[0], "n_entities")
+        self.assertEqual(rest[0], "n_walkthrough")
+        self.assertIn("n_existing", rest)
         self.assertNotIn("entry", rest)
+
+    def test_new_questions_surface_dual_roles_existing_data_and_the_walkthrough(self):
+        asked = drive(Path(self._tmp.name) / "q", "new_app")
+        for node in ("n_code", "n_dual_roles", "n_walkthrough", "n_existing"):
+            self.assertIn(node, asked)
+
+    def test_extracted_answers_are_listed_until_the_requestor_answers(self):
+        py("interview_state.py", "next", "--app-dir", self.app, "--count", "1")
+        py("interview_state.py", "answer", "--app-dir", self.app, "--node", "entry", "--value", "new_app", "--extracted")
+        data = json.loads((self.app / "app.json").read_text())
+        self.assertIn("entry", data["interview"]["extracted"])
+        py("interview_state.py", "answer", "--app-dir", self.app, "--node", "entry", "--value", "new_app")
+        self.assertNotIn("entry", json.loads((self.app / "app.json").read_text())["interview"]["extracted"])
 
     def test_next_returns_at_most_the_count_and_stops_at_a_branch(self):
         out = json.loads(py("interview_state.py", "next", "--app-dir", self.app, "--count", 5)[1])

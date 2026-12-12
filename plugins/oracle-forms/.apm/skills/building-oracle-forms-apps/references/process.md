@@ -5,6 +5,7 @@
 - [Order of work](#order-of-work)
 - [Rules first](#rules-first)
 - [Running a build with evidence](#running-a-build-with-evidence)
+- [Order traps](#order-traps)
 - [Failure and resume](#failure-and-resume)
 - [Handover](#handover)
 - [Cases other than a new app](#cases-other-than-a-new-app)
@@ -58,6 +59,24 @@ written into any other file; the audit scans the app folder for them.
 Headless run on the parking app found FRM-41033 that the visible run missed; the generator is fixed and a unit test guards it.
 
 Every bug found at a higher rung becomes a check at a lower one (the three FRM errors of the first run are now lint rules and tests).
+
+## Order traps
+
+- **Start:** `preflight.py --code <code> --stage start` (the app's passwords do not exist yet: they are INFO). Generate them
+  (`create_env.py --generate --app <code>`, either case) once the code is final, then `preflight.py` without the flag.
+- **Show the spec before the rules exist:** `validate_app.py --stage spec --no-catalogue`.
+- **`run_step.py init`:** give every results file you know now (`--results`); add more later with `run_step.py add-results`
+  (logged). A form-test results file is the Robot `output.xml` itself (tag each test with its rule ids; any `robot:` suite counts
+  as form tests): pass `output.xml` to `--results`, do not convert it.
+- **Commands run through `run_step.py`** are given `set -o pipefail` when they are `bash -c "..."`, so `| tee` cannot hide a
+  failure. Tests find the repository from `OFW_REPO`, the current folder, or where the skill was when they were generated.
+- **Long steps** (a headless run is about a minute per story) exceed a foreground tool limit of about two minutes: run them in
+  the background and read the log; do not shorten the suite to fit.
+- **Components and forms are two steps:** `build_forms.sh <repo> components` then `... forms`.
+- **Uninstalling:** `00_uninstall.sql` fails with ORA-01940 while a Forms server session still holds the test account. Ask
+  the owner, or (for your own scratch account only) kill that one session, then rerun.
+- **An audit of a run where the requestor accepted some criteria "as a set"** fails unless you run `audit_run.py --allow-bulk`
+  (the report then says so). Use it only when the requestor asked for set acceptance; a person's UAT should be one by one.
 
 ## Failure and resume
 

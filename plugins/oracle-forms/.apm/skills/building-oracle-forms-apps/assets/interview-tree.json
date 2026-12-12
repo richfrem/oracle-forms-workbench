@@ -44,11 +44,21 @@
   {
    "id": "n_title",
    "kind": "question",
-   "text": "What should the app be called (a title, and a short code of 3 to 8 lowercase letters used for the schema and files)?",
+   "text": "What should the app be called (the title shown on screen)?",
    "answer": {
     "type": "text"
    },
-   "sets": "identity.title_and_code",
+   "sets": "identity.title",
+   "next": "n_code"
+  },
+  {
+   "id": "n_code",
+   "kind": "question",
+   "text": "What short code should it have (3 to 8 lowercase letters or digits, starting with a letter)? It names the schema, accounts and files.",
+   "answer": {
+    "type": "text"
+   },
+   "sets": "identity.code",
    "next": "n_users"
   },
   {
@@ -60,6 +70,17 @@
     "type": "list"
    },
    "sets": "roles",
+   "next": "n_dual_roles"
+  },
+  {
+   "id": "n_dual_roles",
+   "kind": "question",
+   "text": "Can one person hold more than one role (for example start a request and also check it)? If so, which pairs, and is any pair not allowed to act on the same item (four eyes)?",
+   "help": "Surfaces separation-of-duties rules and the extra test account that proves them.",
+   "answer": {
+    "type": "text"
+   },
+   "sets": "roles_notes",
    "next": "n_lifecycle"
   },
   {
@@ -70,6 +91,27 @@
     "type": "text"
    },
    "sets": "lifecycle",
+   "next": "n_walkthrough"
+  },
+  {
+   "id": "n_walkthrough",
+   "kind": "question",
+   "text": "Walk one real example through every stage: who does what at each step, what do they enter, and what could go wrong or be refused?",
+   "help": "Surfaces interaction rules (who frees an item, one open request per item) and step inputs before the rules are written.",
+   "answer": {
+    "type": "text"
+   },
+   "sets": "lifecycle_walkthrough",
+   "next": "n_existing"
+  },
+  {
+   "id": "n_existing",
+   "kind": "question",
+   "text": "What existing data or records do the rules depend on that this app does not create (for example who has an item on loan, or due dates)? Is it in scope to keep them here?",
+   "answer": {
+    "type": "text"
+   },
+   "sets": "scope.existing_data",
    "next": "n_entities"
   },
   {

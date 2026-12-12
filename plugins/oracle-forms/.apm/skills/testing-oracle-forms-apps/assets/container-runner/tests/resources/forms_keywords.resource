@@ -13,6 +13,9 @@ Library           DatabaseLibrary
 ${FSAL_JAR}           /opt/fsal/frmsal.jar
 ${ASSETS}             ${CURDIR}/../assets
 ${SCREEN_TIMEOUT}     30
+# STRICT false = capture pass: a missing anchor is a warning (the test goes on and the screenshot shows what to crop).
+# Run once with --variable STRICT:false to capture, crop anchors with scripts/crop_anchor.py, then run strict (default).
+${STRICT}             ${True}
 # Forms function -> "KEY|MODIFIER" per key resource file, in SikuliXLibrary's notation (special keys must be written
 # SikuliXJClass.Key.NAME; a modifier goes in a separate argument, so Ctrl+S is "s|SikuliXJClass.Key.CTRL").
 # fmrweb = 14c default (formsweb.cfg term= empty); fmrpcweb = PC style (term=fmrpcweb.res). Check yours with Help > Keys.
@@ -93,7 +96,21 @@ Type Then Next Field
 Screen Should Show
     [Documentation]    UI confirmation: an anchor image (a status-line message, a dialog) is on screen.
     [Arguments]    ${anchor}    ${timeout}=${SCREEN_TIMEOUT}
-    Region Wait    ${anchor}    ${timeout}
+    IF    '${STRICT}'.lower() == 'true'
+        Region Wait    ${anchor}    ${timeout}
+    ELSE
+        Run Keyword And Warn On Failure    Region Wait    ${anchor}    ${timeout}
+    END
+
+Open Row Under Open Button
+    [Documentation]    Select row N of the kit's search list (rows are 28 px apart, the first 60 px below the Open
+    ...                button and to its left) and press Open. Anchor: the Open button's label, cropped with
+    ...                crop_anchor.py. Relies on the kit's generated layout; a hand-edited search form needs its own offsets.
+    [Arguments]    ${open_anchor}    ${row}=1
+    ${dy}=    Evaluate    int(60 + 28 * (${row} - 1))
+    Region Click    ${open_anchor}    ${-150}    ${dy}
+    Sleep    1s
+    Region Click    ${open_anchor}
 
 Connect To Test Database
     [Documentation]    Direct connection from the runner to the database (DB_HOST:DB_PORT/DB_SERVICE, oracledb thin).
@@ -110,7 +127,9 @@ Database Should Return
     Should Be Equal As Strings    ${rows}[0][0]    ${expected}
 
 Screen Should Not Show A Forms Error
-    [Documentation]    Read the screen with OCR (tesseract) and fail on any FRM- or ORA- message, whatever the test
-    ...                was checking. Found FRM-41033 on a status line that the visible run had not noticed.
-    ${r}=    Run Process    bash    -c    scrot --overwrite /tmp/err.png \&\& tesseract /tmp/err.png stdout 2>/dev/null
+    [Documentation]    Read the screen with OCR (the tesseract command) and fail on any FRM- or ORA- message.
+    ...                Fails loudly if OCR cannot run: a check that cannot read the screen must not pass.
+    ...                The image needs the tesseract-ocr package (the library alone is not the command).
+    ${r}=    Run Process    bash    -c    scrot --overwrite /tmp/err.png && tesseract /tmp/err.png stdout
+    Should Be Equal As Integers    ${r.rc}    0    OCR could not run, so the screen was not checked: ${r.stderr}
     Should Not Match Regexp    ${r.stdout}    (FRM|ORA)-\\d+    Forms error on screen: ${r.stdout}

@@ -122,8 +122,16 @@ EXCEPTION WHEN OTHERS THEN
 END;"""
     say = """
 PROCEDURE say(p_text IN VARCHAR2) IS
+  v_msg VARCHAR2(600) := p_text;
 BEGIN
-  COPY(SUBSTR(p_text, 1, 300), 'HDR.MSG');
+  -- Show "RULE-ID: text": first line only, without the ORA-20nnn prefix and the ORA-06512 stack (the trace keeps it all).
+  IF INSTR(v_msg, CHR(10)) > 0 THEN
+    v_msg := SUBSTR(v_msg, 1, INSTR(v_msg, CHR(10)) - 1);
+  END IF;
+  IF SUBSTR(v_msg, 1, 6) = 'ORA-20' AND SUBSTR(v_msg, 10, 2) = ': ' THEN
+    v_msg := SUBSTR(v_msg, 12);
+  END IF;
+  COPY(SUBSTR(v_msg, 1, 300), 'HDR.MSG');
   trace(CASE WHEN p_text LIKE 'ORA-%' THEN 'DANGER: ' ELSE '' END || p_text);
 END;"""
     return [trace, say]
@@ -270,15 +278,29 @@ def item_form(m: Dict):
              InsertAllowed="false", UpdateAllowed="false", **extra)
     view_items = []   # items hidden for a new item: the steps and any hand-added inputs (never the ITM block's own items)
     by = 150 + ((len(cols) + 2) // 3) * 56 + 8
+    # Step inputs (transition "inputs" in app.json): one item per distinct input, below the step buttons, shown for an
+    # existing item; each step button passes the inputs it declares and clears them after the step succeeds.
+    step_inputs: Dict[str, Dict] = {}
+    for t in m["transitions"]:
+        for f in t.get("inputs", []):
+            step_inputs.setdefault(f["name"], f)
+    for n, f in enumerate(step_inputs.values()):
+        dt = {"number": "Number", "date": "Date"}.get(f["type"], "Char")
+        hint = f" ({' / '.join(f['choices'])})" if f.get("choices") else ""
+        item(ctl, "N_" + f["name"].upper(), 24 + (n % 3) * 380, by + 56 + (n // 3) * 56, 340, label(f["name"]) + hint,
+             dtype=dt, length=min(f["len"], 200))
+        view_items.append("CTL.N_" + f["name"].upper())
     for i, t in enumerate(m["transitions"]):
         if not t["from"]:
             continue
         j = sum(1 for u in m["transitions"][:i] if u["from"])
         view_items.append("CTL.BTN_" + t["proc"].upper())
+        in_args = "".join(f", :CTL.N_{f['name'].upper()}" for f in t.get("inputs", []))
+        in_clear = "".join(f"\n              :CTL.N_{f['name'].upper()} := NULL;" for f in t.get("inputs", []))
         button(ctl, "BTN_" + t["proc"].upper(), t["action"], 24 + j * 176, by, 168, f"""
             BEGIN
-              {o}.{c}_api.{t['proc']}(TO_NUMBER(:ITM.{idc.upper()}), :ITM.VERSION_NO);
-              FORMS_DDL('COMMIT');
+              {o}.{c}_api.{t['proc']}(TO_NUMBER(:ITM.{idc.upper()}), :ITM.VERSION_NO{in_args});
+              FORMS_DDL('COMMIT');{in_clear}
               trace('{t['action']}: saved');
               load_item;
               say('{t['action']} done.');

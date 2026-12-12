@@ -229,6 +229,23 @@ def cmd_add(cat: Dict, a) -> int:
     return 0
 
 
+def cmd_add_ac(cat: Dict, a) -> int:
+    rule = next((r for r in cat["rules"] if r["id"] == a.rule), None)
+    if not rule:
+        print(f"FAIL  no rule {a.rule}", file=sys.stderr)
+        return 2
+    acs = rule.setdefault("acceptance", [])
+    nums = [int(x["id"].rsplit(".AC", 1)[1]) for x in acs if ".AC" in x["id"] and x["id"].rsplit(".AC", 1)[1].isdigit()]
+    ac = {"id": f"{a.rule}.AC{(max(nums) if nums else 0) + 1}", "as": a.as_, "given": a.given, "when": a.when, "then": a.then,
+          "tests": a.test or []}
+    if not a.tests_only:
+        ac["uat"] = {"check": True}
+    acs.append(ac)
+    Path(a.catalogue).write_text(json.dumps(cat, indent=2) + "\n")
+    print(f"added {ac['id']}" + ("" if not a.tests_only else " (proven by tests only, not in the UAT checklist)"))
+    return 0
+
+
 def prepare(cat: Dict, a):
     root = repo_root(Path(a.catalogue).resolve().parent)
     folders = [Path(d) for d in a.sql] if a.sql else [root / d for d in cat.get("sql", [])]
@@ -488,13 +505,18 @@ def cmd_report(cat: Dict, a) -> int:
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description="Business rules catalogue: add, list, check against tests, report.")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for name in ("list", "add", "check", "report", "signoff", "review", "uat", "checklist", "gate"):
+    for name in ("list", "add", "add-ac", "check", "report", "signoff", "review", "uat", "checklist", "gate"):
         p = sub.add_parser(name)
         p.add_argument("catalogue")
         if name == "add":
             p.add_argument("--id"); p.add_argument("--title", required=True); p.add_argument("--statement", required=True)
             p.add_argument("--stages"); p.add_argument("--enforced-in", action="append"); p.add_argument("--error")
             p.add_argument("--ui"); p.add_argument("--source")
+        if name == "add-ac":
+            p.add_argument("--rule", required=True); p.add_argument("--as", dest="as_", required=True)
+            p.add_argument("--given", required=True); p.add_argument("--when", required=True); p.add_argument("--then", required=True)
+            p.add_argument("--test", action="append", help="name of a test that proves it (repeat for several)")
+            p.add_argument("--tests-only", action="store_true", help="proven by tests; not a UAT checklist item")
         if name in ("check", "report", "signoff", "gate"):
             p.add_argument("--results", action="append"); p.add_argument("--sql", action="append")
         if name in ("signoff", "review", "uat"):
@@ -527,7 +549,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(f"FAIL  {path} not found", file=sys.stderr)
         return 2
     cat = load_catalogue(path)
-    return {"list": cmd_list, "add": cmd_add, "check": cmd_check, "report": cmd_report,
+    return {"list": cmd_list, "add": cmd_add, "add-ac": cmd_add_ac, "check": cmd_check, "report": cmd_report,
             "signoff": cmd_signoff, "review": cmd_review, "uat": cmd_uat, "checklist": cmd_checklist,
             "gate": cmd_gate}[a.cmd](cat, a)
 

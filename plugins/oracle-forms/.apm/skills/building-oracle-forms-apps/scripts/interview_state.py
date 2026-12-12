@@ -22,7 +22,8 @@ Usage Examples:
 
 CLI Arguments:
     next      : --app-dir, --count N (default 3), --tree FILE.
-    answer    : --app-dir, --node ID, --value TEXT (repeatable for list answers), --tree FILE.
+    answer    : --app-dir, --node ID, --value TEXT (repeatable for list answers), --extracted (drafted from a
+                requirements document, to be confirmed: listed in the saved interview), --tree FILE.
     status    : --app-dir, --tree FILE.
     validate  : --tree FILE.
 
@@ -207,6 +208,11 @@ def cmd_answer(a) -> int:
     gap = max(0, int(time.time() - asked)) if asked else 0
     iv["owner_seconds"] += gap
     iv["answers"][a.node] = value
+    ext = iv.setdefault("extracted", [])           # answers drafted from a requirements document, not given by the requestor
+    if getattr(a, "extracted", False) and a.node not in ext:
+        ext.append(a.node)
+    if not getattr(a, "extracted", False) and a.node in ext:
+        ext.remove(a.node)
     iv["log"].append({"node": a.node, "at": time.strftime("%Y-%m-%dT%H:%M:%S"), "owner_seconds": gap})
     set_path(app, node["sets"], value)
     save_app(app_dir, app)
@@ -244,6 +250,7 @@ def main(argv=None) -> int:
             p.add_argument("--count", type=int, default=3)
         if name == "answer":
             p.add_argument("--node", required=True); p.add_argument("--value", action="append")
+            p.add_argument("--extracted", action="store_true")
     a = ap.parse_args(argv)
     return {"next": cmd_next, "answer": cmd_answer, "status": cmd_status, "validate": cmd_validate}[a.cmd](a)
 

@@ -1,0 +1,52 @@
+{
+  "app": "demo",
+  "title": "Demo: business rules",
+  "prefix": "DEMO-BR-",
+  "sql": [
+    "sql"
+  ],
+  "rules": [
+    {
+      "id": "DEMO-BR-001",
+      "title": "Only a manager approves",
+      "statement": "Only a manager can approve a request.",
+      "stages": "Approve",
+      "database": {
+        "enforced_in": [
+          "DEMO_API.APPROVE"
+        ],
+        "error": "ORA-20101"
+      },
+      "ui": "The Approve button is disabled for other roles; the database refuses anyway.",
+      "source": "Requirements doc, rule 1",
+      "acceptance": [
+        {
+          "id": "DEMO-BR-001.AC1",
+          "as": "a manager",
+          "given": "a request that is Checked",
+          "when": "they approve it",
+          "then": "it becomes Approved",
+          "tests": [
+            "approve_by_manager_ok"
+          ],
+          "uat": {
+            "check": true
+          }
+        },
+        {
+          "id": "DEMO-BR-001.AC2",
+          "as": "a clerk",
+          "given": "a request that is Checked",
+          "when": "they try to approve it",
+          "then": "refused: DEMO-BR-001",
+          "tests": [
+            "approve_by_clerk_refused"
+          ],
+          "uat": {
+            "check": true
+          }
+        }
+      ]
+    }
+  ]
+}

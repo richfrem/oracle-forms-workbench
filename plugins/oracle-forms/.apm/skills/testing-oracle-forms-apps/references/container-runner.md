@@ -121,7 +121,7 @@ F7/F8 with Ctrl+S/F4 is not one map. `Press Forms Key` reads the map named by `F
 - Capture anchors **inside the runner** at 1280x1024: start a shell in the runner (`podman compose run --rm --entrypoint bash forms-ui-runner`), start Xvfb and FSAL, `scrot` the screen, crop the prompt, button or message to a small PNG in `tests/assets/<form_name>/`. Crop labels and messages, not data.
 - `tests/suites/00_smoke.robot` needs no anchors: it opens the first form and saves `results/screenshots/00_search_form.png`, the picture to crop anchors from.
 - **Anchors that change are no anchors.** A focused item's prompt changes colour (FEL highlights it), so never anchor on the prompt of the field the cursor starts in: type there and Tab on. Anchor on titles, buttons, column prompts of other blocks, and status-line messages.
-- Crop with macOS `sips -s format png -c <h> <w> --cropOffset <y> <x> <in> --out <anchor>.png` (no extra package), then look at the crop before using it. `tests/capture/fel_request_screens.robot` opens the request form to crop from; failing tests save the screen with the message to crop.
+- Crop with `python3 scripts/crop_anchor.py shot.png X Y WIDTH HEIGHT assets/<app>/<name>.png` (X first; standard library only; works on macOS, Windows WSL and Linux). It refuses a flat crop. `sips --cropOffset` takes **Y then X** and a swapped crop of a flat area matches anywhere at 100%. Then look at the crop before using it. `tests/capture/fel_request_screens.robot` opens the request form to crop from; failing tests save the screen with the message to crop.
 
 ### SikuliXLibrary facts (read from its source, 2.0.0)
 
@@ -158,7 +158,21 @@ Anchors captured on Xvfb may not match on the WSLg screen (different size and fo
 ## Lessons from the parking app (2026-12-11)
 
 - **Works without touching the owner's containers when `forms-test-net` is already connected**: run the runner image with `podman run --rm --platform linux/amd64 --network oracle-reference-stack_oracle-net` and `FORMS_HOST=oracle-forms-14c`, `DB_HOST=oracle23ai-lite`, `FORMS_CONFIG=<app config section>`, `XVFB_SCREEN=1440x1024x24`, and the app's test password as `TEST_DB_PASSWORD`.
-- **Headless found a bug the visible run missed**: FRM-41033 (setting ENABLED on a hidden item) sat on the status line. Every data-changing test now ends with `Screen Should Not Show A Forms Error` (OCR for FRM-/ORA- text).
+- **Headless found a bug the visible run missed**: FRM-41033 (setting ENABLED on a hidden item) sat on the status line, seen by reading the headless screenshot. `Screen Should Not Show A Forms Error` (OCR for FRM-/ORA- text) was added to catch this, but the image only had the tesseract library, not the `tesseract` command, so the check passed vacuously until the second run (eqr) noticed. It now fails when OCR cannot run, and the Containerfile installs `tesseract-ocr`; rebuild the runner image to get it. A check that cannot read the screen must fail, not pass.
 - **A focused button changes its look, so an anchor of the whole button fails** (InvocationTargetException on click): crop the label text only.
 - **Do not set up anchors in zsh loops with `set -- $var`** (zsh does not word-split): use bash.
 - Chain scenarios on one request (employee requests, clerk checks, manager rejects without a reason, approves) after resetting the test rows; each step checks the screen and the database.
+
+## Anchors, the capture pass and rows (from the second app)
+
+- **Capture pass, then strict:** run once with `--variable STRICT:false` (missing anchors are warnings, the screenshots show what
+  to crop), crop anchors with `crop_anchor.py`, then run strict (the default). Anchors for message lines need this two-pass loop.
+- **Click offsets must be integers** (`${25}`, not `25`): a string offset silently does nothing and the typed text goes to
+  whatever item has focus.
+- **Anchor the label text of a button, not the whole button**: a focused button gets a dotted border and the whole-button anchor
+  stops matching (an InvocationTargetException on click).
+- **Open the Nth row of the kit's search list** with `Open Row Under Open Button    <open anchor>    row=N` (rows are 28 px apart).
+  It depends on the kit's layout; chain stories so the row under test is the newest, or give a hand-built list its own offsets.
+- **OCR:** SikuliX `Get Text` read only the menu strip of the screen; the `tesseract` command is not in the image until it is rebuilt
+  with the `tesseract-ocr` package (the Containerfile now installs it). `Screen Should Not Show A Forms Error` fails when OCR cannot run.
+- **Time:** about a minute per story (FSAL start); run the suite in the background.

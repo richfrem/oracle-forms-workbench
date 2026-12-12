@@ -61,6 +61,17 @@ class AppTests(unittest.TestCase):
                 found = self.problems(mutate)
                 self.assertTrue(any(needle in p for p in found), found)
 
+    def test_spec_can_be_shown_before_the_catalogue_exists(self):
+        app = copy.deepcopy(CSC)
+        app["rules"]["catalogue"] = "nope/none.json"
+        self.assertTrue(va.validate(app, "spec", ROOT))
+        self.assertEqual(va.validate(app, "spec", ROOT, None, False), [])
+
+    def test_step_inputs_need_a_name(self):
+        app = copy.deepcopy(CSC)
+        app["lifecycle"]["transitions"][1]["inputs"] = [{"type": "text"}]
+        self.assertTrue(any("input needs a name" in p for p in va.validate(app, "spec", ROOT)))
+
     def test_interview_stage_needs_case_and_acceptance_criteria(self):
         self.assertTrue(va.validate({}, "interview", ROOT))
         self.assertEqual(va.validate({"interview": {"case": "new_app"}, "acceptance_criteria": ["x"]}, "interview", ROOT), [])

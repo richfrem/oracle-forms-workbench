@@ -59,6 +59,25 @@ class ItemFormBehaviour(unittest.TestCase):
         kinds = {i.get("ItemType") for i in itm if i.tag.endswith("Item")}
         self.assertEqual(kinds, {"Text Item"})  # an all-Display-Item block cannot be entered (GO_BLOCK fails)
 
+    def test_step_inputs_become_items_and_button_arguments(self):
+        from test_new_app import INPUT_SPEC
+        root = self.forms(INPUT_SPEC)
+        names = {i.get("Name") for i in root.iter() if i.tag.endswith("Item")}
+        self.assertTrue({"N_NOTE", "N_GRADE"} <= names)
+        btn = [i for i in root.iter() if i.get("Name") == "BTN_OPEN_STEP"][0]
+        code = "".join(t.get("TriggerText") for t in btn.iter() if t.tag.endswith("Trigger"))
+        self.assertIn(":ITM.VERSION_NO, :CTL.N_NOTE, :CTL.N_GRADE", code)
+        self.assertIn(":CTL.N_GRADE := NULL;", code)
+        unit = [u for u in root.iter() if u.get("Name") == "LOAD_ITEM"][0].get("ProgramUnitText")
+        self.assertIn("CTL.N_GRADE", unit)  # shown for an existing item, hidden for a new one
+
+    def test_status_line_shows_the_rule_text_not_the_oracle_stack(self):
+        root = self.forms(SPEC)
+        say = [u for u in root.iter() if u.get("Name") == "SAY"][0].get("ProgramUnitText")
+        self.assertIn("INSTR(v_msg, CHR(10))", say)        # first line only (drops ORA-06512)
+        self.assertIn("SUBSTR(v_msg, 1, 6) = 'ORA-20'", say)  # drops the ORA-20nnn prefix
+        self.assertIn("trace(CASE WHEN p_text LIKE 'ORA-%'", say)  # the trace keeps the raw text
+
     def test_enable_is_only_set_on_displayed_buttons(self):
         # FRM-41033: ENABLED cannot be set on a hidden item; the create button is enabled only for a new item
         unit = [u for u in self.forms(SPEC).iter() if u.get("Name") == "LOAD_ITEM"][0].get("ProgramUnitText")

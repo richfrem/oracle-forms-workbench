@@ -4,7 +4,8 @@ Oracle Forms and Reports 14.1.2 **does include Reports** (`rwconverter`, `rwrun`
 Forms-only WebLogic domain has no Reports Server, but `rwrun` renders a report without one. Verified 2026-12-14 on
 macOS with Database 23ai; not yet run on Windows/WSL.
 
-A working script is in the repository: `examples/csc/reports/run_report.sh [db_user] [status]`.
+Script: `compiling-and-running-oracle-forms/scripts/run_report.sh REPORT.xml DB_USER PASSWORD_ENV_VAR [PARAM=VALUE]`.
+Example: `examples/csc/reports/run_report.sh`. For the URL-driven server see the testbed skill's `reports-server-setup.md`.
 
 ## Steps
 

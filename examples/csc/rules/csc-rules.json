@@ -1120,7 +1120,35 @@
         "error": ""
       },
       "ui": "Reports list only the office shown in the header; an unmapped account gets an empty report.",
-      "source": "Owner request 2026-12-14 (draft, not yet approved)"
+      "source": "Owner request 2026-12-14 (draft, not yet approved)",
+      "acceptance": [
+        {
+          "id": "CSC-BR-025.AC1",
+          "as": "a Cedar officer (CSC_OFFICER_C)",
+          "given": "cases exist in both offices",
+          "when": "they run the Case register",
+          "then": "only Cedar cases are listed",
+          "tests": [
+            "report_office_isolation"
+          ],
+          "uat": {
+            "check": true
+          }
+        },
+        {
+          "id": "CSC-BR-025.AC2",
+          "as": "a Cedar officer",
+          "given": "case 1001 belongs to Alder",
+          "when": "they run the Case summary for 1001",
+          "then": "the report shows no case, notes or history",
+          "tests": [
+            "report_other_office_case_empty"
+          ],
+          "uat": {
+            "check": true
+          }
+        }
+      ]
     },
     {
       "id": "CSC-BR-026",
@@ -1134,7 +1162,35 @@
         "error": ""
       },
       "ui": "The Reports menu enables only the reports the user's roles allow.",
-      "source": "Owner request 2026-12-14 (draft, not yet approved)"
+      "source": "Owner request 2026-12-14 (draft, not yet approved)",
+      "acceptance": [
+        {
+          "id": "CSC-BR-026.AC1",
+          "as": "a supervisor (CSC_SUP_A)",
+          "given": "their office has open cases",
+          "when": "they run the Office workload report",
+          "then": "counts by status and assignee are shown",
+          "tests": [
+            "report_workload_supervisor"
+          ],
+          "uat": {
+            "check": true
+          }
+        },
+        {
+          "id": "CSC-BR-026.AC2",
+          "as": "an officer (CSC_OFFICER_A)",
+          "given": "they are not a supervisor or coordinator",
+          "when": "they open the Reports menu or run the workload report another way",
+          "then": "the menu item is disabled and the report returns no figures",
+          "tests": [
+            "report_workload_refused"
+          ],
+          "uat": {
+            "check": true
+          }
+        }
+      ]
     },
     {
       "id": "CSC-BR-027",
@@ -1148,7 +1204,22 @@
         "error": ""
       },
       "ui": "Reports menu in CSC forms; the report opens as a PDF.",
-      "source": "Owner request 2026-12-14 (draft, not yet approved)"
+      "source": "Owner request 2026-12-14 (draft, not yet approved)",
+      "acceptance": [
+        {
+          "id": "CSC-BR-027.AC1",
+          "as": "any signed-in CSC user",
+          "given": "they are on the case list or a case",
+          "when": "they choose a report from the Reports menu",
+          "then": "the PDF opens as them, and the address holds no password",
+          "tests": [
+            "report_opens_from_menu"
+          ],
+          "uat": {
+            "check": true
+          }
+        }
+      ]
     }
   ],
   "signoff": {

@@ -45,3 +45,5 @@ The one source of truth for setting up, running, and troubleshooting the Oracle 
 | [podman-architecture.mmd](podman-architecture.mmd), [setting-up-oracle-testbed-flow.mmd](setting-up-oracle-testbed-flow.mmd) | Diagrams of the containers, mounts, network, and end-to-end setup flow |
 | [acceptance-criteria.md](acceptance-criteria.md) | Acceptance criteria for setup, isolation, and change capture |
 | [windows-wsl-change-log.md](windows-wsl-change-log.md) | Every change, error, and fix; add to it as you work |
+| [reports-server-setup.md](reports-server-setup.md) | Set up `rwservlet` in the Forms development domain, its errors and report security |
+| [reports-deploy-and-publish.md](reports-deploy-and-publish.md) | Build, publish and call a report by URL |

@@ -45,6 +45,8 @@ At each gate, summarize counts in a table and ask one direct question; all outpu
 |---|---|
 | `scripts/converter_runtime.py` | Shared 14c/12c image, `OFW_ORACLE_HOME`, Podman wrapper, `--check` |
 | `scripts/convert_fmb.py`, `convert_pll.py`, `convert_rpt.py` | Forms/menus/OLBs, PL/SQL libraries, and Reports (`rwconverter`) conversions |
+| [references/reports-authoring.md](references/reports-authoring.md), [assets/sample-tabular-report.xml](assets/sample-tabular-report.xml) | Writing Reports XML by hand: structure, layout traps, working sample |
+| [references/reports-debugging-playbook.md](references/reports-debugging-playbook.md) | How to diagnose silent `rwrun`/`rwservlet` failures, and dead ends to skip |
 | [references/reports-build-and-run.md](references/reports-build-and-run.md) | Reports XML to `.rdf`, compile to `.rep`, render a PDF with `rwrun` without a Reports Server |
 | `scripts/build_dependency_manifest.py` | Stage 0–2 dependency analyzer (recursive closure with `--target`, inferred library attachments, build waves), decompiler, and `XML2Forms` batch builder (`build-manifest.json`) |
 | `scripts/test_conversions.py`, `extract_forms_schema.py` | Conversion matrix runner (`--only`); 14c `SchemaGenerator` extractor (`--usage` unverified) |

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Enable Oracle's rwservlet (/reports/rwservlet on port 7001) in the Forms development domain, or refresh it.
 #   enable_reports_servlet.sh            deploy (stops the Forms container, backs up the domain once, restarts it)
+#   enable_reports_servlet.sh --security-off     turn Reports authorization off (local testbed only) and restart
 #   enable_reports_servlet.sh --display  refresh only the XQuartz cookie (after XQuartz restarts), no restart
 #   enable_reports_servlet.sh --key NAME DB_USER PASSWORD_ENV_VAR   add a cgicmd.dat key so URLs carry no password
 # Reads .env from the current directory's repository root. Reports to run go in <Oracle Home>/reports_apps/.
@@ -23,13 +24,21 @@ refresh_display() {
 
 if [ "${1:-}" = "--display" ]; then refresh_display; echo "Display cookie refreshed."; exit 0; fi
 
+if [ "${1:-}" = "--security-off" ]; then
+  # Local testbed only: Reports authorization off, so anyone who can reach port 7001 can run published reports.
+  F="$APPCONF/rwserver.conf"; [ -e "$F.secured" ] || cp "$F" "$F.secured"
+  sed -e 's|<security id="rwJaznSec" class="oracle.reports.server.RWJAZNSecurity"/>|<!-- security off (local testbed): & -->|' \
+      -e 's| securityId="rwJaznSec"||' "$F.secured" > "$F"
+  podman restart -t 90 "$C" >/dev/null
+  echo "Report security is OFF. Undo: cp '$F.secured' '$F' and restart $C."; exit 0
+fi
+
 if [ "${1:-}" = "--key" ]; then
   name="$2"; user="$3"; var="$4"
   [ -n "${!var:-}" ] || { echo "$var is not set in .env"; exit 1; }
   touch "$APPCONF/cgicmd.dat"
   grep -v "^$name:" "$APPCONF/cgicmd.dat" > "$APPCONF/cgicmd.dat.new" || true
-  # authid satisfies Reports security (else REP-51019); userid is the database account the report runs as.
-  printf '\n%s: authid=%s/%s userid=%s/%s@FREEPDB1 %%*\n' "$name" "${WLS_ADMIN_USER:-weblogic}" "$WLS_ADMIN_PASSWORD" "$user" "${!var}" >> "$APPCONF/cgicmd.dat.new"
+  printf '\n%s: userid=%s/%s@FREEPDB1 %%*\n' "$name" "$user" "${!var}" >> "$APPCONF/cgicmd.dat.new"
   mv "$APPCONF/cgicmd.dat.new" "$APPCONF/cgicmd.dat"
   echo "Key '$name' saved (runs as $user)."; exit 0
 fi

@@ -8,11 +8,8 @@ Purpose:
     into structured XML representations (*_rdf.xml) or ASCII text definition scripts (*.rex) via
     an on-demand Podman container running Oracle Reports rwconverter.sh.
 
-    NOTE: The default container installation uses 'Standalone Forms Builder', which intentionally
-    excludes Oracle Reports binaries (rwconverter.sh) because Oracle 12c requires a separate full
-    WebLogic / FMW Infrastructure installation to deploy Reports.
-    RECOMMENDED: Use the pure-native Rust toolchain ('oracle-forms-cli inspect <file.rdf>' and
-    'oracle-forms-cli dump-sql') which parses ROS.60050 report files natively with 0 JVM and 0 Oracle runtime!
+    NOTE: The 14c "Forms and Reports Deployment" install includes Reports (bin/rwconverter). To compile and run
+    a report, see references/reports-build-and-run.md. The native alternative is 'oracle-forms-cli inspect'.
 
 Layer: Tooling / Container Bridge
 

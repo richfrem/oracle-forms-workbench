@@ -14,6 +14,8 @@ What to know:
 - XML to RDF and back: `test_conversions.py` runs `rwconverter stype=xmlfile ... dtype=rdffile` and `stype=rdffile ... dtype=xmlfile`. The two report paths were reported as `2 PASS` by the owner after the image gained `libnsl2`; the agent saw only that last line, not the table, so confirm by running it.
 - Validate report XML before converting: `validate_forms_xml.py` checks it against `reports.dtd` (Oracle's Reports DTD; Reports XML has a DOCTYPE and no XSD).
 
+To **compile and run** a report (`.rdf` to `.rep` to PDF) without a Reports Server, see the converting skill's `reports-build-and-run.md`.
+
 ## 2. The native Rust engine (no Oracle software)
 
 A binary Oracle Reports file is not an alien format: `.rdf` uses the same `ROS 60050` container as Forms (`.fmb`, `.mmb`, `.olb`). The Rust crates (`oracle-forms-binary`, `oracle-forms-cli`) read `.rdf` files with no JVM, no WebLogic, and no Oracle runtime. Program units, parameter triggers (`BEFOREPFORM`, `AFTERPFORM`), and formula columns (`CF_*`) are extracted directly:

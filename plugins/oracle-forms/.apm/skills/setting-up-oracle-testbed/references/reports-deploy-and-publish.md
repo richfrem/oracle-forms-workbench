@@ -15,7 +15,15 @@ curl -o out.pdf "http://localhost:7001/reports/rwservlet?mykey&report=my_report.
 file out.pdf    # must say PDF, not HTML
 ```
 
-The key must be the first item in the query string. A republished `.rep` needs no restart. Entries in `cgicmd.dat`
+The key must be the first item in the query string. A republished `.rep` needs no restart, but **`cgicmd.dat` is read
+at startup: restart the Forms container after adding a key** (else `REP-52005`).
+
+## Let each user sign in (preferred over a stored login)
+
+Add a key with no password, `csclogin: %D %*` (empty line before it), and restart. `rwservlet?csclogin&report=...`
+then shows Oracle's "Database User Authentication" page (user, password, database `FREEPDB1`) and runs the report as
+that account, so the database's own row security applies. Verified with a CSC test user. Without any login the URL
+answers `REP-1202`. The password travels over plain HTTP on this testbed. Entries in `cgicmd.dat`
 are separated by an empty line and comments start with `;`. The key file holds the password in plain text.
 
 To call a report from a form, the usual built-in is `WEB.SHOW_DOCUMENT(url, '_blank')` with this URL. That has not

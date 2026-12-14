@@ -1107,6 +1107,48 @@
         "by": "owner",
         "at": "2026-12-03 07:55"
       }
+    },
+    {
+      "id": "CSC-BR-025",
+      "title": "Reports show only your office",
+      "statement": "A report runs under the signed-in user's own database account and shows only that user's office. There is no shared report account.",
+      "stages": "all",
+      "database": {
+        "enforced_in": [
+          "VPD on CSC_CASE, CSC_NOTE, CSC_CASE_EVENT; report views in CSC_OWNER"
+        ],
+        "error": ""
+      },
+      "ui": "Reports list only the office shown in the header; an unmapped account gets an empty report.",
+      "source": "Owner request 2026-12-14 (draft, not yet approved)"
+    },
+    {
+      "id": "CSC-BR-026",
+      "title": "Report access by role",
+      "statement": "Every active CSC user can run the Case register and the Case summary (one case with its notes and history). Only supervisors and coordinators can run the Office workload report (cases by status and assignee).",
+      "stages": "all",
+      "database": {
+        "enforced_in": [
+          "Report views filtered by CSC_ACCESS.HAS_ROLE, so the database refuses however the report is run"
+        ],
+        "error": ""
+      },
+      "ui": "The Reports menu enables only the reports the user's roles allow.",
+      "source": "Owner request 2026-12-14 (draft, not yet approved)"
+    },
+    {
+      "id": "CSC-BR-027",
+      "title": "Reports open from the app without passwords",
+      "statement": "Reports are opened from the CSC Reports menu as the signed-in user. No password appears in a URL, and no saved key lets someone run a report as another user.",
+      "stages": "all",
+      "database": {
+        "enforced_in": [
+          "Forms RUN_REPORT_OBJECT; no database logins in cgicmd.dat"
+        ],
+        "error": ""
+      },
+      "ui": "Reports menu in CSC forms; the report opens as a PDF.",
+      "source": "Owner request 2026-12-14 (draft, not yet approved)"
     }
   ],
   "signoff": {

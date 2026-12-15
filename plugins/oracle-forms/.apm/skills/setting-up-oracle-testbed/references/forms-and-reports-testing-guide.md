@@ -214,6 +214,8 @@ Test both an isolated target-form launch and the application's normal entry form
 
 ## 3. Testing the Oracle Reports Server (`WLS_REPORTS` on Port 9001)
 
+**A Forms-only development domain has no Reports Server: `/reports/rwservlet` returns 404.** This section applies only to a domain extended with the Reports components and has not been verified on this testbed. To render a report without a server, see the converting skill's `reports-build-and-run.md`.
+
 The Reports engine runs under `/reports/rwservlet` and handles batch report compilation, PDF generation, and XML exports.
 
 ### Test 1: Reports Server Ping

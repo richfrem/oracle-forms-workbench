@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<report DTDVersion="9.0.4.0.0" name="CSC_CASE_LIST" title="CSC case list" unitOfMeasurement="inch">
+  <data>
+    <userParameter name="P_STATUS" datatype="character" width="12" initialValue="ALL"/>
+    <dataSource name="Q_CASES">
+      <select><![CDATA[SELECT case_id, title, status, priority, category_label, assignee_name, office_name
+  FROM csc_owner.csc_case_v
+ WHERE (:P_STATUS = 'ALL' OR status = :P_STATUS)
+ ORDER BY status, case_id]]></select>
+      <group name="G_CASES"><dataItem name="CASE_ID" datatype="number" width="10"/><dataItem name="TITLE" datatype="character" width="100"/><dataItem name="STATUS" datatype="character" width="12"/><dataItem name="PRIORITY" datatype="character" width="6"/><dataItem name="CATEGORY_LABEL" datatype="character" width="60"/><dataItem name="ASSIGNEE_NAME" datatype="character" width="80"/><dataItem name="OFFICE_NAME" datatype="character" width="80"/></group>
+    </dataSource>
+  </data>
+  <layout>
+    <section name="main" width="11" height="8.5" orientation="landscape">
+      <body width="10" height="7">
+        <frame name="M_CASES"><geometryInfo x="0.00" y="0.00" width="10.00" height="7.00"/>
+          <text name="H_CASE_ID"><geometryInfo x="0.00" y="0.00" width="0.55" height="0.20"/><textSegment><font face="Helvetica" size="9" bold="yes"/><string><![CDATA[Case]]></string></textSegment></text><text name="H_TITLE"><geometryInfo x="0.60" y="0.00" width="2.60" height="0.20"/><textSegment><font face="Helvetica" size="9" bold="yes"/><string><![CDATA[Title]]></string></textSegment></text><text name="H_STATUS"><geometryInfo x="3.25" y="0.00" width="1.00" height="0.20"/><textSegment><font face="Helvetica" size="9" bold="yes"/><string><![CDATA[Status]]></string></textSegment></text><text name="H_PRIORITY"><geometryInfo x="4.30" y="0.00" width="0.65" height="0.20"/><textSegment><font face="Helvetica" size="9" bold="yes"/><string><![CDATA[Priority]]></string></textSegment></text><text name="H_CATEGORY_LABEL"><geometryInfo x="5.00" y="0.00" width="2.00" height="0.20"/><textSegment><font face="Helvetica" size="9" bold="yes"/><string><![CDATA[Category]]></string></textSegment></text><text name="H_ASSIGNEE_NAME"><geometryInfo x="7.05" y="0.00" width="1.25" height="0.20"/><textSegment><font face="Helvetica" size="9" bold="yes"/><string><![CDATA[Assignee]]></string></textSegment></text><text name="H_OFFICE_NAME"><geometryInfo x="8.35" y="0.00" width="1.65" height="0.20"/><textSegment><font face="Helvetica" size="9" bold="yes"/><string><![CDATA[Office]]></string></textSegment></text>
+          <repeatingFrame name="R_CASES" source="G_CASES" printDirection="down"><geometryInfo x="0.00" y="0.25" width="10.00" height="0.22"/>
+            <field name="F_CASE_ID" source="CASE_ID" alignment="start"><font face="Helvetica" size="9"/><geometryInfo x="0.00" y="0.25" width="0.55" height="0.20"/></field><field name="F_TITLE" source="TITLE" alignment="start"><font face="Helvetica" size="9"/><geometryInfo x="0.60" y="0.25" width="2.60" height="0.20"/></field><field name="F_STATUS" source="STATUS" alignment="start"><font face="Helvetica" size="9"/><geometryInfo x="3.25" y="0.25" width="1.00" height="0.20"/></field><field name="F_PRIORITY" source="PRIORITY" alignment="start"><font face="Helvetica" size="9"/><geometryInfo x="4.30" y="0.25" width="0.65" height="0.20"/></field><field name="F_CATEGORY_LABEL" source="CATEGORY_LABEL" alignment="start"><font face="Helvetica" size="9"/><geometryInfo x="5.00" y="0.25" width="2.00" height="0.20"/></field><field name="F_ASSIGNEE_NAME" source="ASSIGNEE_NAME" alignment="start"><font face="Helvetica" size="9"/><geometryInfo x="7.05" y="0.25" width="1.25" height="0.20"/></field><field name="F_OFFICE_NAME" source="OFFICE_NAME" alignment="start"><font face="Helvetica" size="9"/><geometryInfo x="8.35" y="0.25" width="1.65" height="0.20"/></field>
+          </repeatingFrame>
+        </frame>
+      </body>
+      <margin>
+        <text name="B_TITLE"><geometryInfo x="0.50" y="0.35" width="6.00" height="0.30"/><textSegment><font face="Helvetica" size="14" bold="yes"/><string><![CDATA[Workplace service cases (status: &P_STATUS)]]></string></textSegment></text>
+      </margin>
+    </section>
+  </layout>
+</report>

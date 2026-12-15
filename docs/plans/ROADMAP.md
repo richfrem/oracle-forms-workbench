@@ -22,6 +22,7 @@ modernize Forms apps with Oracle's own toolchain, proven on example apps. The na
 | 7 | Security review of CSC with `forensic-code-auditor`: account lockout, password rules, least privilege, audit, VPD bypass; findings become rules with acceptance criteria and tests; then a baseline security rule set (it shapes the security node in item 8) | [22](backlog/22-APP-SECURITY-REVIEW-AND-CONTROLS.md), 21.12 |
 | 8 | Standard process, backbone first: 21.2 app spec -> **21.5 graph planner and executor** (`plan_app.py`, `orchestrating-agent-work`) with owner gates, security nodes (21.12) and the retrospective node (21.13) -> 21.3 references, 21.11 interview and rule review, 21.4 app kit -> 21.6 proof (regenerate CSC) -> 21.7 modernize graph and proof on a legacy tabbed form | [21](in-progress/21-STANDARD-APP-BUILD-GRAPH-PROCESS.md#order-of-work) |
 | 8b | CSC variant 2 (`section-nav` bean) only if variant 1 falls short in item 5 | 23 |
+| 8c | CSC reports, secured like the app; first step is the owner's sign-off on CSC-BR-025..027 | [25](backlog/25-CSC-REPORTS.md) |
 | 9 | Design-system skill update with the header and process-bar patterns (that repository's release flow) | 24 C6 |
 
 ## Later

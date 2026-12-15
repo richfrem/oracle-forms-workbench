@@ -51,6 +51,21 @@ python3 $M/build_test_report.py --results "$OFW_WORK_DIR/test-results/csc-db.jso
 
 The owner signs the rules off (`manage_rules.py signoff`) before any build or change.
 
+## Reports
+
+A first **Case register** report exists: [reports/](reports/). It shows only the signed-in account's office.
+
+```bash
+./examples/csc/reports/run_report.sh csc_officer_a REVIEW   # build, compile, render a PDF
+```
+
+In a browser, with `rwservlet` set up (testbed skill, `reports-server-setup.md`), sign in as any CSC user:
+`http://localhost:7001/reports/rwservlet?csclogin&report=csc_case_list.rep&destype=cache&desformat=pdf&P_STATUS=ALL`
+
+Not built yet: role-restricted reports and a Reports menu in the forms. Rules CSC-BR-025 to 027 are **drafts awaiting
+the owner's sign-off**, so the catalogue's sign-off shows as changed until then
+([plan 25](../../docs/plans/backlog/25-CSC-REPORTS.md)).
+
 ## Files
 
 | Path | What |

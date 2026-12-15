@@ -1,6 +1,6 @@
 ---
 name: compiling-and-running-oracle-forms
-description: "Validates Forms, menu, library, and report XML against Oracle's schema, compiles Oracle Forms (.fmb -> .fmx) headlessly via frmcmp_batch, and runs forms live on macOS/Windows desktops via Forms Standalone Launcher (FSAL). Use when checking hand-written form XML before converting it, compiling forms, testing database SQL*Net binding, or running forms live."
+description: "Validates Forms, menu, library, and report XML against Oracle's schema, compiles Oracle Forms (.fmb -> .fmx) headlessly via frmcmp_batch, runs forms live on macOS/Windows desktops via Forms Standalone Launcher (FSAL), and builds, compiles and renders Oracle Reports to PDF. Use when checking hand-written form XML before converting it, compiling forms, testing database SQL*Net binding, running forms live, or running a report."
 ---
 
 # Compiling And Running Oracle Forms
@@ -72,3 +72,7 @@ Gates 0–2 live in `converting-oracle-artifacts`. **Gate 3, compile:** ask for 
 ## Verification
 
 Verified in WSL: `validate_forms_xml.py` (`xmllint`), `compile_form.py`, `launch_fsal.py`; verified on macOS: `22/22` Stage 1, `18/18` Stage 2, `17/17` Stage 3 sample builds. **Not verified:** `java` validator backend, `--version 12c`, live `compile_from_manifest.py` DB run. Criteria: [acceptance-criteria.md](references/acceptance-criteria.md); evals: `evals/evals.json`.
+
+## Reports
+
+`scripts/run_report.sh REPORT.xml DB_USER PASSWORD_ENV_VAR [PARAM=VALUE]` builds `.rdf`, compiles `.rep` and renders a PDF without a Reports Server. Failures and fixes: the converting skill's `reports-build-and-run.md`. To publish to `rwservlet`: the testbed skill's `reports-deploy-and-publish.md`.

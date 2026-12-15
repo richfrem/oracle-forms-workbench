@@ -1107,6 +1107,119 @@
         "by": "owner",
         "at": "2026-12-03 07:55"
       }
+    },
+    {
+      "id": "CSC-BR-025",
+      "title": "Reports show only your office",
+      "statement": "A report runs under the signed-in user's own database account and shows only that user's office. There is no shared report account.",
+      "stages": "all",
+      "database": {
+        "enforced_in": [
+          "VPD on CSC_CASE, CSC_NOTE, CSC_CASE_EVENT; report views in CSC_OWNER"
+        ],
+        "error": ""
+      },
+      "ui": "Reports list only the office shown in the header; an unmapped account gets an empty report.",
+      "source": "Owner request 2026-12-14 (draft, not yet approved)",
+      "acceptance": [
+        {
+          "id": "CSC-BR-025.AC1",
+          "as": "a Cedar officer (CSC_OFFICER_C)",
+          "given": "cases exist in both offices",
+          "when": "they run the Case register",
+          "then": "only Cedar cases are listed",
+          "tests": [
+            "report_office_isolation"
+          ],
+          "uat": {
+            "check": true
+          }
+        },
+        {
+          "id": "CSC-BR-025.AC2",
+          "as": "a Cedar officer",
+          "given": "case 1001 belongs to Alder",
+          "when": "they run the Case summary for 1001",
+          "then": "the report shows no case, notes or history",
+          "tests": [
+            "report_other_office_case_empty"
+          ],
+          "uat": {
+            "check": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "CSC-BR-026",
+      "title": "Report access by role",
+      "statement": "Every active CSC user can run the Case register and the Case summary (one case with its notes and history). Only supervisors and coordinators can run the Office workload report (cases by status and assignee).",
+      "stages": "all",
+      "database": {
+        "enforced_in": [
+          "Report views filtered by CSC_ACCESS.HAS_ROLE, so the database refuses however the report is run"
+        ],
+        "error": ""
+      },
+      "ui": "The Reports menu enables only the reports the user's roles allow.",
+      "source": "Owner request 2026-12-14 (draft, not yet approved)",
+      "acceptance": [
+        {
+          "id": "CSC-BR-026.AC1",
+          "as": "a supervisor (CSC_SUP_A)",
+          "given": "their office has open cases",
+          "when": "they run the Office workload report",
+          "then": "counts by status and assignee are shown",
+          "tests": [
+            "report_workload_supervisor"
+          ],
+          "uat": {
+            "check": true
+          }
+        },
+        {
+          "id": "CSC-BR-026.AC2",
+          "as": "an officer (CSC_OFFICER_A)",
+          "given": "they are not a supervisor or coordinator",
+          "when": "they open the Reports menu or run the workload report another way",
+          "then": "the menu item is disabled and the report returns no figures",
+          "tests": [
+            "report_workload_refused"
+          ],
+          "uat": {
+            "check": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "CSC-BR-027",
+      "title": "Reports open from the app without passwords",
+      "statement": "Reports are opened from the CSC Reports menu as the signed-in user. No password appears in a URL, and no saved key lets someone run a report as another user.",
+      "stages": "all",
+      "database": {
+        "enforced_in": [
+          "Forms RUN_REPORT_OBJECT; no database logins in cgicmd.dat"
+        ],
+        "error": ""
+      },
+      "ui": "Reports menu in CSC forms; the report opens as a PDF.",
+      "source": "Owner request 2026-12-14 (draft, not yet approved)",
+      "acceptance": [
+        {
+          "id": "CSC-BR-027.AC1",
+          "as": "any signed-in CSC user",
+          "given": "they are on the case list or a case",
+          "when": "they choose a report from the Reports menu",
+          "then": "the PDF opens as them, and the address holds no password",
+          "tests": [
+            "report_opens_from_menu"
+          ],
+          "uat": {
+            "check": true
+          }
+        }
+      ]
     }
   ],
   "signoff": {

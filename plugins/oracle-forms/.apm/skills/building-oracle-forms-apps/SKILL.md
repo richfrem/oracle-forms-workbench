@@ -39,6 +39,7 @@ Python 3.8+, standard library only. Skills (this plugin): `setting-up-oracle-tes
 | 3 Database | Schema, accounts, tables, API, grants, security, seed data at every status | `working-with-oracle-database-objects` |
 | 4 Components | Java beans (header, process bar), deployed to the app's `formsweb.cfg` section | `building-forms-java-components` |
 | 5 Forms | Generate, validate, compile | `converting-oracle-artifacts`, `compiling-and-running-oracle-forms` |
+| 5b Reports | Only when asked for: report views, report XML, compile, publish; same security as the screens ([reports.md](references/reports.md)) | `compiling-and-running-oracle-forms`, `setting-up-oracle-testbed` |
 | 6 Tests | The ladder in `process.md`: unit tests, form lint, database tests, headless form tests, visible run, then acceptance one criterion at a time | `testing-oracle-forms-apps` |
 | 7 Review | Architecture review (read-only sub-agent); security review follows in a later version | `architect-review` agent |
 | 8 Close | Run audit, handover documents, retrospective routed into skills | this skill |
@@ -65,7 +66,7 @@ the clean uninstall; `compare_to_reference.py` is the build-stage check against 
 
 Read before use: [tutorial.md](references/tutorial.md) (one build start to finish; read first), [process.md](references/process.md) (order, gates, failure, handover), [skill-map.md](references/skill-map.md),
 [app-spec.md](references/app-spec.md), [ingesting-requirements.md](references/ingesting-requirements.md),
-[fallback-tree.md](references/fallback-tree.md), [acceptance-criteria.md](references/acceptance-criteria.md).
+[fallback-tree.md](references/fallback-tree.md), [reports.md](references/reports.md), [acceptance-criteria.md](references/acceptance-criteria.md).
 The interview tree is `assets/interview-tree.json` (diagram: `assets/interview-tree.mmd`, generated).
 
 ## Verification

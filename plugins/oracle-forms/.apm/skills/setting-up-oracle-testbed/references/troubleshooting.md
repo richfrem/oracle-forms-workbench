@@ -54,6 +54,11 @@ Symptom, cause, fix. Windows-only problems (WSL, `/mnt/c`, the Podman runtime di
 |---|---|---|
 | `PDE-PER001` on PLL to PLD | `frmcmp_batch` on 14c needs batch mode | `batch=yes` (the converters add it) |
 | `rwconverter: error while loading shared libraries: libnsl.so.2` | The image lacks `libnsl2` | `libnsl2` is in `Containerfile.14c`; rebuild the image |
+| Report `REP-3000` or a silent exit 1 | No X display, or printer files missing | [reports-server-setup.md](reports-server-setup.md); converting skill `reports-build-and-run.md` |
+| `rwrun` hangs, blank `Username:` in `rwrun.err` | Start-up failure, not a login problem | Converting skill `reports-debugging-playbook.md` |
+| `/reports/rwservlet` returns 404 | Forms-only domain | `scripts/enable_reports_servlet.sh` |
+| `REP-52266`, `REP-54005`, `REP-56022`, `REP-50141` from `rwservlet` | Missing grants, folders or engine scripts | [reports-server-setup.md](reports-server-setup.md) |
+| `REP-51019` or `REP-50171` from `rwservlet` | Reports security sign-in | [reports-server-setup.md](reports-server-setup.md), "Report security" |
 | PLD to PLL writes no `.pll` | `frmcmp_batch` cannot build a library from `.pld` text, and `Forms2XML` rejects libraries | No command-line route found; see [reports-conversion.md](reports-conversion.md) and the converting skill's known limits |
 | XML to OLB or FMB fails on a 12c-format file | The dotted `12.2.1.19.0` Module version is not a number | Use `validate_forms_xml.py` first, and a numeric version such as `141020000` |
 

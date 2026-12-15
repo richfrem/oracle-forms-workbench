@@ -22,7 +22,9 @@ at startup: restart the Forms container after adding a key** (else `REP-52005`).
 
 Add a key with no password, `csclogin: %D %*` (empty line before it), and restart. `rwservlet?csclogin&report=...`
 then shows Oracle's "Database User Authentication" page (user, password, database `FREEPDB1`) and runs the report as
-that account, so the database's own row security applies. Verified with a CSC test user. Without any login the URL
+that account, so the database's own row security applies. Verified with CSC test users, from a script and in Chrome (database typed as
+`freepdb1`). The line `REP-51018: Database user authentication is missing` under the **empty** form is normal: it is
+the prompt, not a failure. Without any login the URL
 answers `REP-1202`. The password travels over plain HTTP on this testbed. Entries in `cgicmd.dat`
 are separated by an empty line and comments start with `;`. The key file holds the password in plain text.
 

@@ -75,4 +75,4 @@ Verified in WSL: `validate_forms_xml.py` (`xmllint`), `compile_form.py`, `launch
 
 ## Reports
 
-`scripts/run_report.sh REPORT.xml DB_USER PASSWORD_ENV_VAR [PARAM=VALUE]` builds `.rdf`, compiles `.rep` and renders a PDF without a Reports Server. Failures and fixes: the converting skill's `references/reports-build-and-run.md`. To publish to `rwservlet`: the testbed skill's `references/reports-deploy-and-publish.md`.
+`scripts/run_report.sh REPORT.xml DB_USER PASSWORD_ENV_VAR [PARAM=VALUE]` builds `.rdf`, compiles `.rep` and renders a PDF without a Reports Server. Failures and fixes: the converting skill's `reports-build-and-run.md`. To publish to `rwservlet`: the testbed skill's `reports-deploy-and-publish.md`.

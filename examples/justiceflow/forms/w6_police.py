@@ -30,7 +30,7 @@ from typing import List
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from w6_common import (  # noqa: E402
-    C_BG, C_MUTED, C_NAVY, C_WHITE, ET, MAIN_W, MAIN_X, default_menu_triggers, display_item, el,
+    C_BG, C_MUTED, C_NAVY, C_WHITE, ET, MAIN_W, MAIN_X, bean_item, card_rect, default_menu_triggers, display_item, el,
     finish_shell, make_shell, program_unit, push_button, section_card, static_text, text_item, trigger,
 )
 from w6_cw import (  # noqa: E402
@@ -64,15 +64,17 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
     tab_button(ctl, "BTN_TAB_NEW", "New investigation", MAIN_X + 376, 170, "show_section(3);")
 
     # ---- Section 1: investigations, report, allegations ------------------------------------------
-    section_card(c1, "R_INV", "Investigations of your unit", 0, 0, MAIN_W, 186)
-    pager_buttons(ctl, "I", "load_inv", "PAGE_NO_I", "PAGE_INFO_I", MAIN_W - 16, 4, "CV_INV")
-    list_block(form, "INV", 5, [
+    card_rect(c1, "R_BAR", 0, 0, MAIN_W, 48)
+    bean_item(ctl, "BAR", "jf.components.JfProcessBar", 12, 4, MAIN_W - 24, 40, canvas="CV_INV")
+    section_card(c1, "R_INV", "Investigations of your unit", 0, 56, MAIN_W, 130)
+    pager_buttons(ctl, "I", "load_inv", "PAGE_NO_I", "PAGE_INFO_I", MAIN_W - 16, 60, "CV_INV")
+    list_block(form, "INV", 3, [
         ("INV_REF", "Reference", 16, 170, 60),
         ("TITLE", "Investigation", 194, 340, 200),
         ("STATUS", "Status", 542, 140, 40),
         ("TIER", "Access level", 690, 130, 30),
         ("RSTATUS", "Report", 828, 170, 40),
-    ], 0, HEAD_Y, "CV_INV", hidden=[("INV_ID",), ("RPT_ID",)], on_select="show_inv_detail;")
+    ], 0, HEAD_Y + 56, "CV_INV", hidden=[("INV_ID",), ("RPT_ID",)], on_select="show_inv_detail;")
 
     section_card(c1, "R_RPT", "Report to Crown", 0, 194, 620, 266)
     text_item(ctl, "AGENCY_REF", 16, 194 + 44, 150, "Agency reference", length=60, h=24, canvas="CV_INV")
@@ -157,6 +159,27 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
         END load_alleg;
         """)
 
+    program_unit(form, "SET_BAR", """
+        PROCEDURE set_bar IS
+          v_s VARCHAR2(400); v_t VARCHAR2(400); v_d VARCHAR2(400);
+        BEGIN
+          v_s := 'Investigation|RCC Draft|Unit Review|Submitted|Acknowledged';
+          v_t := 'unknown|unknown|unknown|unknown|unknown';
+          IF :INV.INV_ID IS NOT NULL THEN
+            BEGIN
+              jf_api.jf_process_api.get_process_bar('POLICE', :INV.INV_ID, v_s, v_t, v_d);
+            EXCEPTION
+              WHEN OTHERS THEN
+                v_t := 'unknown|unknown|unknown|unknown|unknown';  -- not authorised or not found: never shown as not started
+            END;
+          END IF;
+          SET_CUSTOM_PROPERTY('CTL.BAR', 1, 'STAGES', v_s);
+          SET_CUSTOM_PROPERTY('CTL.BAR', 1, 'STATES', LOWER(v_t));
+          SET_CUSTOM_PROPERTY('CTL.BAR', 1, 'FONT_SIZE', '12');
+          jf_common.trace_line('PROCESS_BAR ctx=POLICE key=' || :INV.INV_ID || ' states=' || LOWER(v_t));
+        END set_bar;
+        """)
+
     program_unit(form, "SHOW_INV_DETAIL", f"""
         PROCEDURE show_inv_detail IS
           v_ag VARCHAR2(80); v_st VARCHAR2(40); v_rv NUMBER; v_inv NUMBER; v_corr VARCHAR2(80);
@@ -175,21 +198,38 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
             :CTL.NARRATIVE := v_nar;
           END IF;
           load_alleg(:CTL.VER_ID);
+          set_bar;
         EXCEPTION
           WHEN OTHERS THEN
             show_err(SQLCODE, SQLERRM);
         END show_inv_detail;
         """)
 
+    program_unit(form, "STATUS_VA", """
+        -- same colour language as the process bar: green done/final, blue in progress, amber waiting/returned, grey not started
+        FUNCTION status_va(p_code IN VARCHAR2) RETURN VARCHAR2 IS
+        BEGIN
+          RETURN CASE p_code
+            WHEN 'ACKNOWLEDGED' THEN 'BCDS_VA_SUCCESS'
+            WHEN 'DRAFT'        THEN 'BCDS_VA_INFO'
+            WHEN 'UNIT_REVIEW'  THEN 'BCDS_VA_INFO'
+            WHEN 'SUBMITTED'    THEN 'BCDS_VA_WARNING'
+            WHEN 'RETURNED'     THEN 'BCDS_VA_WARNING'
+            WHEN 'SUPERSEDED'   THEN 'BCDS_VA_DISABLED'
+            ELSE 'BCDS_VA_TEXT' END;
+        END status_va;
+        """)
+
     program_unit(form, "LOAD_INV", fill_block(
         "load_inv", "INV",
-        "jf_api.jf_casework_api.list_my_investigations_page(v_pg, 5, v_total, v_cnt, v_id, v_ref, v_ti, v_st, "
+        "jf_api.jf_casework_api.list_my_investigations_page(v_pg, 3, v_total, v_cnt, v_id, v_ref, v_ti, v_st, "
         "v_tr, v_iv, v_rid, v_rst, v_rv);",
         [("INV_ID", "v_id(i)"), ("INV_REF", "v_ref(i)"), ("TITLE", "v_ti(i)"), ("STATUS", "lbl(v_st(i))"),
          ("TIER", "tier_word(v_tr(i))"), ("RPT_ID", "v_rid(i)"), ("RSTATUS", "NVL(lbl(v_rst(i)), 'No report yet')")],
         decls=[f"v_id {NUM}", f"v_ref {VC2}", f"v_ti {VC2}", f"v_st {VC2}", f"v_tr {VC2}", f"v_iv {NUM}",
                f"v_rid {NUM}", f"v_rst {VC2}", f"v_rv {NUM}"],
-        page_size=5, page_item="PAGE_NO_I", info_item="PAGE_INFO_I", after="show_inv_detail;", empty_msg=""))
+        page_size=3, page_item="PAGE_NO_I", info_item="PAGE_INFO_I", after="show_inv_detail;", empty_msg="",
+        row_extra="              SET_ITEM_INSTANCE_PROPERTY('INV.RSTATUS', v_n, VISUAL_ATTRIBUTE, status_va(v_rst(i)));\n"))
 
     program_unit(form, "SHOW_IRQ_DETAIL", f"""
         PROCEDURE show_irq_detail IS

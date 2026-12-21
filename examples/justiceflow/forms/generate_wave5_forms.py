@@ -58,8 +58,17 @@ def q(tag: str) -> str:
     return f"{{{NS}}}{tag}"
 
 
+import os as _os
+FONT_SCALE = float(_os.environ.get("JF_FONT_SCALE", "1.0"))  # trial knob: Forms renders points larger than Java beans on this desktop
+
+
 def el(parent: Optional[ET.Element], tag: str, **attrs) -> ET.Element:
     clean = {k: str(v) for k, v in attrs.items() if v is not None}
+    if FONT_SCALE != 1.0 and "FontSize" in clean:
+        try:
+            clean["FontSize"] = str(int(round(int(clean["FontSize"]) * FONT_SCALE / 50.0)) * 50)
+        except ValueError:
+            pass
     return ET.SubElement(parent, q(tag), clean) if parent is not None else ET.Element(q(tag), clean)
 
 
@@ -259,6 +268,10 @@ def theme_visual_attributes(theme: Path) -> List[ET.Element]:
     vas = list(root.iter(q("VisualAttribute")))
     if not vas:
         raise SystemExit(f"FAIL  no VisualAttribute in {theme}")
+    if FONT_SCALE != 1.0:  # the theme's attributes carry most list, label and button sizes
+        for va in vas:
+            if "FontSize" in va.attrib:
+                va.set("FontSize", str(int(round(int(va.get("FontSize")) * FONT_SCALE / 50.0)) * 50))
     return vas
 
 
@@ -348,7 +361,6 @@ def make_shell(
         ctl, "STATUS_PILL", 1126, 76, 250, h=28, length=60,
         FontName="BC Sans", FontSize="950", FontWeight="Bold",
         ForegroundColor=C_PILL_FG, BackColor=C_PILL_BG, Justification="Center",
-        InitializeValue="Ready",
     )
     display_item(
         ctl, "STATUS_MSG", MAIN_X, 642, MAIN_W, h=26, length=380,
@@ -1080,6 +1092,7 @@ def build_case_form(theme_vas: List[ET.Element]) -> ET.Element:
           v_p2       PLS_INTEGER;
           v_tl       VARCHAR2(32000);
           v_allowed  VARCHAR2(600);
+          v_bar_detail VARCHAR2(400);
         BEGIN
           IF TRIM(p_corr_id) IS NULL THEN
             clear_workspace;
@@ -1116,7 +1129,15 @@ def build_case_form(theme_vas: List[ET.Element]) -> ET.Element:
             v_kpi_ui := NVL(v_kpi, '0~Allegations~ALLEGATIONS|0~Documents~DOCUMENTS|0~Open tasks~TASKS');
           END IF;
 
-          SET_CUSTOM_PROPERTY('CTL.BAR', 1, 'STAGES', NVL(v_stages, 'Intake|Review|Assessment|Decision|Hearing'));
+          -- stage list and states come from the authoritative process API (same data as the Police and Court bars)
+          BEGIN
+            jf_api.jf_process_api.get_process_bar_by_corr(v_ctx, p_corr_id, v_stages, v_states, v_bar_detail);
+          EXCEPTION
+            WHEN OTHERS THEN
+              v_states := 'unknown|unknown|unknown|unknown|unknown';  -- never shown as not started
+          END;
+          jf_common.trace_line('PROCESS_BAR ctx=' || v_ctx || ' corr=' || p_corr_id || ' states=' || v_states);
+          SET_CUSTOM_PROPERTY('CTL.BAR', 1, 'STAGES', NVL(v_stages, 'Intake|Assessment|Supervisory Review|Release|Prosecution'));
           SET_CUSTOM_PROPERTY('CTL.BAR', 1, 'STATES', LOWER(NVL(v_states, 'unknown|unknown|unknown|unknown|unknown')));
           SET_CUSTOM_PROPERTY('CTL.BAR', 1, 'SELECTED', '2');
           SET_CUSTOM_PROPERTY('CTL.BAR', 1, 'FONT_SIZE', '12');

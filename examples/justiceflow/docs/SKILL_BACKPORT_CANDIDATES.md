@@ -22,3 +22,26 @@ Owner asked (2026-12-20) that recurring unsafe patterns be recorded as workbench
 - SB-001 backported: `building-oracle-forms-apps/scripts/safe_exec.py` + tests; convention in `references/orchestration-and-recovery.md`. Hook not installed (owner decision).
 - SB-002 NOT yet backported (patch-file ownership check): Wave 9.
 - Also backported: workorder.py, layout_lint.py, display_env.py, persona_check.py, slice_gate.py, check_ui_design.py, component_catalogue.py, UI design standard references. See `docs/wave-summaries/SUMMARY-wave-6.5.md`.
+
+## Wave 7B proposals: per-context process visualization (for the retrospective; not applied)
+Target skills: `building-oracle-forms-apps` (UX/architecture reference) and `building-forms-java-components` (process-bar kind). Generic wording only.
+1. **Visualization is not enforcement.** A process bar reads recorded state from the database; actions go through the same authorized APIs as buttons. A click may select or open, never transition.
+2. **One state machine per bounded context.** Do not build a global status. Each context gets its own stage list and its own data procedure; the same business key may legitimately show different states in different contexts.
+3. **Derive stages from the data model, not from slides.** Group stages from status constraints and recorded events; merge illustrative stages that have no lifecycle of their own (document the merge).
+4. **Recorded milestones, not inference.** Never mark earlier stages done because a later one is reached; use an explicit `unknown` for "past it but no record". Distinguish `unknown/unauthorized` from `todo/not started`.
+5. **Cross-context projection** only from authorised, released milestones (handoff rows the context already owns); test that no foreign status vocabulary appears.
+6. **Configurable component, thin adapter.** One generic bean (stages string, states string, selected index, description); a per-context data procedure returns `stages|states|detail`; the form only copies the strings into the bean. Candidate generic extension: a `skipped` state (backward-compatible).
+7. **Non-linear flows** (returned, waiting for information, repeated or adjourned events, reopened): represent as `waiting` on the stage that is blocked and show counts in a detail line; test with independent data.
+8. **Native vs custom:** use native Forms items when the content is a single status or a short list; use the process bar when the stage sequence itself is the point and there are at least four stages. Always keep the plain status text item (the bar is not the only cue).
+9. **Layout lesson:** reserve the bar's vertical space in the template for every workspace from the start; retrofitting a 40 px bar into a full-height form needs list rows or cards to shrink.
+10. **Testing pattern:** expected states come from the generated journey's planned stage plus an independent read-only view (not from the code under test).
+
+## Wave 7B additions (Wave 10 backlog; `building-forms-java-components` left untouched while the separate Antigravity agent works)
+11. **Bean events must be consumed, not just emitted.** The calendar bean sent `START_MIN` but the form ignored it, so slots could not be chosen. Skill test: every bean event parameter has a form handler and a headless click test that asserts the downstream trace.
+12. **Disabled buttons need a reason.** Role-gated buttons that merely grey out look like defects (owner reported it twice). Template: a status message naming the missing role on the first blocked attempt.
+13. **Usability gate before persona simulation:** visual (readable, unclipped), interaction (select, navigate, complete), business outcome (authorised DB result). A scheduler that cannot be operated invalidates the business simulation.
+14. **Dynamic test data:** UI mutation tests must choose open slots from the API and restore state (book, move, cancel) instead of hard-coding times.
+15. **Trace line per visual refresh** (`PROCESS_BAR ctx key states`) lets headless tests compare what the form drew with the authoritative API without reading pixels.
+16. **Calibrated pixel offsets from a landmark** (rail origin) work for Robot clicks but must be re-measured after any layout change; keep them in one table and fail loudly (assert the trace) when a click lands in the wrong cell.
+17. **Bean `proposed`/chosen state** is a general scheduler need (preview of an unconfirmed selection); belongs in the component catalogue with an explicit text tag, not colour alone.
+18. **Measured text clipping check** (real client metrics) is still missing from the layout lint; geometric estimates pass while the Retina client clips.

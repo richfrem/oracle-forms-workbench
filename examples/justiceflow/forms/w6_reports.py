@@ -169,7 +169,7 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
     program_unit(form, "LOAD_CAT", """
         PROCEDURE load_cat IS
         BEGIN
-          :CTL.STATUS_PILL := 'Ready';
+          :CTL.STATUS_PILL := NULL;
           fill_cat;
           IF :CTL.STATUS_PILL = 'Restricted' THEN
             jf_common.set_status(plain_err(NAME_IN('CTL.STATUS_MSG'), 'Y'));

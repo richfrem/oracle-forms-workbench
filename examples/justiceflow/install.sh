@@ -33,7 +33,8 @@ python3 "$S/run_sql_file.py" \
   "$SQL/18_end_session.sql" \
   "$SQL/19_fix_document_digest_chunk.sql" \
   "$SQL/20_report_datasets.sql" \
-  "$SQL/21_demo_reference_data.sql"
+  "$SQL/21_demo_reference_data.sql" \
+  "$SQL/22_process_bar_api.sql"
 
 for owner in JF_DATA JF_SEC JF_API; do
   echo "=== Checking invalid objects for $owner ==="

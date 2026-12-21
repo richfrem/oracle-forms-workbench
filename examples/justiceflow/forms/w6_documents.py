@@ -306,7 +306,7 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
     program_unit(form, "LOAD_DOCS", """
         PROCEDURE load_docs(p_page IN NUMBER) IS
         BEGIN
-          :CTL.STATUS_PILL := 'Ready';
+          :CTL.STATUS_PILL := NULL;
           fill_docs(p_page);
           IF :CTL.STATUS_PILL = 'Restricted' THEN
             jf_common.set_status(plain_err(NAME_IN('CTL.STATUS_MSG'), 'Y'));

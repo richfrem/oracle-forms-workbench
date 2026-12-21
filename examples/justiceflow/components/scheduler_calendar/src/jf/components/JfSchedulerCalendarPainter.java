@@ -137,8 +137,8 @@ public final class JfSchedulerCalendarPainter {
         Layout(int w, int h, int laneCount) {
             this.w = Math.max(1, w);
             this.h = Math.max(1, h);
-            this.headerH = 44;
-            this.laneHeaderH = 30;
+            this.headerH = 32;
+            this.laneHeaderH = 24;
             this.timeAxisW = 64;
             this.gridX = timeAxisW;
             this.gridY = headerH + laneHeaderH;
@@ -554,6 +554,16 @@ public final class JfSchedulerCalendarPainter {
             g.drawRoundRect(r.x, r.y, r.width, r.height, 4, 4);
             g.setStroke(oldStroke);
             drawBookingText(g, r, b, "[CANCELLED]", CANCELLED_FG, cardFont, subFont);
+        } else if ("proposed".equals(st)) {
+            // The time the user just picked: light green with a dashed teal border (not colour alone: tag text too)
+            g.setColor(new Color(0xDC, 0xEF, 0xE4));
+            g.fillRoundRect(r.x, r.y, r.width, r.height, 4, 4);
+            g.setColor(BOOKED_TEAL);
+            g.setStroke(new BasicStroke(2f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER,
+                    10f, new float[]{5f, 3f}, 0f));
+            g.drawRoundRect(r.x, r.y, r.width, r.height, 4, 4);
+            g.setStroke(oldStroke);
+            drawBookingText(g, r, b, "[CHOSEN]", TEXT_DARK, cardFont, subFont);
         } else if ("adjourned".equals(st)) {
             g.setColor(ADJOURNED_BG);
             g.fillRoundRect(r.x, r.y, r.width, r.height, 4, 4);
@@ -648,6 +658,7 @@ public final class JfSchedulerCalendarPainter {
             case "blocked":
             case "conflict":
             case "cancelled":
+            case "proposed":
                 return s;
             default:
                 return "confirmed";
@@ -664,6 +675,8 @@ public final class JfSchedulerCalendarPainter {
                 return "[ADJOURNED]";
             case "cancelled":
                 return "[CANCELLED]";
+            case "proposed":
+                return "[CHOSEN]";
             default:
                 return "[CONFIRMED]";
         }

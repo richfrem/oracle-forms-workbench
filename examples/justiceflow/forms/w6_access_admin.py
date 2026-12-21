@@ -341,7 +341,7 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
         return f"""
         PROCEDURE {proc}(p_page IN NUMBER) IS
         BEGIN
-          :CTL.STATUS_PILL := 'Ready';
+          :CTL.STATUS_PILL := NULL;
           {fill}(p_page);
           IF :CTL.STATUS_PILL = 'Restricted' THEN
             jf_common.set_status(plain_err(NAME_IN('CTL.STATUS_MSG'), 'Y'));

@@ -53,7 +53,7 @@ from typing import List, Optional, Sequence, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from w6_common import (  # noqa: E402
-    C_BG, C_MUTED, C_NAVY, C_TEAL, C_WHITE, MAIN_W, MAIN_X, ET,
+    C_BG, C_MUTED, C_NAVY, C_TEAL, C_WHITE, MAIN_W, MAIN_X, ET, bean_item, card_rect,
     default_menu_triggers, display_item, el, finish_shell, make_shell,
     program_unit, push_button, section_card, static_text, text_item, trigger,
 )
@@ -176,7 +176,7 @@ def tab_button(ctl: ET.Element, name: str, label: str, x: int, w: int, code: str
 
 def fill_block(proc: str, block: str, call: str, cols: Sequence[Tuple[str, str]], decls: Sequence[str] = (),
                cond: Optional[str] = None, paged: bool = True, page_size: int = 5, page_item: str = "PAGE_NO",
-               info_item: str = "PAGE_INFO", after: str = "", empty_msg: str = "Nothing to show.") -> str:
+               info_item: str = "PAGE_INFO", after: str = "", empty_msg: str = "Nothing to show.", row_extra: str = "") -> str:
     """PL/SQL program unit: call one list procedure, fill a non-database block, report plainly.
 
     call : the API call text (may use v_pg, v_total, v_cnt which are declared here).
@@ -221,13 +221,13 @@ def fill_block(proc: str, block: str, call: str, cols: Sequence[Tuple[str, str]]
                 NEXT_RECORD;
               END IF;
 {assigns}
-            END IF;
+{row_extra}            END IF;
           END LOOP;
           IF v_n > 0 THEN
             FIRST_RECORD;
           END IF;
           :CTL.BUSY := 'N';
-          :CTL.STATUS_PILL := 'Ready';
+          :CTL.STATUS_PILL := NULL;
           {after}
 {empty_block}        EXCEPTION
           WHEN OTHERS THEN
@@ -337,16 +337,18 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
     tab_button(ctl, "BTN_TAB_FILES", "Court files", MAIN_X + 158, 130, "show_section(2);")
 
     # ---- Section 1: Referral inbox -------------------------------------------------------------
-    section_card(cv_in, "R_INB", "Referrals waiting for the registry", 0, 0, MAIN_W, 186)
-    pager_buttons(ctl, "I", "load_inbox", "PAGE_NO_I", "PAGE_INFO_I", MAIN_W - 16, 4, "CV_INBOX")
-    list_block(form, "INBOX", 5, [
+    card_rect(cv_in, "R_BAR_I", 0, 0, MAIN_W, 48)
+    bean_item(ctl, "BAR_I", "jf.components.JfProcessBar", 12, 4, MAIN_W - 24, 40, canvas="CV_INBOX")
+    section_card(cv_in, "R_INB", "Referrals waiting for the registry", 0, 56, MAIN_W, 130)
+    pager_buttons(ctl, "I", "load_inbox", "PAGE_NO_I", "PAGE_INFO_I", MAIN_W - 16, 60, "CV_INBOX")
+    list_block(form, "INBOX", 3, [
         ("REF_NO", "Referral number", 16, 130, 12, "Number"),
         ("VERSION_NO", "Version", 152, 70, 6, "Number"),
         ("STATUS", "Status", 228, 190, 40),
         ("RECEIVED", "Received", 424, 180, 40),
         ("CHARGES", "Charges", 610, 70, 6, "Number"),
         ("NOTE", "Note", 686, 450, 400),
-    ], 0, HEAD_Y, "CV_INBOX", hidden=[("RECEIPT_ID",), ("ROW_VER",)], on_select="show_inbox_detail;")
+    ], 0, HEAD_Y + 56, "CV_INBOX", hidden=[("RECEIPT_ID",), ("ROW_VER",)], on_select="show_inbox_detail;")
 
     section_card(cv_in, "R_INB_D", "Selected referral", 0, 194, 420, 266)
     display_item(ctl, "D_STATUS", 16, 194 + 44, 188, h=24, canvas="CV_INBOX", prompt="Status", length=40,
@@ -378,15 +380,17 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
                 432 + 16, 194 + 240, size=1000, weight="Medium", color=C_MUTED)
 
     # ---- Section 2: Court files ----------------------------------------------------------------
-    section_card(cv_fi, "R_FIL", "Court files at your location", 0, 0, MAIN_W, 186)
-    pager_buttons(ctl, "F", "load_files", "PAGE_NO_F", "PAGE_INFO_F", MAIN_W - 16, 4, "CV_FILES")
-    list_block(form, "FILES", 5, [
+    card_rect(cv_fi, "R_BAR", 0, 0, MAIN_W, 48)
+    bean_item(ctl, "BAR", "jf.components.JfProcessBar", 12, 4, MAIN_W - 24, 40, canvas="CV_FILES")
+    section_card(cv_fi, "R_FIL", "Court files at your location", 0, 56, MAIN_W, 130)
+    pager_buttons(ctl, "F", "load_files", "PAGE_NO_F", "PAGE_INFO_F", MAIN_W - 16, 60, "CV_FILES")
+    list_block(form, "FILES", 3, [
         ("FILE_REF", "Court file", 16, 220, 80),
         ("STATUS", "Status", 242, 190, 40),
         ("RELEASE_VER", "Release version", 438, 110, 6, "Number"),
         ("CHARGES", "Counts", 554, 80, 6, "Number"),
         ("HEARINGS", "Hearings", 640, 80, 6, "Number"),
-    ], 0, HEAD_Y, "CV_FILES", hidden=[("FILE_ID",), ("ROW_VER",)], on_select="show_file_detail;")
+    ], 0, HEAD_Y + 56, "CV_FILES", hidden=[("FILE_ID",), ("ROW_VER",)], on_select="show_file_detail;")
 
     section_card(cv_fi, "R_FIL_C", "Counts on the selected file", 0, 194, 700, 266)
     tlist(ctl, "COUNTS_LIST", 16, 194 + 40, 668, 188, "CV_FILES")
@@ -414,8 +418,23 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
 
     program_unit(form, "SHOW_INBOX_DETAIL", """
         PROCEDURE show_inbox_detail IS
+          v_s VARCHAR2(400); v_t VARCHAR2(400); v_d VARCHAR2(400);
         BEGIN
           :CTL.REG_RESULT := NULL;
+          v_s := 'Referral|Registration|Scheduling|Hearings|Disposition|Closure';
+          v_t := 'unknown|unknown|unknown|unknown|unknown|unknown';
+          IF :INBOX.RECEIPT_ID IS NOT NULL THEN
+            BEGIN
+              jf_api.jf_process_api.get_process_bar('COURT_RECEIPT', :INBOX.RECEIPT_ID, v_s, v_t, v_d);
+            EXCEPTION
+              WHEN OTHERS THEN
+                v_t := 'unknown|unknown|unknown|unknown|unknown|unknown';  -- never shown as not started
+            END;
+          END IF;
+          SET_CUSTOM_PROPERTY('CTL.BAR_I', 1, 'STAGES', v_s);
+          SET_CUSTOM_PROPERTY('CTL.BAR_I', 1, 'STATES', LOWER(v_t));
+          SET_CUSTOM_PROPERTY('CTL.BAR_I', 1, 'FONT_SIZE', '12');
+          jf_common.trace_line('PROCESS_BAR ctx=COURT_RECEIPT key=' || :INBOX.RECEIPT_ID || ' states=' || LOWER(v_t));
           IF :INBOX.RECEIPT_ID IS NULL THEN
             :CTL.D_STATUS   := NULL;
             :CTL.D_VERSION  := NULL;
@@ -434,7 +453,7 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
 
     program_unit(form, "LOAD_INBOX", fill_block(
         "load_inbox", "INBOX",
-        "jf_api.jf_workspace_api.list_referral_inbox(v_pg, 5, v_total, v_cnt, v_rid, v_rel, v_ver, v_st, "
+        "jf_api.jf_workspace_api.list_referral_inbox(v_pg, 3, v_total, v_cnt, v_rid, v_rel, v_ver, v_st, "
         "v_recv, v_chg, v_note, v_rv);",
         [("RECEIPT_ID", "v_rid(i)"), ("REF_NO", "v_rid(i)"), ("VERSION_NO", "v_ver(i)"),
          ("STATUS", "lbl(v_st(i))"), ("RECEIVED", "v_recv(i)"), ("CHARGES", "v_chg(i)"),
@@ -443,7 +462,7 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
                "v_ver jf_api.jf_types.t_num_tab", "v_st jf_api.jf_types.t_vc2_tab",
                "v_recv jf_api.jf_types.t_vc2_tab", "v_chg jf_api.jf_types.t_num_tab",
                "v_note jf_api.jf_types.t_vc2_tab", "v_rv jf_api.jf_types.t_num_tab"],
-        page_size=5, page_item="PAGE_NO_I", info_item="PAGE_INFO_I",
+        page_size=3, page_item="PAGE_NO_I", info_item="PAGE_INFO_I",
         after="show_inbox_detail;", empty_msg="No referrals waiting."))
 
     program_unit(form, "DO_ACK", """
@@ -554,14 +573,43 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
 
     program_unit(form, "SHOW_FILE_DETAIL", """
         PROCEDURE show_file_detail IS
+          v_s VARCHAR2(400); v_t VARCHAR2(400); v_d VARCHAR2(400);
         BEGIN
           load_counts(:FILES.FILE_ID);
+          v_s := 'Referral|Registration|Scheduling|Hearings|Disposition|Closure';
+          v_t := 'unknown|unknown|unknown|unknown|unknown|unknown';
+          IF :FILES.FILE_ID IS NOT NULL THEN
+            BEGIN
+              jf_api.jf_process_api.get_process_bar('COURT', :FILES.FILE_ID, v_s, v_t, v_d);
+            EXCEPTION
+              WHEN OTHERS THEN
+                v_t := 'unknown|unknown|unknown|unknown|unknown|unknown';  -- never shown as not started
+            END;
+          END IF;
+          SET_CUSTOM_PROPERTY('CTL.BAR', 1, 'STAGES', v_s);
+          SET_CUSTOM_PROPERTY('CTL.BAR', 1, 'STATES', LOWER(v_t));
+          SET_CUSTOM_PROPERTY('CTL.BAR', 1, 'FONT_SIZE', '12');
+          jf_common.trace_line('PROCESS_BAR ctx=COURT key=' || :FILES.FILE_ID || ' states=' || LOWER(v_t));
         END show_file_detail;
+        """)
+
+    program_unit(form, "STATUS_VA", """
+        -- same colour language as the process bar: green done/final, blue in progress, amber waiting/returned, grey not started
+        FUNCTION status_va(p_code IN VARCHAR2) RETURN VARCHAR2 IS
+        BEGIN
+          RETURN CASE p_code
+            WHEN 'DISPOSITION_RECORDED' THEN 'BCDS_VA_SUCCESS'
+            WHEN 'ADMIN_CLOSED'         THEN 'BCDS_VA_SUCCESS'
+            WHEN 'REGISTERED'           THEN 'BCDS_VA_INFO'
+            WHEN 'PRE_HEARING'          THEN 'BCDS_VA_INFO'
+            WHEN 'ACTIVE'               THEN 'BCDS_VA_INFO'
+            ELSE 'BCDS_VA_TEXT' END;
+        END status_va;
         """)
 
     program_unit(form, "LOAD_FILES", fill_block(
         "load_files", "FILES",
-        "jf_api.jf_workspace_api.list_court_files_page(v_pg, 5, v_total, v_cnt, v_fid, v_ref, v_st, v_tier, "
+        "jf_api.jf_workspace_api.list_court_files_page(v_pg, 3, v_total, v_cnt, v_fid, v_ref, v_st, v_tier, "
         "v_rel, v_chg, v_hr, v_rv);",
         [("FILE_ID", "v_fid(i)"), ("FILE_REF", "v_ref(i)"), ("STATUS", "lbl(v_st(i))"),
          ("RELEASE_VER", "v_rel(i)"), ("CHARGES", "v_chg(i)"), ("HEARINGS", "v_hr(i)"), ("ROW_VER", "v_rv(i)")],
@@ -569,8 +617,9 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
                "v_st jf_api.jf_types.t_vc2_tab", "v_tier jf_api.jf_types.t_vc2_tab",
                "v_rel jf_api.jf_types.t_num_tab", "v_chg jf_api.jf_types.t_num_tab",
                "v_hr jf_api.jf_types.t_num_tab", "v_rv jf_api.jf_types.t_num_tab"],
-        page_size=5, page_item="PAGE_NO_F", info_item="PAGE_INFO_F",
-        after="show_file_detail;", empty_msg="No court files at your location yet."))
+        page_size=3, page_item="PAGE_NO_F", info_item="PAGE_INFO_F",
+        after="show_file_detail;", empty_msg="No court files at your location yet.",
+        row_extra="              SET_ITEM_INSTANCE_PROPERTY('FILES.STATUS', v_n, VISUAL_ATTRIBUTE, status_va(v_st(i)));\n"))
 
     program_unit(form, "SHOW_SECTION", """
         PROCEDURE show_section(p_sec IN NUMBER) IS

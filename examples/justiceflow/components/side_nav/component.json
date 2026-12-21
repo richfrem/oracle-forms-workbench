@@ -1,0 +1,69 @@
+{
+  "name": "JfSideNav",
+  "package": "jf.components",
+  "class": "jf.components.JfSideNav",
+  "kind": "side-nav",
+  "jar": "jf_side_nav.jar",
+  "preview_class": "jf.components.JfSideNavPreview",
+  "java_release": 17,
+  "bean_area": {
+    "width": 180,
+    "height": 520
+  },
+  "properties": [
+    {
+      "name": "TITLE",
+      "direction": "set",
+      "example": "Sales",
+      "meaning": "Brand title at the top of the rail"
+    },
+    {
+      "name": "SUBTITLE",
+      "direction": "set",
+      "example": "Cockpit",
+      "meaning": "Smaller line under the title"
+    },
+    {
+      "name": "ITEMS",
+      "direction": "set",
+      "example": "Customers|Orders|Summary",
+      "meaning": "Entry labels separated by | (up to 64; scrolls past the visible height; icons chosen by label keyword)"
+    },
+    {
+      "name": "SELECTED",
+      "direction": "set",
+      "example": "1",
+      "meaning": "1-based entry shown as active (teal highlight); 0 or empty = none"
+    },
+    {
+      "name": "FOOTER",
+      "direction": "set",
+      "example": "Connected",
+      "meaning": "Status text at the foot of the rail, next to a green dot; empty hides it"
+    },
+    {
+      "name": "DESCRIPTION",
+      "direction": "get",
+      "example": "Customers: selected; Orders; Summary",
+      "meaning": "Plain-language state of the rail, for tests and assistive technology"
+    }
+  ],
+  "events": [
+    {
+      "name": "ITEM_CLICKED",
+      "parameters": [
+        "ITEM",
+        "ITEM_LABEL"
+      ],
+      "meaning": "The user clicked an entry (ITEM is 1-based); the form sets SELECTED and shows that section"
+    }
+  ],
+  "preview": {
+    "width": 190,
+    "height": 420,
+    "cases": [
+      "||Dashboard|Queue|My cases|Assessments|Hearings|Reports|Admin|Audit|;3",
+      "JusticeFlow|BC Court Ops|Dashboard|Queue|My cases|Assessments|Hearings|Reports|Connected;1"
+    ]
+  }
+}

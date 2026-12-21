@@ -1,0 +1,1076 @@
+{
+  "schema_version": "1.0",
+  "purpose": "Candidate logical field inventory; not DDL, not official RCC spec; map to signed existing data model before changes.",
+  "shared_field_candidates": [
+    "stable_id",
+    "created_at",
+    "created_by",
+    "updated_at",
+    "updated_by",
+    "row_version",
+    "source_reference"
+  ],
+  "rules": [
+    "Do not create every entity indiscriminately; map existing equivalent first.",
+    "Assign types, FK cardinalities, nullability, allowed values, effective dates, sensitivity, read and write authority and test IDs in the actual data dictionary.",
+    "Protect PII including birth dates, aliases, contact details, protected-party data, notes, evidence and scoped counts; collect only where necessary and authorized.",
+    "Cross-context references are scoped projections or handoff contracts, not implicit shared access.",
+    "Never implement an automatic conviction or public interest score."
+  ],
+  "candidate_count": 67,
+  "entities": [
+    {
+      "candidate_entity": "ORG_UNIT",
+      "owner_context": "REF",
+      "proposed_fields": [
+        "agency_code",
+        "agency_type",
+        "parent_unit_id",
+        "unit_name",
+        "region_code",
+        "jurisdiction_code",
+        "active_from",
+        "active_to",
+        "integration_ref"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "PERSONNEL",
+      "owner_context": "SECURITY",
+      "proposed_fields": [
+        "principal_id",
+        "org_unit_id",
+        "staff_ref",
+        "display_name",
+        "appointment_start",
+        "appointment_end",
+        "active_flag"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "SCOPE_ASSIGNMENT",
+      "owner_context": "SECURITY",
+      "proposed_fields": [
+        "principal_id",
+        "role_code",
+        "org_unit_id",
+        "region_code",
+        "case_scope_id",
+        "valid_from",
+        "valid_to",
+        "grant_reason",
+        "grant_actor",
+        "revoked_at",
+        "revoked_by"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "PARTY",
+      "owner_context": "PROTECTED",
+      "proposed_fields": [
+        "party_ref",
+        "display_name",
+        "legal_name",
+        "birth_date",
+        "identity_verification_status",
+        "identity_source"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "PARTY_ALIAS",
+      "owner_context": "PROTECTED",
+      "proposed_fields": [
+        "party_id",
+        "alias_type",
+        "alias_value",
+        "effective_from",
+        "effective_to",
+        "source_ref"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "PARTY_CONTACT",
+      "owner_context": "PROTECTED",
+      "proposed_fields": [
+        "party_id",
+        "contact_type",
+        "contact_value",
+        "effective_from",
+        "effective_to",
+        "safe_contact_flag",
+        "restriction_code",
+        "verified_at"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "CASE_PARTY",
+      "owner_context": "POLICE/CROWN/COURT",
+      "proposed_fields": [
+        "context_case_id",
+        "party_id",
+        "role_code",
+        "relationship_start",
+        "relationship_end",
+        "visibility_code",
+        "source_ref"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "PARTY_RELATIONSHIP",
+      "owner_context": "PROTECTED",
+      "proposed_fields": [
+        "from_party_id",
+        "to_party_id",
+        "relationship_type",
+        "context_case_id",
+        "effective_from",
+        "effective_to",
+        "restricted_flag",
+        "source_ref"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "OCCURRENCE",
+      "owner_context": "POLICE",
+      "proposed_fields": [
+        "agency_id",
+        "detachment_id",
+        "occurrence_ref",
+        "incident_type",
+        "occurred_from",
+        "occurred_to",
+        "reported_at",
+        "location_ref",
+        "jurisdiction_code",
+        "lead_principal_id",
+        "occurrence_state"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "INVESTIGATOR_ASSIGNMENT",
+      "owner_context": "POLICE",
+      "proposed_fields": [
+        "occurrence_id",
+        "principal_id",
+        "assignment_role",
+        "assigned_at",
+        "ended_at",
+        "assigned_by"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "NARRATIVE_SECTION",
+      "owner_context": "POLICE",
+      "proposed_fields": [
+        "rcc_version_id",
+        "narrative_type",
+        "sequence_number",
+        "narrative_text",
+        "author_id",
+        "observation_date",
+        "source_ref"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "RCC",
+      "owner_context": "POLICE",
+      "proposed_fields": [
+        "origin_agency_id",
+        "occurrence_id",
+        "external_ref",
+        "destination_office_id",
+        "current_version_id",
+        "rcc_state",
+        "priority_code"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "RCC_VERSION",
+      "owner_context": "POLICE",
+      "proposed_fields": [
+        "rcc_id",
+        "revision_no",
+        "prior_version_id",
+        "synopsis",
+        "manifest_hash",
+        "author_id",
+        "completed_at",
+        "certified_by",
+        "certified_at",
+        "submitted_at",
+        "receipt_ref"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "ALLEGATION",
+      "owner_context": "POLICE",
+      "proposed_fields": [
+        "rcc_version_id",
+        "accused_party_id",
+        "provision_version_id",
+        "alleged_from",
+        "alleged_to",
+        "location_ref",
+        "narrative_ref",
+        "recommendation_reason",
+        "allegation_state"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "OFFENCE_ELEMENT",
+      "owner_context": "REF",
+      "proposed_fields": [
+        "provision_version_id",
+        "element_code",
+        "element_text",
+        "effective_from",
+        "effective_to"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "ALLEGATION_ELEMENT",
+      "owner_context": "POLICE",
+      "proposed_fields": [
+        "allegation_id",
+        "element_id",
+        "police_review_status",
+        "reviewer_id",
+        "rationale",
+        "reviewed_at"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "ALLEGATION_MATERIAL",
+      "owner_context": "POLICE/CROWN",
+      "proposed_fields": [
+        "allegation_id",
+        "allegation_element_id",
+        "material_id",
+        "material_version_id",
+        "relation_type",
+        "passage_ref",
+        "review_note"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "EVIDENCE_ITEM",
+      "owner_context": "POLICE",
+      "proposed_fields": [
+        "occurrence_id",
+        "exhibit_ref",
+        "evidence_type",
+        "description",
+        "collected_at",
+        "source_ref",
+        "custodian_id",
+        "storage_ref",
+        "sensitivity_code",
+        "evidence_state"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "EVIDENCE_TRANSFER",
+      "owner_context": "POLICE",
+      "proposed_fields": [
+        "evidence_id",
+        "from_custodian_id",
+        "to_custodian_id",
+        "transfer_at",
+        "transfer_reason",
+        "receipt_ref",
+        "integrity_status"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "STATEMENT",
+      "owner_context": "POLICE",
+      "proposed_fields": [
+        "occurrence_id",
+        "party_id",
+        "recorded_by",
+        "recorded_at",
+        "statement_type",
+        "document_version_id",
+        "correction_of_id"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "DOCUMENT",
+      "owner_context": "POLICE/CROWN/COURT",
+      "proposed_fields": [
+        "context_case_id",
+        "document_type",
+        "title",
+        "classification_code",
+        "owner_unit_id",
+        "document_state"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "DOCUMENT_VERSION",
+      "owner_context": "POLICE/CROWN/COURT",
+      "proposed_fields": [
+        "document_id",
+        "revision_no",
+        "parent_version_id",
+        "content_ref",
+        "content_hash",
+        "media_type",
+        "size_bytes",
+        "created_by",
+        "reviewed_by",
+        "approved_at"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "SUBMISSION_MANIFEST",
+      "owner_context": "POLICE/CROWN",
+      "proposed_fields": [
+        "rcc_version_id",
+        "document_version_id",
+        "item_type",
+        "completeness_status",
+        "sent_at",
+        "receipt_at",
+        "receipt_ref"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "RCC_DEFICIENCY",
+      "owner_context": "CROWN/POLICE",
+      "proposed_fields": [
+        "submission_id",
+        "defect_type",
+        "deficiency_text",
+        "requested_by",
+        "requested_at",
+        "due_at",
+        "response_ref",
+        "resolved_at",
+        "status_code"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "CROWN_INTAKE",
+      "owner_context": "CROWN",
+      "proposed_fields": [
+        "received_submission_id",
+        "intake_ref",
+        "assigned_office_id",
+        "assigned_counsel_id",
+        "received_at",
+        "completeness_status",
+        "priority_code",
+        "priority_reason",
+        "conflict_review_state"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "CROWN_ASSIGNMENT",
+      "owner_context": "CROWN",
+      "proposed_fields": [
+        "intake_id",
+        "principal_id",
+        "role_code",
+        "assigned_by",
+        "assigned_at",
+        "ended_at",
+        "reassignment_reason"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "ASSESSMENT",
+      "owner_context": "CROWN",
+      "proposed_fields": [
+        "intake_id",
+        "snapshot_ref",
+        "assigned_counsel_id",
+        "policy_version_id",
+        "assessment_state",
+        "started_at",
+        "completed_at",
+        "reassessment_of_id"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "ALLEGATION_ASSESSMENT",
+      "owner_context": "CROWN",
+      "proposed_fields": [
+        "assessment_id",
+        "allegation_id",
+        "accused_party_id",
+        "evidence_standard_code",
+        "evidence_conclusion",
+        "evidence_rationale",
+        "public_interest_conclusion",
+        "public_interest_rationale",
+        "reviewed_at"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "EVIDENCE_ISSUE",
+      "owner_context": "CROWN",
+      "proposed_fields": [
+        "allegation_assessment_id",
+        "material_version_id",
+        "concern_type",
+        "concern_status",
+        "rationale",
+        "counsel_id",
+        "opened_at",
+        "resolved_at"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "PUBLIC_INTEREST_FACTOR",
+      "owner_context": "CROWN",
+      "proposed_fields": [
+        "allegation_assessment_id",
+        "factor_code",
+        "applicable_state",
+        "rationale",
+        "policy_version_id",
+        "recorded_by",
+        "recorded_at"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "CROWN_CONSULTATION",
+      "owner_context": "CROWN",
+      "proposed_fields": [
+        "assessment_id",
+        "consultation_type",
+        "referred_by",
+        "referred_to",
+        "referred_at",
+        "response_at",
+        "response_ref",
+        "status_code"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "CHARGE_DECISION",
+      "owner_context": "CROWN",
+      "proposed_fields": [
+        "allegation_assessment_id",
+        "outcome_code",
+        "decision_rationale",
+        "difference_reason",
+        "decision_by",
+        "decision_at",
+        "supersedes_id",
+        "released_at"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "DECISION_REVIEW",
+      "owner_context": "CROWN",
+      "proposed_fields": [
+        "decision_id",
+        "requestor_id",
+        "request_at",
+        "review_type",
+        "review_authority_id",
+        "review_outcome",
+        "review_reason",
+        "decided_at"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "APPROVED_CHARGE",
+      "owner_context": "CROWN",
+      "proposed_fields": [
+        "decision_id",
+        "accused_party_id",
+        "provision_version_id",
+        "approved_from",
+        "approved_to",
+        "charge_text",
+        "charge_state"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "ALTERNATIVE_REFERRAL",
+      "owner_context": "CROWN",
+      "proposed_fields": [
+        "decision_id",
+        "provider_unit_id",
+        "referral_reason",
+        "referred_at",
+        "provider_ack_at",
+        "completion_state",
+        "completion_date",
+        "review_ref"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "DISCLOSURE_REVIEW",
+      "owner_context": "CROWN",
+      "proposed_fields": [
+        "document_version_id",
+        "reviewer_id",
+        "reviewed_at",
+        "relevance_state",
+        "restriction_reason",
+        "authority_ref",
+        "redacted_version_id",
+        "release_decision"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "DISCLOSURE_PACKAGE",
+      "owner_context": "CROWN",
+      "proposed_fields": [
+        "case_id",
+        "recipient_ref",
+        "package_version",
+        "created_by",
+        "created_at",
+        "released_by",
+        "released_at",
+        "receipt_at",
+        "state_code"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "DISCLOSURE_ITEM",
+      "owner_context": "CROWN",
+      "proposed_fields": [
+        "package_id",
+        "reviewed_document_version_id",
+        "release_version_id",
+        "review_id",
+        "item_release_state"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "COURT_REFERRAL",
+      "owner_context": "CROWN/COURT",
+      "proposed_fields": [
+        "origin_ref",
+        "prior_referral_id",
+        "released_at",
+        "receiving_registry_id",
+        "acknowledged_at",
+        "referral_status",
+        "payload_hash"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "COURT_FILE",
+      "owner_context": "COURT",
+      "proposed_fields": [
+        "registry_id",
+        "court_file_ref",
+        "jurisdiction_code",
+        "court_level",
+        "filing_state",
+        "filed_at",
+        "case_status"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "FILING",
+      "owner_context": "COURT",
+      "proposed_fields": [
+        "court_file_id",
+        "referral_id",
+        "information_ref",
+        "filed_at",
+        "filed_by",
+        "source_document_version_id",
+        "status_code"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "FILED_COUNT",
+      "owner_context": "COURT",
+      "proposed_fields": [
+        "filing_id",
+        "approved_charge_ref",
+        "accused_party_id",
+        "provision_version_id",
+        "count_number",
+        "filed_at",
+        "count_status",
+        "supersedes_count_id"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "PLEA_ELECTION",
+      "owner_context": "COURT",
+      "proposed_fields": [
+        "filed_count_id",
+        "entry_type",
+        "entry_value",
+        "recorded_by",
+        "recorded_at",
+        "judicial_source_ref",
+        "supersedes_id"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "COURT_RESOURCE",
+      "owner_context": "COURT",
+      "proposed_fields": [
+        "registry_id",
+        "resource_type",
+        "resource_code",
+        "resource_name",
+        "capacity",
+        "capability_ref",
+        "timezone_id",
+        "effective_from",
+        "effective_to"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "RESOURCE_AVAILABILITY",
+      "owner_context": "COURT",
+      "proposed_fields": [
+        "resource_id",
+        "available_from",
+        "available_to",
+        "availability_state",
+        "reason_code"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "HEARING_REQUEST",
+      "owner_context": "COURT",
+      "proposed_fields": [
+        "court_file_id",
+        "hearing_type",
+        "priority_reason",
+        "requested_from",
+        "requested_to",
+        "planned_duration",
+        "interpreter_need",
+        "remote_mode",
+        "request_state"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "HEARING",
+      "owner_context": "COURT",
+      "proposed_fields": [
+        "request_id",
+        "prior_hearing_id",
+        "planned_start",
+        "planned_end",
+        "timezone_id",
+        "actual_start",
+        "actual_end",
+        "hearing_state",
+        "adjourn_reason",
+        "recorded_by"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "HEARING_RESOURCE",
+      "owner_context": "COURT",
+      "proposed_fields": [
+        "hearing_id",
+        "resource_id",
+        "booking_start",
+        "booking_end",
+        "booking_status"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "HEARING_COUNT",
+      "owner_context": "COURT",
+      "proposed_fields": [
+        "hearing_id",
+        "filed_count_id"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "HEARING_PARTICIPANT",
+      "owner_context": "COURT",
+      "proposed_fields": [
+        "hearing_id",
+        "case_party_id",
+        "participation_type",
+        "attendance_state",
+        "attendance_note"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "DISPOSITION",
+      "owner_context": "COURT",
+      "proposed_fields": [
+        "filed_count_id",
+        "hearing_id",
+        "decision_type",
+        "decision_date",
+        "authority_ref",
+        "recorded_by",
+        "source_ref",
+        "supersedes_id"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "RELEASE_INSTRUMENT",
+      "owner_context": "POLICE/COURT",
+      "proposed_fields": [
+        "subject_party_id",
+        "court_file_id",
+        "instrument_type",
+        "authority_ref",
+        "issued_at",
+        "valid_from",
+        "valid_to",
+        "instrument_status",
+        "version_no",
+        "supersedes_id"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "CONDITION",
+      "owner_context": "POLICE/COURT",
+      "proposed_fields": [
+        "instrument_id",
+        "condition_type",
+        "condition_text",
+        "structured_params",
+        "effective_from",
+        "effective_to",
+        "status_code",
+        "source_ref"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "CUSTODY_EVENT",
+      "owner_context": "POLICE/COURT",
+      "proposed_fields": [
+        "subject_party_id",
+        "related_instrument_id",
+        "event_type",
+        "event_at",
+        "recorded_by",
+        "authority_ref",
+        "state_from",
+        "state_to"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "WARRANT_RECORD",
+      "owner_context": "COURT",
+      "proposed_fields": [
+        "court_file_id",
+        "subject_party_id",
+        "authority_ref",
+        "warrant_type",
+        "issued_at",
+        "status_code",
+        "executed_at",
+        "recalled_at"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "VICTIM_NOTIFICATION",
+      "owner_context": "PROTECTED",
+      "proposed_fields": [
+        "case_party_id",
+        "notice_type",
+        "recipient_channel",
+        "disclosure_scope",
+        "notice_status",
+        "attempted_at",
+        "delivered_at",
+        "actor_id"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "STATUTE",
+      "owner_context": "REF",
+      "proposed_fields": [
+        "jurisdiction_code",
+        "statute_code",
+        "official_title",
+        "authority_url"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "PROVISION_VERSION",
+      "owner_context": "REF",
+      "proposed_fields": [
+        "statute_id",
+        "section_ref",
+        "subsection_ref",
+        "paragraph_ref",
+        "effective_from",
+        "effective_to",
+        "citation_text",
+        "offence_class",
+        "official_url",
+        "verification_status"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "POLICY_VERSION",
+      "owner_context": "REF",
+      "proposed_fields": [
+        "policy_code",
+        "policy_title",
+        "version_ref",
+        "source_url",
+        "effective_from",
+        "effective_to",
+        "verified_at",
+        "verified_by"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "POLICY_APPLICABILITY",
+      "owner_context": "REF",
+      "proposed_fields": [
+        "policy_version_id",
+        "provision_version_id",
+        "circumstance_code",
+        "context_code",
+        "rationale"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "REFERENCE_CODE",
+      "owner_context": "REF",
+      "proposed_fields": [
+        "code_set",
+        "code_value",
+        "display_label",
+        "description",
+        "sort_order",
+        "effective_from",
+        "effective_to",
+        "active_flag"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "RECORD_HOLD",
+      "owner_context": "OPS",
+      "proposed_fields": [
+        "context_case_id",
+        "document_id",
+        "hold_type",
+        "authority_ref",
+        "reason",
+        "placed_at",
+        "placed_by",
+        "released_at",
+        "released_by"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "RETENTION_REVIEW",
+      "owner_context": "OPS",
+      "proposed_fields": [
+        "record_scope_id",
+        "schedule_version_id",
+        "due_at",
+        "decision_code",
+        "decision_by",
+        "decision_at",
+        "hold_check_result"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "AUDIT_EVENT",
+      "owner_context": "OPS",
+      "proposed_fields": [
+        "actor_id",
+        "context_code",
+        "action_code",
+        "object_type",
+        "object_id",
+        "occurred_at",
+        "correlation_id",
+        "outcome_code",
+        "safe_summary"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "REPORT_JOB",
+      "owner_context": "OPS",
+      "proposed_fields": [
+        "report_type",
+        "requestor_id",
+        "scope_snapshot_ref",
+        "requested_at",
+        "claimed_at",
+        "claim_worker_id",
+        "job_state",
+        "output_ref",
+        "expires_at",
+        "correlation_id"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "HANDOFF_EVENT",
+      "owner_context": "INTEGRATION",
+      "proposed_fields": [
+        "source_context",
+        "target_context",
+        "aggregate_id",
+        "aggregate_version",
+        "event_type",
+        "correlation_id",
+        "payload_hash",
+        "created_at",
+        "ack_at",
+        "state_code"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    },
+    {
+      "candidate_entity": "WORK_TASK",
+      "owner_context": "CONTEXT",
+      "proposed_fields": [
+        "owner_context",
+        "case_ref",
+        "task_type",
+        "assigned_to",
+        "created_at",
+        "due_at",
+        "priority_code",
+        "priority_reason",
+        "task_state",
+        "completed_at"
+      ],
+      "existing_mapping": null,
+      "approval_status": "PROPOSED_GAP_ANALYSIS_ONLY"
+    }
+  ]
+}

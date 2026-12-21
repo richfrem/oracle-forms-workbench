@@ -1,0 +1,29 @@
+{
+  "schema": "coverage-evidence-manifest/1",
+  "app": "",
+  "profile": "new|legacy|replatform",
+  "phases": {
+    "A": "",
+    "B": "",
+    "C": "",
+    "D": "",
+    "E": "",
+    "F": ""
+  },
+  "counts": {
+    "scenarios": 0,
+    "tests": 0,
+    "findings": 0,
+    "confirmed": 0,
+    "false_positive": 0,
+    "regressions_created": 0
+  },
+  "metrics": {
+    "active_minutes": null,
+    "model_usage": "not measured",
+    "reproduction_success_rate": null,
+    "human_interventions": 0
+  },
+  "evidence": [],
+  "not_verified": []
+}

@@ -1,0 +1,274 @@
+{
+ "schema_version": "1.0",
+ "status": "FINAL_WITH_OPEN_ITEMS",
+ "wave": "6",
+ "checkpoint_id": "wave-6-final",
+ "written_at": "2026-12-21 02:10 local (machine clock)",
+ "written_by": "Claude Code (documentation scribe sub-agent)",
+ "time_zone_note": "Machine clock is MST -0700. Owner brief says America/Vancouver. The machine clock is the reference.",
+ "git": {
+  "head": "e5f96b1",
+  "branch": "feat/justiceflow-app",
+  "tracked_dirty_diff_sha256_prefix": "3ab3d769a0c3c2b1",
+  "tracked_dirty_note": "Same 5 modified skill files as takeover; Neon edits untouched. examples/justiceflow/ is untracked as a whole. No commit, no push.",
+  "commits_made_this_wave": 0
+ },
+ "clock": {
+  "note": "approximate: I1 103.6 min + session from 21:23:51 to 02:10 (~286 min) minus ~25 min rate-limit stall; ~365 active minutes total; recompute from RUN_LEDGER",
+  "wall_clock_now": "2026-12-21 02:10"
+ },
+ "ledger_events_to_date": [
+  "E001",
+  "E002",
+  "E003",
+  "E004",
+  "E005",
+  "E006"
+ ],
+ "evidence_paths": {
+  "takeover_status": "docs/TAKEOVER_STATUS.md",
+  "handoff_pack": "docs/handoff/",
+  "ledger": "docs/RUN_LEDGER.jsonl",
+  "issue_log": "docs/ISSUE_LOG.md",
+  "work_orders": "docs/work-orders/",
+  "takeover_test_results": "$OFW_WORK_DIR/justiceflow/test-results/takeover/",
+  "takeover_dirty_checkpoint": "$OFW_WORK_DIR/justiceflow/checkpoints/takeover-20261220-2130/",
+  "wave5_screenshots": "$OFW_WORK_DIR/justiceflow/screenshots/wave5/",
+  "new_this_checkpoint": [
+   "sub-agents/personas/",
+   "sub-agents/personas/SCENARIO_FAMILIES.md",
+   "sub-agents/verifier.md",
+   "sub-agents/fixtures-generator.md",
+   "checkpoints/SCHEMA.md"
+  ]
+ },
+ "work_orders": [
+  {
+   "id": "WO-6A",
+   "title": "JF_WORKSPACE_API read projections and hearing request",
+   "file": "docs/work-orders/WO-6A-workspace-api.md",
+   "status": "DONE_VERIFIED",
+   "evidence": [
+    "sql/10_api_workspace.sql (package, 22 procedures)",
+    "tests/wave6_api_tests.py"
+   ],
+   "closed_by_lead": true,
+   "note": "25/25 twice; db_tests 31/31, policy 45/45, concurrency 4/4, wave3 18/18; 0 invalid objects. Reported defects ISS-034..037."
+  },
+  {
+   "id": "WO-6B",
+   "title": "JF_CASEWORK_API police and Crown read projections, party registration",
+   "file": "docs/work-orders/WO-6B-casework-api.md",
+   "status": "DONE_VERIFIED",
+   "evidence": [
+    "sql/11_api_casework.sql (16 procedures)",
+    "tests/wave6_casework_tests.py"
+   ],
+   "closed_by_lead": true,
+   "note": "19/19 three runs; existing suites green; installed with 0 invalid objects. Defects ISS-029..033 (details now in ISSUE_LOG). Open Qs: P3 rule on get_case_overview (counsel/supervisor only), list_review_queue hides P3/P4 cases."
+  },
+  {
+   "id": "WO-6C",
+   "title": "Wave 6 Forms workspaces",
+   "file": "docs/work-orders/WO-6C-forms-brief.md",
+   "status": "DONE_VERIFIED_WITH_NOTES",
+   "evidence": [
+    "forms/w6_registry.py",
+    "forms/w6_calendar.py",
+    "forms/w6_hearing.py",
+    "forms/w6_documents.py",
+    "forms/w6_records.py",
+    "forms/w6_access_admin.py",
+    "forms/w6_audit.py",
+    "forms/w6_reports.py",
+    "forms/generate_wave6_forms.py",
+    "tests/test_wave6_fsal.py"
+   ],
+   "closed_by_lead": true,
+   "note": "Orchestrated run run.n44TID: 16/16 steps PASS on rotated credentials (build, lint, 10 DB suites, FSAL wave5/6/interactive/dirty_fp). Open notes in docs/ISSUE_LOG.md and temp/wave-summaries-handoffs/SUMMARY-wave-6.md."
+  },
+  {
+   "id": "WO-6D",
+   "title": "Hand-off delivery and effective role approval",
+   "file": "docs/work-orders/WO-6D-handoff-delivery.md",
+   "status": "DONE_VERIFIED_WITH_NOTES",
+   "evidence": [],
+   "closed_by_lead": true,
+   "note": "Orchestrated run run.n44TID: 16/16 steps PASS on rotated credentials (build, lint, 10 DB suites, FSAL wave5/6/interactive/dirty_fp). Open notes in docs/ISSUE_LOG.md and temp/wave-summaries-handoffs/SUMMARY-wave-6.md."
+  },
+  {
+   "id": "WO-6E",
+   "status": "DONE_VERIFIED",
+   "note": "doc version ids + court file id"
+  },
+  {
+   "id": "WO-6F",
+   "status": "DONE_VERIFIED",
+   "note": "label/pager/lane fixes + lint wired"
+  },
+  {
+   "id": "WO-6G",
+   "status": "DONE_VERIFIED",
+   "note": "nav targets sql/17 (fixed after ISS-042)"
+  },
+  {
+   "id": "WO-6H",
+   "status": "DONE_VERIFIED",
+   "note": "business wording"
+  },
+  {
+   "id": "WO-6J",
+   "status": "DONE_VERIFIED",
+   "note": "root cause ISS-042 sql/17 stale bodies"
+  },
+  {
+   "id": "WO-6K",
+   "status": "DONE_VERIFIED",
+   "note": "docs update (unverified marks need refresh)"
+  },
+  {
+   "id": "WO-6L/6N",
+   "status": "DONE_VERIFIED",
+   "note": "side-nav keyboard + Alt+W,N menu route"
+  },
+  {
+   "id": "WO-6O/6P/6Q/6R",
+   "status": "DONE_VERIFIED",
+   "note": "JF-UI-004 dirty alert, end_session (ADR-014), tests"
+  },
+  {
+   "id": "WO-6S",
+   "status": "DONE_VERIFIED",
+   "note": "false-prompt suite 15/15 after dirty reset; Check content BLOB works at runtime"
+  }
+ ],
+ "tests": {
+  "takeover_rerun": {
+   "wave3_foundation": "18/18",
+   "policy_oracle": "45/45",
+   "db_tests": "31/31 after ISS-028 workaround (29/31 first run)",
+   "concurrency": "4/4 after workaround (3/4 first run)",
+   "evidence": "$OFW_WORK_DIR/justiceflow/test-results/takeover/"
+  },
+  "reported_not_rerun": {
+   "wave5_fsal": "7/7",
+   "rules_report": "54 total / 51 proven / 3 untested (JF-UI-004, JF-OPS-001, JF-OPS-002)",
+   "java_unit": "31+23+15"
+  },
+  "wave6": "not recorded in this draft; run after WO-6A..6D close"
+ },
+ "decisions": [
+  {
+   "id": "D-W6-01",
+   "text": "Only one SQL writer at a time: 6A, then 6B, then 6D.",
+   "source": "WO files"
+  },
+  {
+   "id": "D-W6-02",
+   "text": "ADR-011 in-transaction hand-off delivery (producer calls consumer inside its savepoint), no scheduler job. Lead adds text to docs/DECISIONS.md after WO-6D.",
+   "source": "WO-6D"
+  },
+  {
+   "id": "D-W6-03",
+   "text": "Business persona agents act only via own named accounts and public APIs; court staff record supplied outcomes; independent verifier; deterministic fixtures for volume.",
+   "source": "owner request 2026-12-20"
+  },
+  {
+   "id": "D-W6-04",
+   "text": "Verifier table-level reads need a read-only JF_VERIFY schema; requires owner approval in Wave 7.",
+   "source": "sub-agents/verifier.md",
+   "status": "PROPOSED"
+  },
+  {
+   "id": "D-W6-05",
+   "text": "Signed rules file rules/justiceflow-rules.json is not edited; ISS-028 fix changes no rule or expected result.",
+   "source": "TAKEOVER_STATUS"
+  }
+ ],
+ "open_issues": [
+  "ISS-028",
+  "ISS-029",
+  "ISS-030",
+  "ISS-031",
+  "ISS-032",
+  "ISS-033",
+  "ISS-004",
+  "ISS-010",
+  "ISS-012",
+  "Known gaps: static 9-item nav; Hearings/Reports nav says scheduled for Wave 6; jf_intake still asks for typed IDs; read-side lists pending (WO-6A/6B)",
+  "Rules report counts JF-UI-003 partial as proven (51+3=54); reconcile manage_rules.py status definitions",
+  "Stray empty file forms/6_documents.py"
+ ],
+ "next_actions": [
+  "Owner review of Wave 6 summary",
+  "Wave 6.5 gate per owner instructions (if none, list as open question and begin Wave 7 prep: fixtures generator + personas)",
+  "Wave 7 reports + synthetic data"
+ ],
+ "resume": {
+  "howto": "checkpoints/wave-6-draft-continue.md",
+  "agents": [
+   "claude-code",
+   "gemini-antigravity",
+   "codex"
+  ]
+ },
+ "owner_review": {
+  "wave6_visual_review": {
+   "verdict": "CONDITIONAL_ACCEPTANCE",
+   "received": "2026-12-20 ~22:00",
+   "items": [
+    "remove black rects/buttons/dividers (reuse Wave5 fixes)",
+    "scheduler bean empty vs 2 native hearings - find root cause",
+    "1280x800 clipping",
+    "missing headings",
+    "truncated labels/overlapping pager/clipped values",
+    "consistent local-vs-UTC timestamps",
+    "server-driven action enablement",
+    "modern read-only data table look",
+    "concise business labels",
+    "empty states",
+    "generalize into shared helpers + deterministic lint",
+    "max 3 iterations; defer final acceptance to Wave 7"
+   ]
+  }
+ },
+ "pending_owner_decisions": [
+  "Hearing outcome/disposition codes (docs/HEARING_CODES_PROPOSAL.md)",
+  "ADR-014: is audited logout + UI clearing acceptable for JF-UI-004 \"clears context\"?",
+  "Wave 6.5 instructions (workbench improvement gate)",
+  "P3 overview rule stays baseline unless matrix approved",
+  "Delete old .env.bak-* files when satisfied"
+ ],
+ "isolation_rule": "Only ~/Projects/oracle-forms-workbench (examples/justiceflow + skills read-only), ~/oracle_home_14c, handoff bundle, system tools. Never open other projects. Include in every subagent prompt. See memory feedback-justiceflow-isolation.",
+ "remaining_wave6": [
+  "collect WO-6D and F3 results; rebuild/compile",
+  "server nav patch: add SCHEDULER/HEARING_OUTCOME targets to get_session_context (numbered patch mirrored into 07)",
+  "add o_doc_ver_ids to list_document_versions; o_court_file_id to get_hearing_detail; check BLOB var in Check content",
+  "interactive runtime tests: nav click+keyboard, forged PJC event, scheduler conflict (resolve JF-UI-003/004 without editing rules)",
+  "regenerate rules report (51 proven overstatement)",
+  "update docs: TRACEABILITY, API_CONTRACTS, JAVA_COMPONENTS, UI_WIREFRAMES, INDEX, DECISIONS ADR-011, SKILL_COVERAGE; windows-wsl-change-log row",
+  "owner window: visible FSAL (currently a window with jf_registry is open as JF_N_REGISTRY)",
+  "final wave-6.json + wave-6-continue.md, ledger events",
+  "create JF_VERIFY read-only schema (after SQL agent finishes)",
+  "rotate test credentials after DB ops quiesce; record incident",
+  "local checkpoint commit after review (no push)"
+ ],
+ "owner_decisions_recorded": {
+  "JF_VERIFY": "APPROVED (read-only, test-only, scoped)",
+  "hearing_codes": "REVIEW_REQUIRED (docs/HEARING_CODES_PROPOSAL.md)",
+  "P3_overview": "BASELINE_PRESERVED; propose matrix before any change",
+  "credential_rotation": "APPROVED after DB ops quiesce",
+  "git_commit": "APPROVED_CONDITIONAL local only, no push",
+  "ISS-038/039": "APPROVED with security requirements",
+  "ISS-040/041": "resolve",
+  "next": "Wave 6.5 workbench improvement gate before Wave 7 (instructions pending)"
+ },
+ "open_partial": [
+  "JF-UI-003 partial (scroll with real data, resize, timeline/calendar select, native fallback list)",
+  "JF-UI-004: Save path, second-user login after signout, stale PJC state",
+  "Police/Crown new forms: smoke only",
+  "ISS-030..037",
+  "allowed-actions API/button enablement -> Wave 7B",
+  "rules report regen -> Wave 8"
+ ]
+}

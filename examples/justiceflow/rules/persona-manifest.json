@@ -1,0 +1,338 @@
+{
+  "manifest_version": "1.0",
+  "status": "PROPOSED_OWNER_REVIEW",
+  "note": "Fictional Canadian provincial justice administration personas, org structure, and curated fixture index. Zero literal passwords; credentials are supplied only via environment variables.",
+  "regions": [
+    { "region_code": "NORTH", "region_name": "North District" },
+    { "region_code": "CENTRAL", "region_name": "Central District" },
+    { "region_code": "COAST", "region_name": "Coast District" }
+  ],
+  "police_units": [
+    { "unit_code": "N_POL_DET_A", "unit_name": "North Detachment A (Boreal)", "region": "NORTH" },
+    { "unit_code": "N_POL_DET_B", "unit_name": "North Detachment B (Pinehurst)", "region": "NORTH" },
+    { "unit_code": "CT_POL_DET_A", "unit_name": "Central Detachment A (Midland)", "region": "CENTRAL" },
+    { "unit_code": "C_POL_DET_A", "unit_name": "Coast Detachment A (Harbourview)", "region": "COAST" }
+  ],
+  "court_locations": [
+    { "location_code": "N_CRT_NORTHRIDGE", "location_name": "Northridge Provincial Court", "region": "NORTH", "timezone": "America/Vancouver" },
+    { "location_code": "N_CRT_PINEHURST", "location_name": "Pinehurst Provincial Court", "region": "NORTH", "timezone": "America/Vancouver" },
+    { "location_code": "CT_CRT_MIDLAND", "location_name": "Midland Provincial Court", "region": "CENTRAL", "timezone": "America/Vancouver" },
+    { "location_code": "C_CRT_HARBOUR", "location_name": "Harbourview Provincial Court", "region": "COAST", "timezone": "America/Vancouver" },
+    { "location_code": "C_CRT_WESTPORT", "location_name": "Westport Provincial Court", "region": "COAST", "timezone": "America/Vancouver" }
+  ],
+  "personas": [
+    {
+      "persona_alias": "N_POL_A",
+      "db_username": "JF_N_POL_A",
+      "app_role": "JFR_POLICE",
+      "region": "NORTH",
+      "org_unit": "N_POL_DET_A",
+      "court_location": null,
+      "password_env_var": "JFLOW_TEST_PASSWORD",
+      "incompatible_with": ["JFR_POLICE_SUP", "JFR_COUNSEL", "JFR_CROWN_SUP", "JFR_REGISTRY", "JFR_ACCESS_ADMIN"],
+      "notes": "North detachment A police officer; owns JF-DEMO-001 draft."
+    },
+    {
+      "persona_alias": "N_POL_B",
+      "db_username": "JF_N_POL_B",
+      "app_role": "JFR_POLICE",
+      "region": "NORTH",
+      "org_unit": "N_POL_DET_B",
+      "court_location": null,
+      "password_env_var": "JFLOW_TEST_PASSWORD",
+      "incompatible_with": ["JFR_POLICE_SUP", "JFR_COUNSEL", "JFR_CROWN_SUP", "JFR_REGISTRY", "JFR_ACCESS_ADMIN"],
+      "notes": "Isolated same-region police officer in separate unit N_POL_DET_B."
+    },
+    {
+      "persona_alias": "N_POL_SUP",
+      "db_username": "JF_N_POL_SUP",
+      "app_role": "JFR_POLICE_SUP",
+      "region": "NORTH",
+      "org_unit": "N_POL_DET_A",
+      "court_location": null,
+      "password_env_var": "JFLOW_TEST_PASSWORD",
+      "incompatible_with": ["JFR_COUNSEL", "JFR_CROWN_SUP", "JFR_REGISTRY", "JFR_ACCESS_ADMIN"],
+      "notes": "North detachment A police supervisor; certifies RCC submissions."
+    },
+    {
+      "persona_alias": "C_POL_A",
+      "db_username": "JF_C_POL_A",
+      "app_role": "JFR_POLICE",
+      "region": "COAST",
+      "org_unit": "C_POL_DET_A",
+      "court_location": null,
+      "password_env_var": "JFLOW_TEST_PASSWORD",
+      "incompatible_with": ["JFR_POLICE_SUP", "JFR_COUNSEL", "JFR_CROWN_SUP", "JFR_REGISTRY", "JFR_ACCESS_ADMIN"],
+      "notes": "Coast detachment police officer; cross-region negative fixture."
+    },
+    {
+      "persona_alias": "N_INTAKE",
+      "db_username": "JF_N_INTAKE",
+      "app_role": "JFR_INTAKE",
+      "region": "NORTH",
+      "org_unit": "N_CROWN_OFFICE",
+      "court_location": null,
+      "password_env_var": "JFLOW_TEST_PASSWORD",
+      "incompatible_with": ["JFR_POLICE", "JFR_COUNSEL", "JFR_CROWN_SUP", "JFR_REGISTRY"],
+      "notes": "North regional Crown intake clerk."
+    },
+    {
+      "persona_alias": "C_INTAKE",
+      "db_username": "JF_C_INTAKE",
+      "app_role": "JFR_INTAKE",
+      "region": "COAST",
+      "org_unit": "C_CROWN_OFFICE",
+      "court_location": null,
+      "password_env_var": "JFLOW_TEST_PASSWORD",
+      "incompatible_with": ["JFR_POLICE", "JFR_COUNSEL", "JFR_CROWN_SUP", "JFR_REGISTRY"],
+      "notes": "Coast regional Crown intake clerk."
+    },
+    {
+      "persona_alias": "N_CROWN_A",
+      "db_username": "JF_N_CROWN_A",
+      "app_role": "JFR_COUNSEL",
+      "region": "NORTH",
+      "org_unit": "N_CROWN_OFFICE",
+      "court_location": null,
+      "password_env_var": "JFLOW_TEST_PASSWORD",
+      "incompatible_with": ["JFR_CROWN_SUP", "JFR_POLICE", "JFR_REGISTRY", "JFR_ACCESS_ADMIN"],
+      "notes": "North Crown counsel assigned to JF-DEMO-001; cannot self-approve review-required decisions."
+    },
+    {
+      "persona_alias": "N_CROWN_B",
+      "db_username": "JF_N_CROWN_B",
+      "app_role": "JFR_COUNSEL",
+      "region": "NORTH",
+      "org_unit": "N_CROWN_OFFICE",
+      "court_location": null,
+      "password_env_var": "JFLOW_TEST_PASSWORD",
+      "incompatible_with": ["JFR_CROWN_SUP", "JFR_POLICE", "JFR_REGISTRY", "JFR_ACCESS_ADMIN"],
+      "notes": "Same-region North Crown counsel NOT assigned to JF-DEMO-001."
+    },
+    {
+      "persona_alias": "C_CROWN_A",
+      "db_username": "JF_C_CROWN_A",
+      "app_role": "JFR_COUNSEL",
+      "region": "COAST",
+      "org_unit": "C_CROWN_OFFICE",
+      "court_location": null,
+      "password_env_var": "JFLOW_TEST_PASSWORD",
+      "incompatible_with": ["JFR_CROWN_SUP", "JFR_POLICE", "JFR_REGISTRY", "JFR_ACCESS_ADMIN"],
+      "notes": "Coast regional Crown counsel; cross-region isolation negative fixture."
+    },
+    {
+      "persona_alias": "N_CROWN_SUP",
+      "db_username": "JF_N_CROWN_SUP",
+      "app_role": "JFR_CROWN_SUP",
+      "region": "NORTH",
+      "org_unit": "N_CROWN_SUP_UNIT",
+      "court_location": null,
+      "password_env_var": "JFLOW_TEST_PASSWORD",
+      "incompatible_with": ["JFR_COUNSEL", "JFR_POLICE", "JFR_ACCESS_ADMIN"],
+      "notes": "North regional Crown supervisor for P2 assignment/oversight and workflow-routed P3 review approvals; NO blanket regional P3/P4 access; cross-region or sealed P4 access requires explicit time-limited JF_CASE_ACCESS_GRANT."
+    },
+    {
+      "persona_alias": "N_SEALED_COUNSEL",
+      "db_username": "JF_N_SEALED_COUNSEL",
+      "app_role": "JFR_COUNSEL",
+      "region": "NORTH",
+      "org_unit": "N_CROWN_OFFICE",
+      "court_location": null,
+      "password_env_var": "JFLOW_TEST_PASSWORD",
+      "incompatible_with": ["JFR_CROWN_SUP", "JFR_POLICE", "JFR_REGISTRY", "JFR_ACCESS_ADMIN"],
+      "notes": "Crown counsel holding explicit time-limited sealed grant on JF-DEMO-005."
+    },
+    {
+      "persona_alias": "N_REGISTRY",
+      "db_username": "JF_N_REGISTRY",
+      "app_role": "JFR_REGISTRY",
+      "region": "NORTH",
+      "org_unit": "N_REGISTRY_UNIT",
+      "court_location": "N_CRT_NORTHRIDGE",
+      "password_env_var": "JFLOW_TEST_PASSWORD",
+      "incompatible_with": ["JFR_POLICE", "JFR_COUNSEL", "JFR_CROWN_SUP", "JFR_ACCESS_ADMIN"],
+      "notes": "Northridge Provincial Court registry clerk."
+    },
+    {
+      "persona_alias": "C_REGISTRY",
+      "db_username": "JF_C_REGISTRY",
+      "app_role": "JFR_REGISTRY",
+      "region": "COAST",
+      "org_unit": "C_REGISTRY_UNIT",
+      "court_location": "C_CRT_HARBOUR",
+      "password_env_var": "JFLOW_TEST_PASSWORD",
+      "incompatible_with": ["JFR_POLICE", "JFR_COUNSEL", "JFR_CROWN_SUP", "JFR_ACCESS_ADMIN"],
+      "notes": "Harbourview Provincial Court registry clerk."
+    },
+    {
+      "persona_alias": "N_SCHED_A",
+      "db_username": "JF_N_SCHED_A",
+      "app_role": "JFR_SCHED",
+      "region": "NORTH",
+      "org_unit": "N_COURT_ADMIN",
+      "court_location": "N_CRT_NORTHRIDGE",
+      "password_env_var": "JFLOW_TEST_PASSWORD",
+      "incompatible_with": ["JFR_COUNSEL", "JFR_CROWN_SUP", "JFR_POLICE", "JFR_ACCESS_ADMIN"],
+      "notes": "Northridge court scheduler A; paired with N_SCHED_B for concurrency races."
+    },
+    {
+      "persona_alias": "N_SCHED_B",
+      "db_username": "JF_N_SCHED_B",
+      "app_role": "JFR_SCHED",
+      "region": "NORTH",
+      "org_unit": "N_COURT_ADMIN",
+      "court_location": "N_CRT_NORTHRIDGE",
+      "password_env_var": "JFLOW_TEST_PASSWORD",
+      "incompatible_with": ["JFR_COUNSEL", "JFR_CROWN_SUP", "JFR_POLICE", "JFR_ACCESS_ADMIN"],
+      "notes": "Northridge court scheduler B; paired with N_SCHED_A for concurrency races."
+    },
+    {
+      "persona_alias": "C_SCHED_A",
+      "db_username": "JF_C_SCHED_A",
+      "app_role": "JFR_SCHED",
+      "region": "COAST",
+      "org_unit": "C_COURT_ADMIN",
+      "court_location": "C_CRT_HARBOUR",
+      "password_env_var": "JFLOW_TEST_PASSWORD",
+      "incompatible_with": ["JFR_COUNSEL", "JFR_CROWN_SUP", "JFR_POLICE", "JFR_ACCESS_ADMIN"],
+      "notes": "Harbourview court scheduler; cross-location negative fixture."
+    },
+    {
+      "persona_alias": "N_COURT_CLERK",
+      "db_username": "JF_N_COURT_CLERK",
+      "app_role": "JFR_COURT_CLERK",
+      "region": "NORTH",
+      "org_unit": "N_COURT_ADMIN",
+      "court_location": "N_CRT_NORTHRIDGE",
+      "password_env_var": "JFLOW_TEST_PASSWORD",
+      "incompatible_with": ["JFR_COUNSEL", "JFR_CROWN_SUP", "JFR_POLICE", "JFR_ACCESS_ADMIN"],
+      "notes": "Northridge court clerk recording source-backed outcomes."
+    },
+    {
+      "persona_alias": "N_RECORDS",
+      "db_username": "JF_N_RECORDS",
+      "app_role": "JFR_RECORDS",
+      "region": "NORTH",
+      "org_unit": "N_RECORDS_UNIT",
+      "court_location": null,
+      "password_env_var": "JFLOW_TEST_PASSWORD",
+      "incompatible_with": ["JFR_COUNSEL", "JFR_CROWN_SUP", "JFR_ACCESS_ADMIN"],
+      "notes": "North records officer; requests hold releases and retention dry-run reviews."
+    },
+    {
+      "persona_alias": "N_RECORDS_SUP",
+      "db_username": "JF_N_RECORDS_SUP",
+      "app_role": "JFR_RECORDS_APPROVER",
+      "region": "NORTH",
+      "org_unit": "N_RECORDS_UNIT",
+      "court_location": null,
+      "password_env_var": "JFLOW_TEST_PASSWORD",
+      "incompatible_with": ["JFR_RECORDS", "JFR_COUNSEL", "JFR_ACCESS_ADMIN"],
+      "notes": "Independent second-person records hold release approver."
+    },
+    {
+      "persona_alias": "N_AUDITOR",
+      "db_username": "JF_N_AUDITOR",
+      "app_role": "JFR_AUDIT",
+      "region": "NORTH",
+      "org_unit": "N_AUDIT_OFFICE",
+      "court_location": null,
+      "password_env_var": "JFLOW_TEST_PASSWORD",
+      "incompatible_with": ["JFR_POLICE", "JFR_COUNSEL", "JFR_CROWN_SUP", "JFR_REGISTRY", "JFR_ACCESS_ADMIN"],
+      "notes": "North scoped read-only audit metadata reviewer; no case content or DML."
+    },
+    {
+      "persona_alias": "N_ACCESS_ADMIN_A",
+      "db_username": "JF_N_ACCESS_ADMIN_A",
+      "app_role": "JFR_ACCESS_ADMIN",
+      "region": "NORTH",
+      "org_unit": "N_ACCESS_ADMIN_UNIT",
+      "court_location": null,
+      "password_env_var": "JFLOW_TEST_PASSWORD",
+      "incompatible_with": ["JFR_POLICE", "JFR_COUNSEL", "JFR_CROWN_SUP", "JFR_REGISTRY", "JFR_AUDIT"],
+      "notes": "Membership administrator A; cannot self-grant or read case content."
+    },
+    {
+      "persona_alias": "N_ACCESS_ADMIN_B",
+      "db_username": "JF_N_ACCESS_ADMIN_B",
+      "app_role": "JFR_ACCESS_ADMIN",
+      "region": "NORTH",
+      "org_unit": "N_ACCESS_ADMIN_UNIT",
+      "court_location": null,
+      "password_env_var": "JFLOW_TEST_PASSWORD",
+      "incompatible_with": ["JFR_POLICE", "JFR_COUNSEL", "JFR_CROWN_SUP", "JFR_REGISTRY", "JFR_AUDIT"],
+      "notes": "Independent membership administrator B for dual-control approval."
+    },
+    {
+      "persona_alias": "DEPLOY_OP",
+      "db_username": "JF_DEPLOY",
+      "app_role": "JF_DEPLOY_ROLE",
+      "region": "ALL_ORG",
+      "org_unit": "PLATFORM_OPS",
+      "court_location": null,
+      "password_env_var": "JFLOW_DEPLOY_PASSWORD",
+      "incompatible_with": ["JFR_POLICE", "JFR_COUNSEL", "JFR_CROWN_SUP", "JFR_REGISTRY", "JFR_SCHED", "JFR_COURT_CLERK", "JFR_RECORDS", "JFR_AUDIT", "JFR_ACCESS_ADMIN"],
+      "notes": "Privileged migration/deployment operator only; never used by Forms runtime or normal tests."
+    }
+  ],
+  "curated_fixtures": [
+    { "fixture_id": "JF-DEMO-001", "summary": "Valid police submission, Crown approval, receipt, court file, hearing, outcome and closure." },
+    { "fixture_id": "JF-DEMO-002", "summary": "Intake detects missing mandatory info, returns, police corrects and resubmits; version 1 intact." },
+    { "fixture_id": "JF-DEMO-003", "summary": "Multi-allegation assessment with mixed approved/declined outcomes, only approved subset released." },
+    { "fixture_id": "JF-DEMO-004", "summary": "Awaiting police supplementary information; response resumes assessment and notifies assigned counsel." },
+    { "fixture_id": "JF-DEMO-005", "summary": "Restricted case requires independent supervisor, sealed document; unauthorized same-region user denied." },
+    { "fixture_id": "JF-DEMO-006", "summary": "Supervisor returns assessment for correction and reviews new version." },
+    { "fixture_id": "JF-DEMO-007", "summary": "No-referral final decision; no registry file created." },
+    { "fixture_id": "JF-DEMO-008", "summary": "Wrong-region police/counsel case; paired negative fixture." },
+    { "fixture_id": "JF-DEMO-009", "summary": "Same region but not on case team; reassignment revokes old assignee (including existing session)." },
+    { "fixture_id": "JF-DEMO-010", "summary": "Court hearing resource conflict and failed reschedule; old allocation intact." },
+    { "fixture_id": "JF-DEMO-011", "summary": "Successful adjournment with new linked hearing; prior history preserved." },
+    { "fixture_id": "JF-DEMO-012", "summary": "Record hold blocks retention review approval for disposal; safe dry-run only." },
+    { "fixture_id": "JF-DEMO-013", "summary": "Repeated submission/registry receipt via same idempotency key; one event/result." },
+    { "fixture_id": "JF-DEMO-014", "summary": "Concurrent stale assessment updates; first committed, second rejected and refreshed." },
+    { "fixture_id": "JF-DEMO-015", "summary": "Revoked report recipient during pending job; delivery denied." },
+    { "fixture_id": "JF-DEMO-016", "summary": "Cross-case linked attachment/party mismatch rejected." },
+    { "fixture_id": "JF-DEMO-017", "summary": "DST boundary, invalid slot, adjacent nonconflicting bookings." },
+    { "fixture_id": "JF-DEMO-018", "summary": "Duplicate police source reference handling." },
+    { "fixture_id": "JF-DEMO-019", "summary": "Expired explicit access grant and sealed-data field projection." },
+    { "fixture_id": "JF-DEMO-020", "summary": "Administrative role-grant request, independent approval and denial of self-grant." }
+  ],
+  "authority_mappings": {
+    "RECORDS_APPROVER": {
+      "db_role": "JFR_RECORDS_APPROVER",
+      "personas": ["N_RECORDS_SUP"],
+      "mutually_exclusive_with": ["JFR_RECORDS"],
+      "execute_grants": [
+        "JF_RECORDS_API.APPROVE_HOLD_RELEASE",
+        "JF_RECORDS_API.REJECT_HOLD_RELEASE",
+        "JF_RECORDS_API.APPROVE_RETENTION_DRY_RUN"
+      ],
+      "read_scope": "read-only review queries",
+      "separation_of_duties": "requested_by != approved_by"
+    },
+    "CROWN_AUTHORIZED": {
+      "mode": "policy_gated_split",
+      "non_restricted_non_review_finalized": {
+        "db_role": "JFR_COUNSEL",
+        "condition": "assigned counsel on non-restricted / non-review-required finalized cases"
+      },
+      "restricted_or_review_required": {
+        "db_role": "JFR_CROWN_SUP",
+        "condition": "distinct supervisor (supervisor_id != proposed_by), plus explicit time-limited P4 JF_CASE_ACCESS_GRANT if sealed"
+      },
+      "counsel_restriction": "JFR_COUNSEL may request_amendment but never self-approve release/supersession when review is required"
+    },
+    "TRUSTED_HANDOFF": {
+      "human_runtime_grants": "NEVER granted to any human runtime role/user (JFR_*/JF_*)",
+      "implementation": "internal package JF_HANDOFF_INTERNAL inside JF_API",
+      "accessible_by_whitelist": [
+        "JF_CROWN_API",
+        "JF_REVIEW_API",
+        "JF_REGISTRY_API",
+        "JF_HEARING_API",
+        "JF_RECORDS_API"
+      ],
+      "call_contract": "callable only inside validated producer transactions with signed 13-field envelopes"
+    }
+  }
+}

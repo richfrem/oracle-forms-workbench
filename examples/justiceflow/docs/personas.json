@@ -1,0 +1,302 @@
+{
+  "schema": "personas/1",
+  "status": "WAVE7_STRUCTURED",
+  "source": "rules/persona-manifest.json + sub-agents/personas/*.md (prose kept; this file adds structure)",
+  "reserved_accounts": {
+    "verify": [
+      "JF_VERIFY",
+      "JF_VERIFY_V"
+    ],
+    "admin": [
+      "SYSTEM",
+      "SYS",
+      "JF_DEPLOY"
+    ],
+    "build": [
+      "JF_BUILD",
+      "JF_DATA",
+      "JF_SEC",
+      "JF_API"
+    ]
+  },
+  "personas": [
+    {
+      "id": "PERS-POL-INV",
+      "role": "Police investigator",
+      "db_account": "JF_N_POL_A",
+      "app_role": "JFR_POLICE",
+      "region": "NORTH",
+      "org_unit": "N_POL_DET_A",
+      "court_location": null,
+      "business_context_doc": "sub-agents/personas/police-investigator.md",
+      "manifest_alias": "N_POL_A",
+      "manifest_notes": "North detachment A police officer; owns JF-DEMO-001 draft.",
+      "allowed_scenarios": [
+        "SC-W7-SLICE-01",
+        "SC-001"
+      ],
+      "forbidden_actions": [
+        "privileged database access",
+        "verifier credentials",
+        "cross-agency reads",
+        "automated legal judgement"
+      ],
+      "credential_source": "JFLOW_TEST_PASSWORD via git-ignored .env, never in files"
+    },
+    {
+      "id": "PERS-POL-SUP",
+      "role": "Police supervisor",
+      "db_account": "JF_N_POL_SUP",
+      "app_role": "JFR_POLICE_SUP",
+      "region": "NORTH",
+      "org_unit": "N_POL_DET_A",
+      "court_location": null,
+      "business_context_doc": "sub-agents/personas/police-supervisor.md",
+      "manifest_alias": "N_POL_SUP",
+      "manifest_notes": "North detachment A police supervisor; certifies RCC submissions.",
+      "allowed_scenarios": [
+        "SC-W7-SLICE-01",
+        "SC-001"
+      ],
+      "forbidden_actions": [
+        "privileged database access",
+        "verifier credentials",
+        "cross-agency reads",
+        "automated legal judgement"
+      ],
+      "credential_source": "JFLOW_TEST_PASSWORD via git-ignored .env, never in files"
+    },
+    {
+      "id": "PERS-CWN-INT",
+      "role": "Crown intake clerk",
+      "db_account": "JF_N_INTAKE",
+      "app_role": "JFR_INTAKE",
+      "region": "NORTH",
+      "org_unit": "N_CROWN_OFFICE",
+      "court_location": null,
+      "business_context_doc": "sub-agents/personas/crown-intake.md",
+      "manifest_alias": "N_INTAKE",
+      "manifest_notes": "North regional Crown intake clerk.",
+      "allowed_scenarios": [
+        "SC-W7-SLICE-01",
+        "SC-001"
+      ],
+      "forbidden_actions": [
+        "privileged database access",
+        "verifier credentials",
+        "cross-agency reads",
+        "automated legal judgement"
+      ],
+      "credential_source": "JFLOW_TEST_PASSWORD via git-ignored .env, never in files"
+    },
+    {
+      "id": "PERS-CWN-CNS",
+      "role": "Crown Counsel",
+      "db_account": "JF_N_CROWN_A",
+      "app_role": "JFR_COUNSEL",
+      "region": "NORTH",
+      "org_unit": "N_CROWN_OFFICE",
+      "court_location": null,
+      "business_context_doc": "sub-agents/personas/crown-counsel.md",
+      "manifest_alias": "N_CROWN_A",
+      "manifest_notes": "North Crown counsel assigned to JF-DEMO-001; cannot self-approve review-required decisions.",
+      "allowed_scenarios": [
+        "SC-W7-SLICE-01",
+        "SC-001"
+      ],
+      "forbidden_actions": [
+        "privileged database access",
+        "verifier credentials",
+        "cross-agency reads",
+        "automated legal judgement"
+      ],
+      "credential_source": "JFLOW_TEST_PASSWORD via git-ignored .env, never in files"
+    },
+    {
+      "id": "PERS-CWN-SUP",
+      "role": "Crown supervisor",
+      "db_account": "JF_N_CROWN_SUP",
+      "app_role": "JFR_CROWN_SUP",
+      "region": "NORTH",
+      "org_unit": "N_CROWN_SUP_UNIT",
+      "court_location": null,
+      "business_context_doc": "sub-agents/personas/crown-supervisor.md",
+      "manifest_alias": "N_CROWN_SUP",
+      "manifest_notes": "North regional Crown supervisor for P2 assignment/oversight and workflow-routed P3 review approvals; NO blanket regional P3/P4 access; cross-region or sealed P4 access requires explicit time-limited JF_CASE_ACCESS_GRANT.",
+      "allowed_scenarios": [
+        "SC-W7-SLICE-01",
+        "SC-001"
+      ],
+      "forbidden_actions": [
+        "privileged database access",
+        "verifier credentials",
+        "cross-agency reads",
+        "automated legal judgement"
+      ],
+      "credential_source": "JFLOW_TEST_PASSWORD via git-ignored .env, never in files"
+    },
+    {
+      "id": "PERS-CRT-REG",
+      "role": "Court registry clerk",
+      "db_account": "JF_N_REGISTRY",
+      "app_role": "JFR_REGISTRY",
+      "region": "NORTH",
+      "org_unit": "N_REGISTRY_UNIT",
+      "court_location": "N_CRT_NORTHRIDGE",
+      "business_context_doc": "sub-agents/personas/court-registry.md",
+      "manifest_alias": "N_REGISTRY",
+      "manifest_notes": "Northridge Provincial Court registry clerk.",
+      "allowed_scenarios": [
+        "SC-W7-SLICE-01",
+        "SC-001"
+      ],
+      "forbidden_actions": [
+        "privileged database access",
+        "verifier credentials",
+        "cross-agency reads",
+        "automated legal judgement"
+      ],
+      "credential_source": "JFLOW_TEST_PASSWORD via git-ignored .env, never in files"
+    },
+    {
+      "id": "PERS-CRT-SCH",
+      "role": "Court scheduler",
+      "db_account": "JF_N_SCHED_A",
+      "app_role": "JFR_SCHED",
+      "region": "NORTH",
+      "org_unit": "N_COURT_ADMIN",
+      "court_location": "N_CRT_NORTHRIDGE",
+      "business_context_doc": "sub-agents/personas/judicial-case-manager.md",
+      "manifest_alias": "N_SCHED_A",
+      "manifest_notes": "Northridge court scheduler A; paired with N_SCHED_B for concurrency races.",
+      "allowed_scenarios": [
+        "SC-W7-SLICE-01",
+        "SC-001"
+      ],
+      "forbidden_actions": [
+        "privileged database access",
+        "verifier credentials",
+        "cross-agency reads",
+        "automated legal judgement"
+      ],
+      "credential_source": "JFLOW_TEST_PASSWORD via git-ignored .env, never in files"
+    },
+    {
+      "id": "PERS-CRT-CLK",
+      "role": "Court clerk",
+      "db_account": "JF_N_COURT_CLERK",
+      "app_role": "JFR_COURT_CLERK",
+      "region": "NORTH",
+      "org_unit": "N_COURT_ADMIN",
+      "court_location": "N_CRT_NORTHRIDGE",
+      "business_context_doc": "sub-agents/personas/court-clerk.md",
+      "manifest_alias": "N_COURT_CLERK",
+      "manifest_notes": "Northridge court clerk recording source-backed outcomes.",
+      "allowed_scenarios": [
+        "SC-W7-SLICE-01",
+        "SC-001"
+      ],
+      "forbidden_actions": [
+        "privileged database access",
+        "verifier credentials",
+        "cross-agency reads",
+        "automated legal judgement"
+      ],
+      "credential_source": "JFLOW_TEST_PASSWORD via git-ignored .env, never in files"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "SC-W7-SLICE-01",
+      "persona": "PERS-POL-INV",
+      "slice": true,
+      "layers": [
+        "db",
+        "api"
+      ],
+      "fsal_note": "UI-driven layer added in the visible launch step; this scenario is API-driven",
+      "steps": [
+        "police: start_investigation",
+        "police: create_rcc_draft",
+        "police: register parties",
+        "police: add allegations",
+        "police: register document versions (synthetic PDFs)",
+        "police sup: submit review / certify_submit (handoff to Crown)",
+        "crown intake: receive, begin_triage, assign counsel",
+        "crown counsel: per-allegation decisions (supplied fictional)",
+        "crown supervisor: independent review/approve and authorised release",
+        "registry: acknowledge receipt, register court file",
+        "scheduler: request and book hearing",
+        "court clerk: record supplied fictional outcome",
+        "verify: states, audit events, boundaries (JF_VERIFY)"
+      ],
+      "expected_source": "rules",
+      "expected": [
+        {
+          "assert": "RCC certified version is immutable and audited",
+          "refs": [
+            "JF-POL-001",
+            "JF-POL-002"
+          ]
+        },
+        {
+          "assert": "Crown holds an independent intake record created by the trusted handoff; police cannot read it",
+          "refs": [
+            "JF-XCTX-001",
+            "JF-XCTX-002",
+            "JF-SEC-010"
+          ]
+        },
+        {
+          "assert": "Only approved charges and minimum information reach the registry receipt",
+          "refs": [
+            "JF-XCTX-003",
+            "JF-REG-001"
+          ]
+        },
+        {
+          "assert": "Court file registered exactly once; independent states each audited",
+          "refs": [
+            "JF-REG-002",
+            "JF-XCTX-004"
+          ]
+        },
+        {
+          "assert": "Hearing booked without conflict; outcome recorded from supplied source only",
+          "refs": [
+            "JF-SCH-001",
+            "JF-CRT-001"
+          ]
+        },
+        {
+          "assert": "Sending-domain accounts get uniform denial for receiving-domain data",
+          "refs": [
+            "JF-SEC-003",
+            "JF-XCTX-005"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "SC-001",
+      "persona": "PERS-POL-INV",
+      "slice": false,
+      "layers": [
+        "db",
+        "api"
+      ],
+      "steps": [
+        "see rules/scenario-acceptance.json SC-001"
+      ],
+      "expected_source": "acceptance",
+      "expected": [
+        {
+          "assert": "Fresh end-to-end per catalogue",
+          "refs": [
+            "JF-XCTX-001"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+00:34:44 WO-6Q start
+00:35:00 M1 exploring screenshots
+00:40:17 M1 findings: court-ref at rail+(797,508); dirty needs Tab (validate trigger); testing alert
+00:41:34 M2 tests written; running
+00:45:21 M2 run1 4/4 pass; run2
+00:47:30 M2 run2 done

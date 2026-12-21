@@ -71,4 +71,5 @@ Gates: [acceptance-criteria.md](references/acceptance-criteria.md). Routing case
 - [deploying-components.md](references/deploying-components.md): forms/java, formsweb.cfg `archive`, caching, signing, the container runner
 - [component-factory.md](references/component-factory.md): kinds, templates, adding a kind
 - [planning-and-reuse.md](references/planning-and-reuse.md): ask first whether a bean is worth it and whether it should be shared; candidate components
+- [component-governance.md](references/component-governance.md): the reuse contract (no business rules, database access or authorization), catalogue and `scripts/component_catalogue.py build|check|contract`; decide first with the [component selection guide](../building-oracle-forms-apps/references/component-selection-guide.md)
 - [testing-components.md](references/testing-components.md) • [dependencies.md](references/dependencies.md) • [acceptance-criteria.md](references/acceptance-criteria.md) • [building-forms-java-components-flow.mmd](building-forms-java-components-flow.mmd)

@@ -1,0 +1,58 @@
+{
+  "name": "JfMetricCards",
+  "package": "jf.components",
+  "class": "jf.components.JfMetricCards",
+  "kind": "metric-cards",
+  "jar": "jf_metric_cards.jar",
+  "preview_class": "jf.components.JfMetricCardsPreview",
+  "java_release": 17,
+  "bean_area": {
+    "width": 900,
+    "height": 100
+  },
+  "properties": [
+    {
+      "name": "CARDS",
+      "direction": "set",
+      "example": "3~Allegations~ALLEGATIONS|12~Documents~DOCUMENTS|2~Open tasks~TASKS",
+      "meaning": "Up to 6 cards separated by '|', each formatted as count~label~key (plain text only, zero HTML)"
+    },
+    {
+      "name": "SELECTED_KEY",
+      "direction": "set",
+      "example": "ALLEGATIONS",
+      "meaning": "Key of the currently selected card (highlighted with a teal border); empty for none"
+    },
+    {
+      "name": "FONT_SIZE",
+      "direction": "set",
+      "example": "13",
+      "meaning": "Label font size in points (count scales proportionally; font: BC Sans, falls back to the Java default)"
+    },
+    {
+      "name": "DESCRIPTION",
+      "direction": "get",
+      "example": "Allegations: 3 (selected); Documents: 12; Open tasks: 2",
+      "meaning": "Plain-language summary of the cards, for tests and assistive technology"
+    }
+  ],
+  "events": [
+    {
+      "name": "CARD_CLICKED",
+      "parameters": [
+        "CARD_KEY",
+        "ACTION_CODE"
+      ],
+      "meaning": "The user clicked a card (CARD_KEY is the card's key, ACTION_CODE is 'OPEN_CARD')"
+    }
+  ],
+  "preview": {
+    "width": 900,
+    "height": 100,
+    "cases": [
+      "3~Allegations~ALLEGATIONS|12~Documents~DOCUMENTS|2~Open tasks~TASKS;ALLEGATIONS",
+      "5~Intake~INTAKE|14~Active~ACTIVE|3~Overdue~OVERDUE|8~Hearings~HEARINGS;OVERDUE",
+      ""
+    ]
+  }
+}

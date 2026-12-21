@@ -1,0 +1,12 @@
+{
+  "schema": "regression-conversion-record/1",
+  "defect_id": "",
+  "expected_behaviour": "",
+  "failing_test": "",
+  "failed_before_fix": false,
+  "correction_ref": "",
+  "passed_after_fix": false,
+  "affected_baseline_suites": [],
+  "baseline_passed": false,
+  "resumed_exploration": false
+}

@@ -1,0 +1,18 @@
+%% Discovery to regression.
+flowchart TD
+  D["Discovering agent reports finding"]:::gen --> R{"Reproducible with evidence?"}:::det
+  R -- no --> U["Unresolved uncertainty or false positive"]:::evid
+  R -- yes --> J["Independent adjudicator classifies"]:::gen
+  J --> K{"Class"}:::det
+  K -- "intended behaviour / false positive" --> REC[("Findings register")]:::evid
+  K -- "usability or missing requirement" --> OWN["Owner decision"]:::human
+  K -- "suspected / confirmed defect" --> X["Establish expected behaviour from source rule"]:::det
+  X --> T["Write deterministic failing regression"]:::det
+  T --> FIX["Implement correction"]:::det
+  FIX --> RUN["Run regression, then affected baseline suites"]:::det
+  RUN --> EVD[("Passing evidence")]:::evid
+  EVD --> RESUME["Resume exploratory simulation"]:::gen
+  classDef det fill:#eef3f8,stroke:#1f4e79,color:#10253a;
+classDef gen fill:#fff4e0,stroke:#b26a00,color:#3d2600;
+classDef human fill:#f3e8ff,stroke:#6b3fa0,color:#2a1245;
+classDef evid fill:#e8f5e9,stroke:#2e7d32,color:#12301a;

@@ -1,0 +1,18 @@
+%% Runtime, runner, adapters, Java components, database, screenshots, evidence.
+flowchart LR
+  RUN["Test runner (host script)"]:::det --> XV["Virtual display (Xvfb)"]:::det
+  RUN --> ROB["Robot driver (container JDK)"]:::det
+  ROB --> FS["FSAL client: one named-user session"]:::det
+  FS --> FM["Forms runtime and compiled forms"]:::det
+  FM --> PJC["Java components: events and native fallback"]:::det
+  FM --> DB[("Oracle database via API packages")]:::det
+  FM --> TR["Test-mode trace (wait conditions)"]:::det
+  XV --> SS[("Screenshots and environment record")]:::evid
+  TR --> EVD[("Trace lines, results JSON")]:::evid
+  DB --> V["Read-only verification account"]:::det
+  V --> EVD
+  SS --> DESK["Desktop visual acceptance, by a person"]:::human
+  classDef det fill:#eef3f8,stroke:#1f4e79,color:#10253a;
+classDef gen fill:#fff4e0,stroke:#b26a00,color:#3d2600;
+classDef human fill:#f3e8ff,stroke:#6b3fa0,color:#2a1245;
+classDef evid fill:#e8f5e9,stroke:#2e7d32,color:#12301a;

@@ -1,0 +1,14 @@
+{
+  "schema": "synthetic-scenario/1",
+  "id": "",
+  "title": "",
+  "source_requirements": [],
+  "actor_roles": [],
+  "preconditions": [],
+  "facts": {
+    "fictional": true
+  },
+  "actions": [],
+  "path_type": "routine|alternative|unusual|missing_info|interruption|concurrent",
+  "expected_outcome_refs": []
+}

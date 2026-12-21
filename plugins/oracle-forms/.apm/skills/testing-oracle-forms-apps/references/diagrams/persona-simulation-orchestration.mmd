@@ -1,0 +1,19 @@
+%% Scenario generation, personas, interactions and independent verification.
+flowchart LR
+  REQ[("Signed requirements and rules")]:::evid --> SG["Scenario generator"]:::gen
+  SG --> SC[("Synthetic scenario records")]:::evid
+  REQ --> EXP["Expected outcomes, derived independently"]:::det
+  EXP --> EO[("Expected outcome records")]:::evid
+  SC --> P1["Persona agent: role, account, facts, limits"]:::gen
+  P1 -->|"authorised API"| APP["Application under test"]:::det
+  P1 -->|"FSAL UI, where practical"| APP
+  APP --> EX[("Execution record: API-driven or UI-driven")]:::evid
+  EX --> VER["Independent verifier, read-only account"]:::det
+  EO --> VER
+  VER --> RES[("Verification result")]:::evid
+  RES --> ADJ["Defect adjudication"]:::gen
+  PGATE["Owner approves persona limits and fictional facts"]:::human -.-> P1
+  classDef det fill:#eef3f8,stroke:#1f4e79,color:#10253a;
+classDef gen fill:#fff4e0,stroke:#b26a00,color:#3d2600;
+classDef human fill:#f3e8ff,stroke:#6b3fa0,color:#2a1245;
+classDef evid fill:#e8f5e9,stroke:#2e7d32,color:#12301a;

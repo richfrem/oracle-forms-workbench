@@ -1,0 +1,65 @@
+{
+  "name": "JfActivityTimeline",
+  "package": "jf.components",
+  "class": "jf.components.JfActivityTimeline",
+  "kind": "activity-timeline",
+  "jar": "jf_activity_timeline.jar",
+  "preview_class": "jf.components.JfActivityTimelinePreview",
+  "java_release": 17,
+  "bean_area": {
+    "width": 520,
+    "height": 260
+  },
+  "properties": [
+    {
+      "name": "ITEMS",
+      "direction": "set",
+      "example": "EVT-1~2026-12-20 09:15~j.smith~INTAKE~Case opened|EVT-2~2026-12-20 11:40~m.patel~REVIEW~Evidence reviewed",
+      "meaning": "Up to 50 activity entries separated by |; each entry has fields event_id~timestamp~actor~category~summary. Empty string clears all items."
+    },
+    {
+      "name": "SELECTED_ID",
+      "direction": "set",
+      "example": "EVT-2",
+      "meaning": "Highlights the entry matching event_id; empty string clears selection"
+    },
+    {
+      "name": "TITLE",
+      "direction": "set",
+      "example": "Activity Timeline",
+      "meaning": "Optional header title shown above the timeline list"
+    },
+    {
+      "name": "FONT_SIZE",
+      "direction": "set",
+      "example": "12",
+      "meaning": "Base text size in points (font: BC Sans, falls back to SansSerif)"
+    },
+    {
+      "name": "DESCRIPTION",
+      "direction": "get",
+      "example": "Activity Timeline (2 entries): EVT-1 INTAKE Case opened; EVT-2 REVIEW Evidence reviewed [selected]",
+      "meaning": "Plain-language summary of timeline state, for tests and assistive technology"
+    }
+  ],
+  "events": [
+    {
+      "name": "TIMELINE_SELECTED",
+      "parameters": [
+        "EVENT_ID",
+        "ACTION_CODE"
+      ],
+      "meaning": "The user clicked an activity entry (ACTION_CODE carries the entry category)"
+    }
+  ],
+  "preview": {
+    "width": 520,
+    "height": 220,
+    "cases": [
+      "Activity Timeline;;EVT-1~2026-12-20 09:15~j.smith~INTAKE~File opened and initial intake checklist recorded|EVT-2~2026-12-20 11:40~m.patel~REVIEW~Disclosure package verified for completeness|EVT-3~2026-12-20 14:05~a.chen~COURT~Appearance date scheduled in Registry Room 2B;;",
+      "Activity Timeline;;;;",
+      "Activity Timeline;;EVT-1~2026-12-20 09:15~j.smith~INTAKE~File opened and initial intake checklist recorded|EVT-2~2026-12-20 11:40~m.patel~REVIEW~Disclosure package verified for completeness|EVT-3~2026-12-20 14:05~a.chen~COURT~Appearance date scheduled in Registry Room 2B;;EVT-2",
+      "Activity Timeline (Long Summary Truncation);;EVT-9~2026-12-20 16:30~r.wong~NOTE~This is an intentionally very long activity summary describing multiple procedural updates, docket cross-references, and verification details that must truncate cleanly with an ellipsis instead of overflowing;;EVT-9"
+    ]
+  }
+}

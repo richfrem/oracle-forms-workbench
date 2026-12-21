@@ -46,5 +46,17 @@
   {
     "should_trigger": false,
     "query": "Start the Oracle testbed containers"
+  },
+  {
+    "should_trigger": true,
+    "query": "Plan persona-based simulation testing for our Forms app: role agents using named accounts, independent defect verification and regression conversion"
+  },
+  {
+    "should_trigger": true,
+    "query": "Write characterization tests for a legacy Oracle Forms app and keep the business acceptance scenarios reusable for the replacement"
+  },
+  {
+    "should_trigger": false,
+    "query": "Write a PL/SQL package for order approval with row-level security"
   }
 ]

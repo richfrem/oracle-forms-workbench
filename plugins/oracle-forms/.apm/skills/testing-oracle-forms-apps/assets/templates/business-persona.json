@@ -1,0 +1,22 @@
+{
+  "schema": "business-persona/1",
+  "id": "",
+  "role": "",
+  "responsibilities": [],
+  "db_account": "ALIAS_ONLY",
+  "credential_source": "environment variable name, never the value",
+  "business_context": "",
+  "applicable_rules": [],
+  "scenario_facts_ref": "",
+  "permitted_actions": [],
+  "business_objectives": [],
+  "completion_conditions": [],
+  "restrictions": [
+    "no privileged, verifier or admin access",
+    "fictional data only"
+  ],
+  "interaction_modes": [
+    "api",
+    "fsal"
+  ]
+}

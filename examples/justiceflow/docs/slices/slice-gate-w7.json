@@ -1,0 +1,3 @@
+{"slice":"SC-W7-SLICE-01","steps":[
+ {"name":"api-journey","layer":"api","argv":["python3","examples/justiceflow/tests/wave7_slice.py"],"expect_exit":0,"timeout_s":900},
+ {"name":"fsal-ui","layer":"fsal","not_verified":"UI-driven slice runs in the visible launch step (later in Wave 7)"}]}

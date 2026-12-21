@@ -1,0 +1,4 @@
+WO-7F start
+WO-7F mid: reviewed helpers, writing generator
+WO-7F mid: generator written, lint run
+WO-7F done: generator + doc, --check lint OK at 1.0

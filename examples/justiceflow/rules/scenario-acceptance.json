@@ -1,0 +1,419 @@
+{
+  "version": "1.1",
+  "status": "PROPOSED_OWNER_REVIEW",
+  "fixture_note": "Map symbolic actors and IDs to deterministic synthetic seed data. Each step must execute as a real distinct authorized persona or explicitly identified trusted internal service. These are specifications, not executed tests.",
+  "scenarios": [
+    {
+      "id": "SC-001",
+      "name": "Fresh end-to-end",
+      "fixture_ids": ["JF-DEMO-001"],
+      "steps": [
+        "Police creates RCC and supervisor certifies",
+        "Crown intake receives/routes",
+        "Counsel records mixed per-allegation decision; review if required",
+        "Crown confirms synthetic charging instrument and releases",
+        "Registry registers",
+        "Scheduler reserves slot",
+        "Clerk records allowed outcome",
+        "Crown and court each close under own prerequisites"
+      ],
+      "expected_invariants": [
+        "Only approved fields flow",
+        "All independent states auditable",
+        "No automatic closure"
+      ],
+      "rule_ids": ["JF-XCTX-001", "JF-XCTX-002", "JF-XCTX-003", "JF-XCTX-004"]
+    },
+    {
+      "id": "SC-002",
+      "name": "Police follow-up while court active",
+      "fixture_ids": ["JF-DEMO-004"],
+      "steps": [
+        "Register first approved version",
+        "Crown requests supplementary information during active prosecution",
+        "Police enters FOLLOW_UP and later closes own investigation",
+        "Court schedules next hearing"
+      ],
+      "expected_invariants": [
+        "Police closure leaves court active and Crown active",
+        "Private statuses not leaked"
+      ],
+      "rule_ids": ["JF-XCTX-002", "JF-XCTX-004", "JF-XCTX-008"]
+    },
+    {
+      "id": "SC-003",
+      "name": "Returned RCC version",
+      "fixture_ids": ["JF-DEMO-002"],
+      "steps": [
+        "Police submits v1",
+        "Intake returns for correction",
+        "Police submits v2"
+      ],
+      "expected_invariants": [
+        "v1 immutable",
+        "new receipt/version lineage"
+      ],
+      "rule_ids": ["JF-POL-002", "JF-XCTX-006"]
+    },
+    {
+      "id": "SC-004",
+      "name": "Mixed individual allegations and multiple parties",
+      "fixture_ids": ["JF-DEMO-003"],
+      "steps": [
+        "Two parties three allegations",
+        "Record two approved and one declined",
+        "Release approved subset"
+      ],
+      "expected_invariants": [
+        "Correct party-charge lineage",
+        "No declined detail in registry projection"
+      ],
+      "rule_ids": ["JF-CWN-004", "JF-XCTX-005"]
+    },
+    {
+      "id": "SC-005",
+      "name": "Restricted case independent review",
+      "fixture_ids": ["JF-DEMO-005", "JF-DEMO-006"],
+      "steps": [
+        "Counsel proposes",
+        "Self-approval attempt fails",
+        "Independent supervisor reviews exact version",
+        "Unauthorized same-region access denied"
+      ],
+      "expected_invariants": [
+        "Correct approval provenance",
+        "No sealed field leaked"
+      ],
+      "rule_ids": ["JF-SEC-005", "JF-SEC-009", "JF-CWN-003"]
+    },
+    {
+      "id": "SC-006",
+      "name": "Alternative route",
+      "fixture_ids": ["JF-DEMO-003"],
+      "steps": [
+        "Authorized human records final alternative decision",
+        "Create follow-up task"
+      ],
+      "expected_invariants": [
+        "No court file or released referral for nonapproved allegation",
+        "Separate alternative task"
+      ],
+      "rule_ids": ["JF-XCTX-009"]
+    },
+    {
+      "id": "SC-007",
+      "name": "No referral",
+      "fixture_ids": ["JF-DEMO-007"],
+      "steps": [
+        "Record all declined final decisions",
+        "Attempt register"
+      ],
+      "expected_invariants": [
+        "No registry record",
+        "No authorized referral"
+      ],
+      "rule_ids": ["JF-CWN-005"]
+    },
+    {
+      "id": "SC-008",
+      "name": "Missing charging instrument",
+      "fixture_ids": ["JF-DEMO-001"],
+      "steps": [
+        "Approve decision",
+        "Attempt release/register without confirmation"
+      ],
+      "expected_invariants": [
+        "Denied; no court file"
+      ],
+      "rule_ids": ["JF-XCTX-003"]
+    },
+    {
+      "id": "SC-009",
+      "name": "Out-of-order amendment",
+      "fixture_ids": ["JF-DEMO-013"],
+      "steps": [
+        "Deliver amendment v2 before v1",
+        "Deliver v1 twice",
+        "Deliver v2"
+      ],
+      "expected_invariants": [
+        "Earlier state immutable",
+        "Exactly one active correct version/receipt",
+        "No duplicate court file"
+      ],
+      "rule_ids": ["JF-XCTX-006"]
+    },
+    {
+      "id": "SC-010",
+      "name": "Scheduling race",
+      "fixture_ids": ["JF-DEMO-010"],
+      "steps": [
+        "Two named schedulers concurrently reserve same initially empty room/official interval"
+      ],
+      "expected_invariants": [
+        "Exactly one succeeds",
+        "No intersecting active booking",
+        "Repeat at least ten times"
+      ],
+      "rule_ids": ["JF-SCH-001", "JF-TXN-004"]
+    },
+    {
+      "id": "SC-011",
+      "name": "Failed reschedule",
+      "fixture_ids": ["JF-DEMO-010"],
+      "steps": [
+        "Existing booking for hearing",
+        "Try moving to conflicting slot"
+      ],
+      "expected_invariants": [
+        "Old booking retained"
+      ],
+      "rule_ids": ["JF-SCH-003"]
+    },
+    {
+      "id": "SC-012",
+      "name": "Adjournment and later hearing",
+      "fixture_ids": ["JF-DEMO-011"],
+      "steps": [
+        "Record first hearing adjourned from authorized source",
+        "Create linked new hearing"
+      ],
+      "expected_invariants": [
+        "Prior immutable history",
+        "Court case remains active"
+      ],
+      "rule_ids": ["JF-SCH-004", "JF-XCTX-007"]
+    },
+    {
+      "id": "SC-013",
+      "name": "Partial disposition",
+      "fixture_ids": ["JF-DEMO-001"],
+      "steps": [
+        "Two active charges",
+        "Record disposition of first charge",
+        "Try closing court file"
+      ],
+      "expected_invariants": [
+        "Second charge still active",
+        "Closure denied"
+      ],
+      "rule_ids": ["JF-XCTX-007", "JF-REC-001"]
+    },
+    {
+      "id": "SC-014",
+      "name": "Records hold",
+      "fixture_ids": ["JF-DEMO-012"],
+      "steps": [
+        "Close eligible file",
+        "Add active hold",
+        "Try disposal review approval"
+      ],
+      "expected_invariants": [
+        "No purge",
+        "Hold blocks eligibility"
+      ],
+      "rule_ids": ["JF-REC-002"]
+    },
+    {
+      "id": "SC-015",
+      "name": "Reassignment and existing session",
+      "fixture_ids": ["JF-DEMO-009"],
+      "steps": [
+        "Assigned Crown reads",
+        "Supervisor reassigns",
+        "Old session calls API again"
+      ],
+      "expected_invariants": [
+        "Old scope denied",
+        "New assignee authorized"
+      ],
+      "rule_ids": ["JF-SEC-006"]
+    },
+    {
+      "id": "SC-016",
+      "name": "Report job revocation",
+      "fixture_ids": ["JF-DEMO-015"],
+      "steps": [
+        "Request report as authorized user",
+        "Revoke membership before dataset/output fetch"
+      ],
+      "expected_invariants": [
+        "No unauthorized output"
+      ],
+      "rule_ids": ["JF-SEC-011"]
+    },
+    {
+      "id": "SC-017",
+      "name": "Forged cross-context & child IDs",
+      "fixture_ids": ["JF-DEMO-016"],
+      "steps": [
+        "Try fake receipt from police user",
+        "Attach doc from different case",
+        "Search via correlation ID"
+      ],
+      "expected_invariants": [
+        "Denials, no data or side effects"
+      ],
+      "rule_ids": ["JF-XCTX-005", "JF-SEC-008"]
+    },
+    {
+      "id": "SC-018",
+      "name": "Stale update and atomic failures",
+      "fixture_ids": ["JF-DEMO-014"],
+      "steps": [
+        "Two users get same version",
+        "One commits",
+        "Other attempts stale command",
+        "Inject failure between mutation and event"
+      ],
+      "expected_invariants": [
+        "No lost update",
+        "No partial state/event"
+      ],
+      "rule_ids": ["JF-TXN-001", "JF-TXN-002"]
+    },
+    {
+      "id": "SC-019",
+      "name": "Independent entitlement mutation",
+      "fixture_ids": ["JF-DEMO-008", "JF-DEMO-009"],
+      "steps": [
+        "Seed authorized policy",
+        "Misconfigure assignment deliberately in test",
+        "Run independent expected matrix",
+        "Restore and rerun"
+      ],
+      "expected_invariants": [
+        "Known mutation caught",
+        "Baseline restores"
+      ],
+      "rule_ids": ["JF-SEC-016"]
+    },
+    {
+      "id": "SC-020",
+      "name": "Time-zone and boundary",
+      "fixture_ids": ["JF-DEMO-017"],
+      "steps": [
+        "Book adjacent intervals",
+        "Try nonexistent local time",
+        "Try closure window"
+      ],
+      "expected_invariants": [
+        "Adjacent allowed",
+        "Invalid slots denied"
+      ],
+      "rule_ids": ["JF-SCH-002"]
+    },
+    {
+      "id": "SC-021",
+      "name": "Separate workspace rendering",
+      "fixture_ids": ["JF-DEMO-001", "JF-DEMO-005"],
+      "steps": [
+        "Run 3 independent persona FSAL sessions",
+        "Inspect authorized contextual progress, loops, unknown state"
+      ],
+      "expected_invariants": [
+        "Correct local state and released notices",
+        "No inferred or leaked internal status"
+      ],
+      "rule_ids": ["JF-XCTX-008", "JF-UI-001", "JF-UI-003"]
+    },
+    {
+      "id": "SC-022",
+      "name": "Direct table lockout and API",
+      "fixture_ids": ["JF-DEMO-001"],
+      "steps": [
+        "As named role attempt base SELECT/DML",
+        "Use package-backed Forms edit/save",
+        "Rollback and re-query"
+      ],
+      "expected_invariants": [
+        "Direct access denied",
+        "Authorized operation persisted only after commit"
+      ],
+      "rule_ids": ["JF-SEC-001", "JF-UI-002"]
+    },
+    {
+      "id": "SC-023",
+      "name": "Registry clarification resolution and versioned amendment",
+      "fixture_ids": ["JF-DEMO-003", "JF-DEMO-013"],
+      "steps": [
+        "Registry requests clarification on received referral",
+        "Trusted handoff applies clarification response to CLARIFICATION_RESOLVED",
+        "Registry registers valid referral creating court_file",
+        "Crown releases amended referral with matching predecessor_release_version",
+        "Registry applies amended referral while rejecting stale or mismatched duplicate version"
+      ],
+      "expected_invariants": [
+        "Historical JF_COURT_CASE_CHARGE rows remain immutable; undisposed prior rows marked SUPERSEDED_BY_AMENDMENT and disposed rows untouched",
+        "Identical (idempotency_key, payload_hash) replays without duplication",
+        "Duplicate (court_file_id, release_version) with different idempotency_key rejected"
+      ],
+      "rule_ids": ["JF-REG-001", "JF-REG-002", "JF-CWN-004", "JF-XCTX-006", "JF-TXN-003"]
+    },
+    {
+      "id": "SC-024",
+      "name": "Concurrent revocation and reassignment vs in-flight mutation",
+      "fixture_ids": ["JF-DEMO-009"],
+      "steps": [
+        "Open two independent database sessions: assigned counsel and regional supervisor",
+        "Start in-flight mutation on counsel session while supervisor revokes/reassigns case membership",
+        "Verify lock-then-authorize linearization order and re-attempt mutation on old counsel session"
+      ],
+      "expected_invariants": [
+        "No lost update or stale authorization commit",
+        "Old assignee is denied immediately after reassignment commits",
+        "New assignee retains authorized access"
+      ],
+      "rule_ids": ["JF-SEC-006", "JF-TXN-001", "JF-TXN-002", "JF-TXN-004"]
+    },
+    {
+      "id": "SC-025",
+      "name": "Snapshot-bound charging release and instrument confirmation",
+      "fixture_ids": ["JF-DEMO-003", "JF-DEMO-006"],
+      "steps": [
+        "Approve exact assessment snapshot version",
+        "Attempt release with stale approval version",
+        "Attempt release with mismatched allegation subset",
+        "Attempt post-approval substitution before instrument confirmation"
+      ],
+      "expected_invariants": [
+        "Stale approval, mismatched allegations, and post-approval substitution are all rejected",
+        "Only exact approved snapshot with confirmed synthetic charging instrument releases to registry"
+      ],
+      "rule_ids": ["JF-CWN-003", "JF-CWN-004", "JF-XCTX-003"]
+    },
+    {
+      "id": "SC-026",
+      "name": "Auxiliary lifecycle guards for alternative measures and info requests",
+      "fixture_ids": ["JF-DEMO-004", "JF-DEMO-007"],
+      "steps": [
+        "Finalize alternative-measures decision (PROPOSED_ALTERNATIVE -> FINAL_ALTERNATIVE)",
+        "Create and complete alternative-measures follow-up task with no court referral",
+        "Attempt to close Crown-owned information_request as police persona",
+        "Mark response REVIEWED and close as assigned Crown counsel"
+      ],
+      "expected_invariants": [
+        "Alternative-measures task completion creates no court referral",
+        "Police cannot close Crown-owned information_request",
+        "Only assigned Crown counsel transitions REVIEWED -> CLOSED"
+      ],
+      "rule_ids": ["JF-CWN-002", "JF-XCTX-009"]
+    },
+    {
+      "id": "SC-027",
+      "name": "Public non-disclosure error equivalence with internal audit",
+      "fixture_ids": ["JF-DEMO-005", "JF-DEMO-008"],
+      "steps": [
+        "As unauthorized same-region and cross-region personas, request sealed ID and nonexistent ID",
+        "Compare public ORA-20100 error messages byte-for-byte",
+        "As scoped auditor, verify internal audit log records distinct rule IDs"
+      ],
+      "expected_invariants": [
+        "Public ORA-20100 error is byte-for-byte identical for nonexistent vs sealed/cross-region IDs",
+        "Zero metadata or existence leak in public response",
+        "Internal audit log records the specific enforcing rule ID"
+      ],
+      "rule_ids": ["JF-SEC-003", "JF-SEC-004", "JF-SEC-005", "JF-SEC-008", "JF-SEC-014"]
+    }
+  ]
+}

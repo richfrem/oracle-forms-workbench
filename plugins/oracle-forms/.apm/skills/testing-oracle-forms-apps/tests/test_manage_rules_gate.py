@@ -198,5 +198,61 @@ class AddCriterion(unittest.TestCase):
         self.assertEqual(code, 2)
 
 
+class CategorizedSqlRuleScan(unittest.TestCase):
+    def test_check_finds_flat_and_categorized_sql_rule_ids(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sql_dir = root / "sql"
+            sql_dir.mkdir()
+            (sql_dir / "01_rules.sql").write_text(
+                "-- JF-SEC-001: no base table grants\n"
+                "-- JF-XCTX-009: alternative measures\n"
+                "-- JF-001: flat style\n"
+            )
+            cat = root / "rules.json"
+            cat.write_text(json.dumps({
+                "app": "jf",
+                "title": "JF",
+                "prefix": "JF-",
+                "sql": [str(sql_dir)],
+                "rules": [
+                    {"id": "JF-SEC-001", "title": "Sec", "statement": "s", "database": {"enforced_in": [], "error": ""}},
+                    {"id": "JF-XCTX-009", "title": "Ctx", "statement": "s", "database": {"enforced_in": [], "error": ""}},
+                    {"id": "JF-001", "title": "Flat", "statement": "s", "database": {"enforced_in": [], "error": ""}},
+                ],
+            }, indent=2))
+            res = root / "db.json"
+            res.write_text(json.dumps({"suite": "db", "results": [
+                {"name": "t1", "rules": ["JF-SEC-001", "JF-XCTX-009", "JF-001"], "passed": True},
+            ]}))
+            code, out = run("check", cat, "--results", res, "--sql", sql_dir)
+            self.assertEqual(code, 0, out)
+            self.assertNotIn("not mentioned in SQL", out)
+
+    def test_check_finds_flat_csc_style_sql_rule_ids(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sql_dir = root / "sql"
+            sql_dir.mkdir()
+            (sql_dir / "01_rules.sql").write_text("-- CSC-BR-001: office isolation\n")
+            cat = root / "rules.json"
+            cat.write_text(json.dumps({
+                "app": "csc",
+                "title": "CSC",
+                "prefix": "CSC-BR-",
+                "sql": [str(sql_dir)],
+                "rules": [
+                    {"id": "CSC-BR-001", "title": "Office", "statement": "s", "database": {"enforced_in": [], "error": ""}},
+                ],
+            }, indent=2))
+            res = root / "db.json"
+            res.write_text(json.dumps({"suite": "db", "results": [
+                {"name": "t1", "rules": ["CSC-BR-001"], "passed": True},
+            ]}))
+            code, out = run("check", cat, "--results", res, "--sql", sql_dir)
+            self.assertEqual(code, 0, out)
+            self.assertNotIn("not mentioned in SQL", out)
+
+
 if __name__ == "__main__":
     unittest.main()

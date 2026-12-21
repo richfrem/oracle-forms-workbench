@@ -1,0 +1,17 @@
+{
+  "schema": "simulation-execution-record/1",
+  "run_id": "",
+  "scenario_id": "",
+  "persona_id": "",
+  "mode": "api-driven|ui-driven",
+  "environment_record": "",
+  "started": "",
+  "finished": "",
+  "steps": [],
+  "observations": [],
+  "usability_issues": [],
+  "unexpected_behaviour": [],
+  "missing_requirements": [],
+  "possible_defects": [],
+  "evidence": []
+}

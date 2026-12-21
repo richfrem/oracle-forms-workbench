@@ -1,0 +1,67 @@
+{
+  "name": "JfProcessBar",
+  "package": "jf.components",
+  "class": "jf.components.JfProcessBar",
+  "kind": "process-bar",
+  "jar": "jf_process_bar.jar",
+  "preview_class": "jf.components.JfProcessBarPreview",
+  "java_release": 17,
+  "bean_area": {
+    "width": 720,
+    "height": 40
+  },
+  "properties": [
+    {
+      "name": "STAGES",
+      "direction": "set",
+      "example": "Draft|Submitted|Decision",
+      "meaning": "Stage labels separated by |"
+    },
+    {
+      "name": "STATES",
+      "direction": "set",
+      "example": "done|current|todo",
+      "meaning": "One state per stage: done, current, todo, waiting, unknown, success or danger"
+    },
+    {
+      "name": "SELECTED",
+      "direction": "set",
+      "example": "2",
+      "meaning": "1-based stage being shown (gold underline), separate from its state; 0 or empty = none. Use when the chevrons also navigate"
+    },
+    {
+      "name": "FONT_SIZE",
+      "direction": "set",
+      "example": "14",
+      "meaning": "Label size in points (font: BC Sans, falls back to the Java default)"
+    },
+    {
+      "name": "DESCRIPTION",
+      "direction": "get",
+      "example": "Draft: done; Submitted: current; Decision: to do",
+      "meaning": "Plain-language state of the bar, for tests and assistive technology"
+    }
+  ],
+  "events": [
+    {
+      "name": "STAGE_CLICKED",
+      "parameters": [
+        "STAGE",
+        "STAGE_LABEL"
+      ],
+      "meaning": "The user clicked a stage (STAGE is 1-based)"
+    }
+  ],
+  "preview": {
+    "width": 720,
+    "height": 40,
+    "cases": [
+      "Draft|Submitted|Decision;current|todo|todo",
+      "Draft|Submitted|Decision;done|current|todo",
+      "Draft|Submitted|Approved;done|done|success",
+      "Draft|Submitted|Rejected;done|done|danger",
+      "Intake|Review|Court|Closed;done|waiting|unknown|todo",
+      "Capture|Triage|Assigned|Resolve|Review|Closed;done|done|current|todo|todo|todo;2"
+    ]
+  }
+}

@@ -1,0 +1,4 @@
+# Business persona agents (design only; built in Waves 7-9)
+Each persona file will define: role, responsibilities, applicable fictional policies, scenario inputs, allowed actions, and the named account (alias only, never a password). Accounts: JF_N_POL_A/B, JF_N_POL_SUP, JF_N_INTAKE, JF_N_CROWN_A/B, JF_N_REGISTRY, JF_N_SCHED_A/B (judicial case manager), JF_N_COURT_CLERK, JF_N_RECORDS, JF_N_RECORDS_SUP, with Coast equivalents.
+Scenario families: routine, incomplete submission, mixed charge decisions, supplementary evidence, scheduling conflict, adjournment, restricted information, unauthorized attempts.
+Limits: no privileged database access; no authorization bypass; legal outcomes fictional and supplied as input; an independent verifier asserts expected vs actual (database, workflow state, policy, audit, reports); deterministic generators remain for regression and volume.

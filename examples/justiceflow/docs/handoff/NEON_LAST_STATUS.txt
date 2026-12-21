@@ -1,0 +1,217 @@
+task-511 passed cleanly (8/8 lint 0 findings, 8/8 XSD pass, 9/9 compiled as jf_build, 7/7 Wave 5 FSAL checks PASS, zero 
+  FRM-40105 errors, zero secret leaks).
+  
+  • Visually confirmed ~/oracle_home_14c/ofw-work/justiceflow/screenshots/wave5/06_crown_sup_review.png: clean status bar,
+  framed Snapshot Hash (SHA-256), crisp white cards, teal Save (Commit).
+  • Regenerated ~/oracle_home_14c/ofw-work/justiceflow/reports/justiceflow-rules.html: 54 rules, 51 proven, 0 failing, 3  
+  untested; sign-off: signed (JF-UI-003 noted as partial until Wave 6 JfSchedulerCalendar live FSAL).
+  • Live desktop FSAL window launched (task-526, jf_case.fmx as JF_N_CROWN_A, --config justiceflow --width 1420 --height  
+  760 --param otherparams=UI_TRACE=Y).
+  • Appended the Wave 5 verification row to
+  plugins/oracle-forms/.apm/skills/setting-up-oracle-testbed/references/windows-wsl-change-log.md.
+  
+  Waiting for jf-doc-scribe to finish WO-5D living-doc updates before presenting the full Wave 5 gate summary.            
+
+▸ Thought for 8s
+  Wave 5 Complete — Live jf_case.fmx Open for Review
+  
+  A live desktop FSAL window is running now (task-526) as JF_N_CROWN_A showing jf_case.fmx (--config justiceflow --width
+  1420 --height 760 --param otherparams=UI_TRACE=Y).                                                                      
+  
+  Verification Summary
+  
+  • Forms & Menu Build (examples/justiceflow/forms/jf_common.pld, examples/justiceflow/forms/generate_wave5_forms.py,     
+  examples/justiceflow/forms/build_forms.sh):                                                                             
+      • lint_forms.py: 8/8, 0 findings
+      • validate_forms_xml.py (forms-14c.xsd): 8/8 PASS
+      • frmcmp_batch (jf_build, ROLES=0, OBJECTS=52376): 9/9 compiled (jf_common.plx, jf_menu.mmx, jf_home, jf_queue,     
+      jf_case, jf_police_report, jf_intake, jf_assessment, jf_review)
+      • Zero database blocks (DatabaseBlock="false"), pure ASCII, zero bare COMMIT/ROLLBACK
+  • Live Headless FSAL (examples/justiceflow/tests/test_wave5_fsal.py, final run task-511):                               
+      • 7/7 PASS, 0 FRM-40105, 0 secret leaks
+      • Live data isolation confirmed: JF_N_CROWN_A (q=16 cnt=7) vs JF_C_CROWN_A (q=1 cnt=1); JF_N_CROWN_A Case Workspace 
+      loaded JF-DEMO-020 (CROWN) at both 1440x900 and 1280x800
+      • Final screenshots under $OFW_WORK_DIR/justiceflow/screenshots/wave5/:
+      ~/oracle_home_14c/ofw-work/justiceflow/screenshots/wave5/01_crown_a_home.png,                                       
+      ~/oracle_home_14c/ofw-work/justiceflow/screenshots/wave5/02_crown_a_case.png,                                       
+      ~/oracle_home_14c/ofw-work/justiceflow/screenshots/wave5/03_crown_a_case_1280.png,                                  
+      ~/oracle_home_14c/ofw-work/justiceflow/screenshots/wave5/04_pol_a_police.png,                                       
+      ~/oracle_home_14c/ofw-work/justiceflow/screenshots/wave5/05_intake_queue.png,                                       
+      ~/oracle_home_14c/ofw-work/justiceflow/screenshots/wave5/06_crown_sup_review.png,                                   
+      ~/oracle_home_14c/ofw-work/justiceflow/screenshots/wave5/07_coast_crown_home.png                                    
+  • 3-Pass Screenshot-Driven Visual Refinement (logged as ISS-019–ISS-027):                                               
+      • Fixed black card rectangles (Graphics FillPattern="solid" needs ForegroundColor; Forms XML uses 0-100 percent     
+      rRgGbB / named colors while runtime PL/SQL accepts 0-255).                                                          
+      • Moved WNFI focus off CTL.BTN_PRIMARY via GO_BLOCK(...) (and fixed GO_BLOCK('INTK') → 'INT') so Save (Commit)      
+      buttons render teal instead of black.                                                                               
+      • Added ID_NULL(FIND_ITEM(p_item)) guard in jf_common.try_item_colors() to eliminate FRM-40105 on forms without     
+      optional ACTIVE_CORR/CONTEXT_CODE.                                                                                  
+      • Fixed PushButton & mnemonic rendering (Certify and Submit, Confirm Release, Submit Review), formatted             
+      JfMetricCards KPIs (1 Documents / ASSESSING Workflow status / CROWN Active context), and framed SNAPSHOT_HASH with  
+      Bevel="Lowered".                                                                                                    
+  • Rules Report (~/oracle_home_14c/ofw-work/justiceflow/reports/justiceflow-rules.html):                                 
+      • 54 rules, 51 proven, 0 failing, 3 untested; sign-off: signed                                                      
+      • Note: JF-UI-003 is PARTIAL in Wave 5 (JfAppHeader/JfSideNav/JfMetricCards/JfProcessBar/JfActivityTimeline live    
+      FSAL verified; JfSchedulerCalendar, native fallback, and click/keyboard scenario tests remain for Wave 6). Remaining
+      3 untested: JF-UI-004, JF-OPS-001, JF-OPS-002.                                                                      
+  • Living Docs & Change Log (0 broken relative links; rules/justiceflow-rules.json and oracle-legacy-analysis untouched):
+      • Updated examples/justiceflow/docs/UI_WIREFRAMES.md, examples/justiceflow/docs/JAVA_COMPONENTS.md,                 
+      examples/justiceflow/docs/TRACEABILITY.md, examples/justiceflow/docs/traceability.json,                             
+      examples/justiceflow/docs/REPORTING_AND_TESTING.md, examples/justiceflow/docs/ISSUE_LOG.md,                         
+      examples/justiceflow/docs/SKILL_COVERAGE.md, and examples/justiceflow/docs/INDEX.md.                                
+      • Created examples/justiceflow/docs/WAVE9_BENCHMARK_PLAN.md (PROPOSED — Wave 9).                                    
+      • Appended Wave 5 verification row to                                                                               
+      plugins/oracle-forms/.apm/skills/setting-up-oracle-testbed/references/windows-wsl-change-log.md.                    
+                                                                                                                          
+                                                                                                                          
+  No commits, pushes, or container restarts were performed.                                                               
+  ──────                                                                                                                  
+  Next gate: Please inspect the live jf_case.fmx FSAL window on your desktop and let me know if you see any visual        
+  adjustments you want before I close it and proceed to Wave 6 (Court & Ops forms: JF_REGISTRY, JF_CALENDAR with          
+  JfSchedulerCalendar + native fallback, JF_HEARING, JF_DOCUMENTS, JF_RECORDS, JF_ACCESS_ADMIN, JF_AUDIT, JF_REPORTS, plus
+  JF-UI-003/JF-UI-004 UI scenarios).                                                                                      
+
+────────────────────────────────────────────────────────────
+> # JusticeFlow — Continue to Completion
+  
+  Wave 5 demonstrates a substantial visual improvement over Wave 2. The overall design direction is approved. Continue
+  through the remaining implementation waves, subject to the following refinements and existing acceptance gates.
+  
+  ## 1. Visual refinement
+  
+  Use the actual FSAL screenshot and previously supplied design mockups as references.
+  
+  Address these observed issues:
+  
+  - Fix overlapping text, clipped labels and inconsistent alignment.
+  - Reduce oversized buttons, headings and metric typography while maintaining accessibility.
+  - Remove redundant organizational labels and unnecessary technical terminology.
+  - Replace raw action codes such as SAVE_ASSESSMENT and REQUEST_INFO with meaningful, actionable business controls.
+  - Replace redundant metric cards with useful, authorized business counts.
+  - Improve spacing, section hierarchy, selected-tab styling and use of available screen space.
+  - Keep navigation consistent across all workspaces.
+  - Ensure contextual workflow indicators represent actual independent lifecycles, including conditional branches and
+  unknown states.
+  
+  Use the bounded, native-first screenshot refinement loop already agreed upon. Capture actual FSAL screenshots, inspect
+  them, correct defects and recompile. Limit refinement to three iterations per layout pattern.
+  
+  Do not redesign working functionality unnecessarily.
+  
+  ## 2. Complete the application
+  
+  Proceed with the remaining work:
+  
+  ### Wave 6 — Court administration and remaining workspaces
+  
+  - Court registry and referral reception.
+  - Court files and individual charge tracking.
+  - Interactive scheduling calendar and resource availability.
+  - Hearing management, adjournments and authorized disposition recording.
+  - Documents and version history.
+  - Records management and holds.
+  - Access administration and audit workspaces.
+  - Complete navigation across Police, Crown and Court workspaces.
+  
+  ### Wave 7 — Reporting and synthetic data
+  
+  - Implement and verify all six scoped reports.
+  - Verify actual report execution and authorized output retrieval.
+  - Expand synthetic data sufficiently to demonstrate realistic work queues, calendars, dashboards and case histories.
+  - Provide both curated demonstration fixtures and a scalable deterministic data generator.
+  - Ensure reports and dashboard counts reconcile with actual authorized database records.
+  
+  ### Wave 8 — Comprehensive verification
+  
+  - Execute the complete approved business-rule and acceptance-test catalogue.
+  - Verify actual Forms runtime behavior, not just compilation or Java unit tests.
+  - Complete cross-role, authorization, state-machine, concurrency, transaction and report security tests.
+  - Exercise end-to-end workflows through the UI under separate named accounts.
+  - Perform an independent forensic review using forensic-code-auditor where available.
+  - Resolve identified defects and rerun affected regressions.
+  
+  ### Wave 9 — Handover and reusable skill improvements
+  
+  - Deliver the complete launchable application.
+  - Prepare a guided UAT walkthrough using representative Police, Crown and Court personas.
+  - Complete requirements, architecture, data model, API, security, workflow and operational documentation.
+  - Backport independently verified, generalized improvements to the appropriate workbench skills.
+  - Add deterministic regression tests for discovered workbench defects.
+  - Prepare the previously requested JusticeFlow legacy-analysis benchmark fixture and independent ground-truth dataset.
+  
+  ## 3. Continue parallel orchestration
+  
+  Neon remains the lead architect, orchestrator and independent acceptance authority.
+  
+  Delegate bounded implementation work orders to Helium and maintain the standing documentation subagent.
+  
+  - Preserve disjoint file ownership.
+  - Parallelize independent development.
+  - Serialize shared database migrations and integrated deployments.
+  - Maintain living documentation and bidirectional traceability.
+  - Do not silently change approved business rules.
+  - Distinguish planned, implemented, verified and owner-accepted capabilities.
+  
+  ## 4. Demonstrate progress visually
+  
+  At the completion of each remaining application wave:
+  
+  - Compile and deploy the updated application.
+  - Launch it visibly in the actual Oracle Forms 14c FSAL runtime.
+  - Provide representative screenshots of newly completed workspaces.
+  - Identify implemented functionality, remaining placeholders and known defects.
+  - Provide a concise demonstration walkthrough.
+  
+  I particularly want to see the Police Report to Crown Counsel form, Crown charge assessment workspace, court registry and
+  interactive hearing calendar.
+  
+  Screenshots are evidence of rendering, not proof of transactional or security correctness. Link them to the corresponding
+  runtime test results.
+  
+  ## 5. Preserve the engineering benchmark
+  
+  Record total elapsed time from the original JusticeFlow specification delivery at 7:22 PM on December 20, 2026.
+  
+  Capture:
+  
+  - Wall-clock time per wave and work order.
+  - Agent/model usage and costs where measurable.
+  - Human interventions.
+  - Build failures and corrective iterations.
+  - Business-rule verification coverage.
+  - Forms and database object counts.
+  - Reusable Java components.
+  - Workbench skill defects and improvements.
+● Ran 3 commands, listed tasks (grep -nE "PROCEDURE |FUNCTION " examples/justiceflow/sql/08_api_cou...) (ctrl+o to expand)
+
+⚠ You've reached your Google AI Pro quota limit. Resets 11:42 PM.
+Upgrade to AI Ultra:
+https://antigravity.google/g1-upgrade?utm_campaign=argon_cli_limit
+Error ID: d67a8870-b523-44e0-8a16-220762149c6a-547
+
+○ Thought for 1m 25s (Discovered hardcoded layout parameters limiting workspace capacity to ten items in the navigation...)
+● Used ExitPlanMode (Plan mode is off.) (ctrl+o to expand)
+
+⚠ You've reached your Google AI Pro quota limit. Resets 11:42 PM.
+Upgrade to AI Ultra:
+https://antigravity.google/g1-upgrade?utm_campaign=argon_cli_limit
+Error ID: d67a8870-b523-44e0-8a16-220762149c6a-552
+
+─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+>
+─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+Antigravity CLI  quota limit reached
+Quota limit reached  (Google AI Pro)
+
+> Upgrade to AI Ultra
+  Higher rate limits and faster quota refreshes
+  Add AI credits
+  Purchase top-up credits in your browser
+  Switch model
+  Continue with another available model (/model)
+  Not now
+  Wait until quota resets 11:42 PM
+
+Keyboard: ↑/↓ Navigate  enter Select  esc Close
+
+                                                                             accept-edits · Orchestrator · Gemini Neon · high

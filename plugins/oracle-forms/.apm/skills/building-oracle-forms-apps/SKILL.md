@@ -69,6 +69,9 @@ Read before use: [tutorial.md](references/tutorial.md) (one build start to finis
 [fallback-tree.md](references/fallback-tree.md), [reports.md](references/reports.md), [acceptance-criteria.md](references/acceptance-criteria.md).
 The interview tree is `assets/interview-tree.json` (diagram: `assets/interview-tree.mmd`, generated).
 
+## Design standard and bounded orchestration
+Before any form ask: what is the user doing, which native pattern fits, is a custom component needed, how is it verified on the real desktop. Read [ui-ux-design-principles.md](references/ui-ux-design-principles.md), [native-forms-interaction-patterns.md](references/native-forms-interaction-patterns.md), [visual-design-system.md](references/visual-design-system.md), [component-selection-guide.md](references/component-selection-guide.md); fill [workspace-design-template.md](assets/workspace-design-template.md) and [component-decision-template.md](assets/component-decision-template.md); gate with `check_ui_design.py`, `layout_lint.py`, `display_env.py`. Work in small orders with safe-execution checks: [orchestration-and-recovery.md](references/orchestration-and-recovery.md).
+
 ## Verification
 
 ```bash

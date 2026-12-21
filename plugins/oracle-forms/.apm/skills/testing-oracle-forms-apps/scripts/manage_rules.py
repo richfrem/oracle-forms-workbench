@@ -182,9 +182,9 @@ def load_results(paths: List[str], prefix: str) -> List[Dict]:
 
 def sql_rule_ids(folders: List[Path], prefix: str) -> Dict[str, List[str]]:
     """Rule IDs named in the SQL (in messages or comments), and in which files. The SQL must name each rule
-    where it enforces it, e.g. '-- CSC-BR-008' next to the check."""
+    where it enforces it, e.g. '-- CSC-BR-008' or '-- JF-SEC-001' next to the check."""
     found: Dict[str, List[str]] = {}
-    pat = re.compile(re.escape(prefix) + r"\d{3}")
+    pat = re.compile(re.escape(prefix) + r"(?:[A-Z]+-)?\d{3}")
     for folder in folders:
         for f in sorted(folder.rglob("*.sql")):
             for rid in set(pat.findall(f.read_text(errors="replace"))):

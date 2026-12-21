@@ -1,0 +1,18 @@
+%% Phases A-F. Blue = deterministic, orange = generative, purple = human gate, green = verified evidence.
+flowchart TD
+  A["Phase A: static and build verification"]:::det --> B["Phase B: deterministic runtime verification"]:::det
+  B --> EV1[("Evidence: logs, results JSON, screenshots")]:::evid
+  B --> C["Phase C: persona simulation"]:::gen
+  C --> D["Phase D: adversarial and boundary simulation"]:::gen
+  C --> E["Phase E: independent defect adjudication"]:::gen
+  D --> E
+  E --> G{"Confirmed defect?"}:::det
+  G -- yes --> F["Phase F: regression conversion and fix"]:::det
+  G -- "no: classify and record" --> L[("Findings register")]:::evid
+  F --> B
+  E --> H["Owner decision on rules, missing requirements, behaviour changes"]:::human
+  B --> AC["Acceptance by the requestor"]:::human
+  classDef det fill:#eef3f8,stroke:#1f4e79,color:#10253a;
+classDef gen fill:#fff4e0,stroke:#b26a00,color:#3d2600;
+classDef human fill:#f3e8ff,stroke:#6b3fa0,color:#2a1245;
+classDef evid fill:#e8f5e9,stroke:#2e7d32,color:#12301a;

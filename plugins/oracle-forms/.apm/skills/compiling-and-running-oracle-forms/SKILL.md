@@ -76,3 +76,7 @@ Verified in WSL: `validate_forms_xml.py` (`xmllint`), `compile_form.py`, `launch
 ## Reports
 
 `scripts/run_report.sh REPORT.xml DB_USER PASSWORD_ENV_VAR [PARAM=VALUE]` builds `.rdf`, compiles `.rep` and renders a PDF without a Reports Server. Failures and fixes: the converting skill's `reports-build-and-run.md`. To publish to `rwservlet`: the testbed skill's `reports-deploy-and-publish.md`.
+
+## Display evidence
+
+Headless (Xvfb) and desktop FSAL render differently; record each with `building-oracle-forms-apps/scripts/display_env.py` and run `layout_lint.py` (`--metric-scale` above 1.0 for a stricter pass). See [visual-design-system.md](../building-oracle-forms-apps/references/visual-design-system.md); styling mechanics stay in [screen-layout-and-sizing.md](references/screen-layout-and-sizing.md).

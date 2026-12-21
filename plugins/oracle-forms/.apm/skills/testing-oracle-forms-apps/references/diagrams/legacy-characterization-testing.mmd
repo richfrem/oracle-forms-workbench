@@ -1,0 +1,14 @@
+%% Discovering existing behaviour when requirements are incomplete.
+flowchart TD
+  IN[("Discovery outputs: documented input contract")]:::evid --> HYP["Candidate behaviours and rules"]:::gen
+  HYP --> OBS["Run legacy app, record observed behaviour"]:::det
+  OBS --> CH[("Characterization tests: observed, not approved")]:::evid
+  CH --> REV{"Observed = intended?"}:::human
+  REV -- yes --> ACC[("Approved acceptance contract")]:::evid
+  REV -- no --> DEF["Record as defect or accepted quirk"]:::human
+  REV -- unknown --> UNK[("Unresolved: needs business owner")]:::evid
+  ACC --> BASE["Regression baseline"]:::det
+  classDef det fill:#eef3f8,stroke:#1f4e79,color:#10253a;
+classDef gen fill:#fff4e0,stroke:#b26a00,color:#3d2600;
+classDef human fill:#f3e8ff,stroke:#6b3fa0,color:#2a1245;
+classDef evid fill:#e8f5e9,stroke:#2e7d32,color:#12301a;

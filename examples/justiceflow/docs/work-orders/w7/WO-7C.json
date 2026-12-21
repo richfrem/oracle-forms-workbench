@@ -1,0 +1,26 @@
+{
+  "id": "WO-7C",
+  "title": "Synthetic PDF/document generator with independent hashes",
+  "budget_minutes": 10,
+  "owns": [
+    "tests/synthetic_docs.py",
+    "tests/test_synthetic_docs.py"
+  ],
+  "reads": [
+    "sub-agents/fixtures-generator.md",
+    "docs/wave-summaries/HANDOFF-wave-7.md"
+  ],
+  "depends_on": [],
+  "acceptance": [
+    "synthetic_docs.py makes deterministic multi-page text PDFs (stdlib only) from a seed and kind",
+    "returns bytes, byte length and sha256 computed independently",
+    "test proves same seed gives identical bytes, different seed differs, correct hash passes and a flipped byte fails",
+    "no network, no database"
+  ],
+  "verify": [
+    "python3",
+    "tests/test_synthetic_docs.py"
+  ],
+  "progress_file": "docs/progress/WO-7C.txt",
+  "model_tier": "cheap"
+}

@@ -176,6 +176,7 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
           SET_CUSTOM_PROPERTY('CTL.BAR', 1, 'STAGES', v_s);
           SET_CUSTOM_PROPERTY('CTL.BAR', 1, 'STATES', LOWER(v_t));
           SET_CUSTOM_PROPERTY('CTL.BAR', 1, 'FONT_SIZE', '12');
+          jf_common.trace_line('PROCESS_BAR ctx=POLICE key=' || :INV.INV_ID || ' states=' || LOWER(v_t));
         END set_bar;
         """)
 

@@ -43,3 +43,13 @@ Still open: visible FSAL launch and screenshots (needs owner for Screen Recordin
 
 ## Update 2 (process bar work order, branch feat/justiceflow-wave7b-process-bars)
 Done: `docs/AGENCY_WORKFLOW_STATE_MAP.md`, `jf_process_api` (sql/22) with 15/15 independent tests, backport proposals, full `orchestrate.sh db` green (0 failed steps; adds wave7_report_dataset_tests and wave7_process_bar_tests). Not done: form integration (ISS-050, design in `checkpoints/wave-7b.json` -> process_bar_forms), headless screenshots, UI regression (an FSAL window was open, so `ui` skipped), LLM persona experiment. Nothing pushed.
+
+## Update 3 - functional close-out (2026-12-21)
+- Crown bar migrated onto `jf_process_api.get_process_bar_by_corr` (ISS-052). All three agency bars use one authoritative API.
+- Headless Forms tests (`tests/test_wave6_interactive.py`): `bar_police`, `bar_inbox`, `bar_files` (select, next, select on page 2, previous, refresh; every drawn bar equals the API answer), `calendar_cycle` (book, move, cancel by real clicks, open slots chosen dynamically, state restored), `calendar_view_only` (non-scheduler cannot book).
+- `tests/wave7_calendar_api_tests.py` 13/13 (overlap refused, unauthorized callers, move, cancel, history). `wave7_process_bar_tests.py` 21/21.
+- Calendar (ISS-053): bean click chooses a time, `proposed` bean state, single-room wide view. Booking works for `JF_N_SCHED_A`; the Registry Clerk is view-only by design.
+- Regression: `orchestrate.sh db` 13/13 steps; `orchestrate.sh ui` 4/4 (fsal_wave5, fsal_wave6, interactive 13/13, dirty_fp).
+- Cosmetic and usability items: `docs/UX_WAVE_BACKLOG.md` (ISS-055). Font scale `JF_FONT_SCALE` default 1.0, 0.75 not approved.
+- NOT done: genuine LLM persona simulations (owner approval requested before starting); skipped-stage bean state; adjourned-without-successor data; desktop visual acceptance (owner only).
+- Skill findings recorded as Wave 10 backlog in `docs/SKILL_BACKPORT_CANDIDATES.md` items 11-18; `building-forms-java-components` was not modified (separate agent, PRs #91 and #93 already on main).

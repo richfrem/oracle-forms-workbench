@@ -102,6 +102,13 @@ public class RobotDriver2 {
 RUNS = [
     {"tag": "nav_click_calendar", "user": "JF_N_REGISTRY", "form": "jf_registry.fmx", "h": 900, "w": 1440,
      "rules": ["JF-UI-003", "JF-UI-001"]},
+    {"tag": "calendar_cycle", "user": "JF_N_SCHED_A", "form": "jf_calendar.fmx", "h": 900, "w": 1440,
+     "rules": ["JF-UI-003"]},   # book -> move -> cancel through real clicks; restores state
+    {"tag": "calendar_view_only", "user": "JF_N_REGISTRY", "form": "jf_calendar.fmx", "h": 900, "w": 1440,
+     "rules": ["JF-UI-003", "JF-SEC-003"]},
+    {"tag": "bar_police", "user": "JF_N_POL_A", "form": "jf_police_report.fmx", "h": 900, "w": 1440, "rules": ["JF-UI-003"]},
+    {"tag": "bar_inbox", "user": "JF_N_REGISTRY", "form": "jf_registry.fmx", "h": 900, "w": 1440, "rules": ["JF-UI-003"]},
+    {"tag": "bar_files", "user": "JF_N_REGISTRY", "form": "jf_registry.fmx", "h": 900, "w": 1440, "rules": ["JF-UI-003"]},
     {"tag": "nav_keyboard", "user": "JF_N_REGISTRY", "form": "jf_registry.fmx", "h": 900, "w": 1440,
      "rules": ["JF-UI-003"]},
     {"tag": "nav_capacity_480", "user": "JF_N_REGISTRY", "form": "jf_registry.fmx", "h": 480, "w": 1440,
@@ -123,6 +130,11 @@ TYPED = ["VK_J", "VK_F", "VK_U", "VK_I", "VK_4", "VK_0", "VK_4"]  # "jfui404"
 # Forms alert buttons (Save / Discard / Cancel), measured on the 1440x900 screenshot.
 COURT_REF_DX, COURT_REF_DY = 800 - 3, 607 - 99
 ALERT_BTN = {"discard": (717 - 3, 497 - 99), "cancel": (812 - 3, 497 - 99)}  # alert buttons, from rail origin
+CAL_CELL_DX, CAL_CELL_DY = 567, 387     # empty 13:00 cell in the Day calendar bean
+CAL_BOOK_DX, CAL_BOOK_DY = 794, 567    # "Book selected time" button
+CAL_MOVE_DX, CAL_CANCEL_DX = 985, 1168
+CAL_REASON_DX, CAL_REASON_DY = 1047, 529
+TODAY_PREFIX = ""   # chosen-time trace is "YYYY-MM-DD HH:MM PST"; matched by time-of-day only
 EXTRA = {}  # per-tag side evidence for judge()
 
 
@@ -246,6 +258,17 @@ def interact(spec, shot_prefix):
         if tag == "nav_click_calendar":
             x, y = nav_xy(3, minx, miny)  # Dashboard, Work queue, Registry, Calendar
             notes.append(robot(["click", str(x), str(y)]))
+        elif tag.startswith("bar_"):
+            time.sleep(3.0)
+            if tag == "bar_files":
+                notes.append(robot(["click", str(minx + 447), str(miny + 102)]))   # Court files tab
+                time.sleep(3.0)
+            for dx, dy, what in ((267, 265, "select row 2"), (1119, 197, "next page"), (267, 265, "select row 2 on page 2"),
+                                 (1028, 197, "previous page"), (1213, 197, "refresh")):
+                notes.append(what + ": " + robot(["click", str(minx + dx), str(miny + dy)]))
+                time.sleep(2.5)
+        elif tag in ("calendar_cycle", "calendar_view_only"):
+            drive_calendar(tag, minx, miny, notes)
         elif tag == "nav_keyboard":
             notes.append("focus: keyboard only (Alt+W, N = Workspaces > Navigation rail, then Down/Enter)")
             notes.append(robot(["chord", "VK_ALT", "VK_W"]))
@@ -273,6 +296,103 @@ def interact(spec, shot_prefix):
     return trace(), notes
 
 
+def open_slots_local():
+    """Two open 30-minute local start minutes (first and last) for today in the scheduler's first room, from the API."""
+    import w7_lib as w
+    v = w.must("JF_N_SCHED_A", """SET SERVEROUTPUT ON
+DECLARE v_c NUMBER; v_ids jf_api.jf_types.t_num_tab; v_codes jf_api.jf_types.t_vc2_tab; v_names jf_api.jf_types.t_vc2_tab;
+ v_types jf_api.jf_types.t_vc2_tab; v_oc NUMBER; v_su jf_api.jf_types.t_vc2_tab; v_sl jf_api.jf_types.t_vc2_tab; v_lo NUMBER; v_hi NUMBER;
+BEGIN
+  jf_api.jf_workspace_api.list_location_rooms(v_c, v_ids, v_codes, v_names, v_types);
+  jf_api.jf_workspace_api.list_open_slots(v_ids(1), TRUNC(SYSDATE), 30, v_oc, v_su, v_sl);
+  FOR i IN 1 .. v_oc LOOP
+    v_hi := TO_NUMBER(SUBSTR(v_sl(i), 12, 2)) * 60 + TO_NUMBER(SUBSTR(v_sl(i), 15, 2));
+    IF v_hi BETWEEN 540 AND 960 THEN
+      IF v_lo IS NULL THEN DBMS_OUTPUT.PUT_LINE('OUT:a=' || v_hi); v_lo := v_hi; END IF;
+      DBMS_OUTPUT.PUT_LINE('OUT:b=' || v_hi);
+    END IF;
+  END LOOP;
+END;""", "a", "b")
+    a, b = int(v["a"]), int(v["b"])
+    if b - a < 60:
+        raise RuntimeError(f"not enough open time today for a move test: {a}..{b}")
+    return a, b
+
+
+def cal_y(miny, start_min):
+    """Screen y of a time cell (calibrated: 13:00 -> rail_y + 387, 85 px per 180 minutes)."""
+    return miny + CAL_CELL_DY + round((start_min - 780) * 85 / 180)
+
+
+def hhmm(m):
+    return f"{m // 60:02d}:{m % 60:02d}"
+
+
+def drive_calendar(tag, minx, miny, notes):
+    a_min, b_min = open_slots_local()
+    notes.append(f"open slots chosen dynamically: {hhmm(a_min)} and {hhmm(b_min)}")
+    time.sleep(2.0)
+    cx = minx + CAL_CELL_DX
+
+    def click_time(m, expect):
+        notes.append(robot(["click", str(cx), str(cal_y(miny, m))]))
+        wait_for(lambda t: expect in t, 12)
+
+    def type_reason():
+        notes.append(robot(["click", str(minx + CAL_REASON_DX), str(miny + CAL_REASON_DY)]))
+        notes.append(robot(["key", "VK_T", "VK_E", "VK_S", "VK_T"]))
+
+    def press(dx, dy, expect):
+        notes.append(robot(["click", str(minx + dx), str(miny + dy)]))
+        wait_for(lambda t: expect in t, 15)
+
+    if tag == "calendar_view_only":
+        click_time(a_min, "CALENDAR_VIEW_ONLY")
+        press(CAL_BOOK_DX, CAL_BOOK_DY, "CALENDAR_BOOK")   # disabled button: expected to do nothing
+        time.sleep(2.0)
+        return
+    click_time(a_min, f"CALENDAR_TIME_CHOSEN {TODAY_PREFIX}")
+    press(CAL_BOOK_DX, CAL_BOOK_DY, "CALENDAR_BOOK hearing=")
+    time.sleep(2.0)
+    click_time(a_min, "CALENDAR_BOOKING_PICKED")
+    click_time(b_min, f"CALENDAR_TIME_CHOSEN {TODAY_PREFIX}{hhmm(b_min)}")
+    type_reason()
+    press(CAL_MOVE_DX, CAL_BOOK_DY, "CALENDAR_MOVE booking=")
+    time.sleep(2.0)
+    click_time(b_min, "CALENDAR_BOOKING_PICKED")
+    type_reason()
+    press(CAL_CANCEL_DX, CAL_BOOK_DY, "CALENDAR_CANCEL booking=")
+    time.sleep(2.0)
+
+
+BAR_USER = {"bar_police": "JF_N_POL_A", "bar_inbox": "JF_N_REGISTRY", "bar_files": "JF_N_REGISTRY"}
+
+
+def judge_bars(tag, t):
+    """Every bar the form drew must equal the authoritative API answer, selection/paging/refresh must change or repeat the
+    key as expected, and no row may be drawn from a stale previous selection."""
+    import re as _re
+    import wave7_process_bar_tests as bt
+    rows = []
+    for ln in t.splitlines():
+        m = _re.search(r"PROCESS_BAR ctx=(\w+) key=(\d+) states=(\S+)", ln)
+        if m and (not rows or rows[-1] != m.groups()):   # the form draws twice on load: collapse immediate repeats
+            rows.append(m.groups())
+    if len(rows) < 4:
+        return False, f"only {len(rows)} bar draws"
+    user = BAR_USER[tag]
+    bad = []
+    for ctx, key, states in rows:
+        out = bt.bar(user, ctx, key)[1]
+        parsed = bt.parse(out)
+        if not parsed or ",".join(parsed[1]).replace(",", "|") != states:
+            bad.append((ctx, key, states, parsed and parsed[1]))
+    keys = [k for _c, k, _s in rows]
+    changed = len(set(keys)) >= 3          # row 1, row 2 and page-2 rows are different records
+    why = f"{len(rows)} draws, keys={keys}, mismatches={bad}"
+    return (not bad) and changed, why
+
+
 def pos(t, needle):
     i = t.find(needle)
     return i if i >= 0 else 10**9
@@ -295,6 +415,16 @@ def judge(tag, t):
     elif tag == "signout_dirty":
         ok = (pos(t, "NAV_PROMPT SIGNOUT") < pos(t, "NAV_CANCEL SIGNOUT") < 10**9
               and "SIGNOUT_CLEARED" not in t and ex.get("ink_typed", 0) >= 30)
+    elif tag.startswith("bar_"):
+        ok, why = judge_bars(tag, t)
+        print("   bars:", why)
+        ok = ok and not errs
+    elif tag == "calendar_cycle":
+        i = [pos(t, k) for k in ("CALENDAR_TIME_CHOSEN", "CALENDAR_BOOK hearing=", "CALENDAR_BOOKING_PICKED",
+                                 "CALENDAR_MOVE booking=", "CALENDAR_CANCEL booking=")]
+        ok = i == sorted(i) and max(i) < 10**9 and not errs
+    elif tag == "calendar_view_only":
+        ok = "CALENDAR_VIEW_ONLY" in t and "CALENDAR_BOOK" not in t and "CALENDAR_TIME_CHOSEN" not in t and not errs
     elif tag == "nav_click_calendar":
         ok = "NAV_SWITCH target=jf_calendar" in t and any("nav=SCHEDULER" in s for s in starts[1:])
     elif tag == "nav_keyboard":
@@ -309,7 +439,7 @@ def main():
     ap.add_argument("--only")
     args = ap.parse_args()
     sel = {s.strip() for s in args.only.split(",")} if args.only else None
-    runs = [r for r in RUNS if not sel or r["tag"] in sel]
+    runs = [r for r in RUNS if (r["tag"] in sel if sel else not r.get("opt_in"))]
     SHOT_DIR.mkdir(parents=True, exist_ok=True)
     RESULTS_PATH.parent.mkdir(parents=True, exist_ok=True)
     pwd = base.SETTINGS["JFLOW_TEST_PASSWORD"]

@@ -153,6 +153,27 @@ def main() -> int:
         check("police_cannot_read_referral_bar", "ORA-20100" in out and "BAR|" not in out, "denied")
     else:
         check("referral_pending_bar_has_only_referral_current", False, "no pending referral in data")
+    # By-correlation entry point (case workspace): must equal the by-key result and keep the same isolation
+    corr = d.scalar("ADMIN", "SELECT MIN(correlation_id) FROM jf_sec.jf_workflow_event WHERE aggregate_name = 'PROSECUTION_CASE'")
+    if corr:
+        def bc(user, ctx, c):
+            return d.run(user, f"""SET SERVEROUTPUT ON
+DECLARE s VARCHAR2(400); t VARCHAR2(400); x VARCHAR2(400); BEGIN
+jf_api.jf_process_api.get_process_bar_by_corr('{ctx}', '{c}', s, t, x); DBMS_OUTPUT.PUT_LINE('BC|' || s || '|' || t); END;
+/""")
+        got = None
+        for u in ("JF_N_CROWN_A", "JF_C_CROWN_A", "JF_N_CROWN_SUP", "JF_C_CROWN_SUP"):
+            o = bc(u, "CROWN", corr)
+            if "BC|Intake|Assessment|Supervisory Review|Release|Prosecution|" in o:
+                got = o
+                break
+        check("crown_bar_by_correlation_returns_authoritative_stages", got is not None, "ok" if got else "no crown persona could read it")
+        o = bc("JF_N_POL_A", "CROWN", corr)
+        check("police_cannot_read_crown_bar_by_correlation", "ORA-20100" in o and "BC|" not in o, "denied")
+        o = bc("JF_N_CROWN_A", "CROWN", "NO-SUCH-CORRELATION")
+        check("unknown_correlation_denied_uniformly", "ORA-20100" in o and "BC|" not in o, "denied")
+    else:
+        check("crown_bar_by_correlation_returns_authoritative_stages", False, "no prosecution event in data")
     failed = [n for n, ok in RESULTS if not ok]
     print(f"SUMMARY wave7_process_bar_tests: {len(RESULTS) - len(failed)} passed, {len(failed)} failed")
     return 1 if failed else 0

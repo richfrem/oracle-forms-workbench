@@ -2,17 +2,23 @@
  "wave": "7B",
  "branch": "feat/justiceflow-wave7b-process-bars",
  "base": "9df78ba",
- "status": "partial; process bar data layer done, form integration and LLM persona experiment not done",
+ "status": "functional work complete and regression green; LLM persona simulations awaiting owner approval; not pushed",
  "done": {
   "ISS-044": "resolved: wave6_api 25/25, wave6_casework 19/19; tests page through all rows, no-availability probe date moved to 2027-06-30; no assertion or policy weakened",
   "demo_rerun_13": "docs/DEMO_DATA_VERIFICATION.md; verifier A2 13/13 match, all 48 match, 0 mismatch; original failure causes recorded",
-  "reports": "sql/20 deployed and in install.sh; dataset tests 8/8; six flat-table layouts render real PDFs, reports/run_reports.py 6/6 (rows printed, refs present, no other-region refs, hash, meta denial, single-use token)"
+  "reports": "sql/20 deployed and in install.sh; dataset tests 8/8; six flat-table layouts render real PDFs, reports/run_reports.py 6/6 (rows printed, refs present, no other-region refs, hash, meta denial, single-use token)",
+  "crown_bar_migration": "ISS-052 resolved: jf_process_api.get_process_bar_by_corr; load_workspace uses it; 3 new API tests",
+  "process_bars_in_forms": "Police RCC, Court files, Referral inbox beans at top of content; status columns coloured to match; trace PROCESS_BAR ctx key states",
+  "process_bar_headless_ui": "bar_police, bar_inbox, bar_files: select row, next page, select on page 2, previous, refresh; every drawn bar equals the API answer (mismatches=[])",
+  "calendar": "ISS-053: bean click chooses time, wide single-room view; calendar_cycle (book, move, cancel via clicks) and calendar_view_only pass; wave7_calendar_api_tests 13/13 incl. overlap refusal and unauthorized callers",
+  "regression": "orchestrate.sh db 13/13 steps; ui see run ledger E015"
  },
  "not_done": {
-  "fsal_visible_launch_and_screenshots": "not started. Skill rule: screenshots need macOS Screen Recording, which only the owner may grant; launch needs the owner to keep hands off. Ask the owner for screenshots or permission, then run one FSAL at a time.",
-  "llm_persona_experiment": "not started (quota). Spec: 1-2 personas, bounded scenario, agent chooses next permitted action, adjudicate independently, convert confirmed defects to deterministic tests first; do not invent defects.",
-  "report_layout_polish": "flat tables only: no grouping, charts, colour states; ROOM_UTILIZATION detail refs weak (room codes)",
-  "regression_rerun": "full orchestrated db run not repeated after the 7B changes; only wave6_api, wave6_casework, wave7_report_dataset_tests, wave7_slice (earlier), verifier were run"
+  "llm_persona_simulations": "awaiting owner approval to start",
+  "fsal_desktop_visual_acceptance": "owner only",
+  "font_scale": "0.75 trial awaiting owner decision",
+  "skipped_stage_state": "no bean state; documented",
+  "ux_wave": "docs/UX_WAVE_BACKLOG.md"
  },
  "remote": "nothing pushed or merged (needs new owner approval)",
  "owner_acceptance": "none claimed",
@@ -24,9 +30,7 @@
    "skill backport proposals appended to docs/SKILL_BACKPORT_CANDIDATES.md"
   ],
   "not_done": [
-   "JfProcessBar beans on jf_police_report and jf_registry (and migration of jf_home) - needs layout work: stacked canvases are full (cards to y=460 of 460); proposed: police list_block 5->3 rows (frees 56 px) with bar card at y=138..186, then detail cards unchanged; registry similar; set properties in show_inv_detail / registry detail loaders via jf_process_api; clear on no selection; page_size 5->3 in fill_block",
-   "headless FSAL screenshots, stale-state-on-navigation form test, regression of the existing Crown bar (form untouched so unchanged)",
-   "component extension: skipped state (optional)"
+   "skipped state in bean (optional)"
   ],
   "regression": "orchestrate.sh db: 0 failed steps, run.pOpYKl (includes the two new wave7 suites). orchestrate.sh ui: SKIPPED because an FSAL window is already open (owner session); forms were not changed, so the previous UI result stands but is not re-verified"
  }

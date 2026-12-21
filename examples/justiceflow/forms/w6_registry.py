@@ -227,7 +227,7 @@ def fill_block(proc: str, block: str, call: str, cols: Sequence[Tuple[str, str]]
             FIRST_RECORD;
           END IF;
           :CTL.BUSY := 'N';
-          :CTL.STATUS_PILL := 'Ready';
+          :CTL.STATUS_PILL := NULL;
           {after}
 {empty_block}        EXCEPTION
           WHEN OTHERS THEN
@@ -434,6 +434,7 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
           SET_CUSTOM_PROPERTY('CTL.BAR_I', 1, 'STAGES', v_s);
           SET_CUSTOM_PROPERTY('CTL.BAR_I', 1, 'STATES', LOWER(v_t));
           SET_CUSTOM_PROPERTY('CTL.BAR_I', 1, 'FONT_SIZE', '12');
+          jf_common.trace_line('PROCESS_BAR ctx=COURT_RECEIPT key=' || :INBOX.RECEIPT_ID || ' states=' || LOWER(v_t));
           IF :INBOX.RECEIPT_ID IS NULL THEN
             :CTL.D_STATUS   := NULL;
             :CTL.D_VERSION  := NULL;
@@ -588,6 +589,7 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
           SET_CUSTOM_PROPERTY('CTL.BAR', 1, 'STAGES', v_s);
           SET_CUSTOM_PROPERTY('CTL.BAR', 1, 'STATES', LOWER(v_t));
           SET_CUSTOM_PROPERTY('CTL.BAR', 1, 'FONT_SIZE', '12');
+          jf_common.trace_line('PROCESS_BAR ctx=COURT key=' || :FILES.FILE_ID || ' states=' || LOWER(v_t));
         END show_file_detail;
         """)
 

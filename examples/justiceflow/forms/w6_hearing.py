@@ -448,7 +448,7 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
             END LOOP;
           END IF;
           :CTL.BUSY := 'N';
-          :CTL.STATUS_PILL := 'Ready';
+          :CTL.STATUS_PILL := NULL;
           IF v_n = 0 THEN
             jf_common.set_status('No hearings in this period and none waiting for a time.');
           END IF;

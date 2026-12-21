@@ -35,3 +35,13 @@ Target skills: `building-oracle-forms-apps` (UX/architecture reference) and `bui
 8. **Native vs custom:** use native Forms items when the content is a single status or a short list; use the process bar when the stage sequence itself is the point and there are at least four stages. Always keep the plain status text item (the bar is not the only cue).
 9. **Layout lesson:** reserve the bar's vertical space in the template for every workspace from the start; retrofitting a 40 px bar into a full-height form needs list rows or cards to shrink.
 10. **Testing pattern:** expected states come from the generated journey's planned stage plus an independent read-only view (not from the code under test).
+
+## Wave 7B additions (Wave 10 backlog; `building-forms-java-components` left untouched while the separate Antigravity agent works)
+11. **Bean events must be consumed, not just emitted.** The calendar bean sent `START_MIN` but the form ignored it, so slots could not be chosen. Skill test: every bean event parameter has a form handler and a headless click test that asserts the downstream trace.
+12. **Disabled buttons need a reason.** Role-gated buttons that merely grey out look like defects (owner reported it twice). Template: a status message naming the missing role on the first blocked attempt.
+13. **Usability gate before persona simulation:** visual (readable, unclipped), interaction (select, navigate, complete), business outcome (authorised DB result). A scheduler that cannot be operated invalidates the business simulation.
+14. **Dynamic test data:** UI mutation tests must choose open slots from the API and restore state (book, move, cancel) instead of hard-coding times.
+15. **Trace line per visual refresh** (`PROCESS_BAR ctx key states`) lets headless tests compare what the form drew with the authoritative API without reading pixels.
+16. **Calibrated pixel offsets from a landmark** (rail origin) work for Robot clicks but must be re-measured after any layout change; keep them in one table and fail loudly (assert the trace) when a click lands in the wrong cell.
+17. **Bean `proposed`/chosen state** is a general scheduler need (preview of an unconfirmed selection); belongs in the component catalogue with an explicit text tag, not colour alone.
+18. **Measured text clipping check** (real client metrics) is still missing from the layout lint; geometric estimates pass while the Retina client clips.

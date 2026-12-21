@@ -16,6 +16,15 @@ CREATE OR REPLACE PACKAGE jf_api.jf_process_api AUTHID DEFINER AS
     o_states   OUT VARCHAR2,
     o_detail   OUT VARCHAR2
   );
+  -- Same data keyed by the shared correlation id (case workspace). The key is resolved inside the caller's own
+  -- context tables, so another agency's record is not found and gets the uniform denial.
+  PROCEDURE get_process_bar_by_corr(
+    p_context  IN  VARCHAR2,
+    p_corr_id  IN  VARCHAR2,
+    o_stages   OUT VARCHAR2,
+    o_states   OUT VARCHAR2,
+    o_detail   OUT VARCHAR2
+  );
 END jf_process_api;
 /
 
@@ -194,6 +203,32 @@ CREATE OR REPLACE PACKAGE BODY jf_api.jf_process_api AS
       deny(v_user, 'PROCBAR_CONTEXT', p_key_id);
     END IF;
   END get_process_bar;
+
+  PROCEDURE get_process_bar_by_corr(
+    p_context  IN  VARCHAR2,
+    p_corr_id  IN  VARCHAR2,
+    o_stages   OUT VARCHAR2,
+    o_states   OUT VARCHAR2,
+    o_detail   OUT VARCHAR2
+  ) IS
+    v_user VARCHAR2(128) := UPPER(SYS_CONTEXT('USERENV', 'SESSION_USER'));
+    v_ctx  VARCHAR2(20) := UPPER(p_context);
+    v_id   NUMBER;
+  BEGIN
+    BEGIN
+      IF v_ctx = 'POLICE' THEN
+        SELECT i.investigation_id INTO v_id FROM jf_data.jf_police_investigation i WHERE i.correlation_id = p_corr_id FETCH FIRST 1 ROWS ONLY;
+      ELSIF v_ctx = 'CROWN' THEN
+        SELECT c.case_id INTO v_id FROM jf_data.jf_prosecution_case c WHERE c.correlation_id = p_corr_id FETCH FIRST 1 ROWS ONLY;
+      ELSIF v_ctx = 'COURT' THEN
+        SELECT f.court_file_id INTO v_id FROM jf_data.jf_court_file f WHERE f.correlation_id = p_corr_id FETCH FIRST 1 ROWS ONLY;
+      ELSE
+        deny(v_user, 'PROCBAR_CONTEXT', NULL);
+      END IF;
+    EXCEPTION WHEN NO_DATA_FOUND THEN deny(v_user, 'PROCBAR_CORR_DENIED', NULL);
+    END;
+    get_process_bar(v_ctx, v_id, o_stages, o_states, o_detail);
+  END get_process_bar_by_corr;
 
 END jf_process_api;
 /

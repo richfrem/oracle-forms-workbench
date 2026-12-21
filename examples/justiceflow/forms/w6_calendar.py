@@ -71,18 +71,18 @@ FORM_FILE = "jf_calendar_fmb.xml"
 BEAN_CLASS = "jf.components.JfSchedulerCalendar"
 TOP_Y = 146           # toolbar card
 MID_Y = 216           # middle row
-LEFT_W = 640
-OPEN_X = MAIN_X + LEFT_W + 8
-OPEN_W = 190
-BEAN_X = OPEN_X + OPEN_W + 8
-BEAN_W = MAIN_X + MAIN_W - BEAN_X
-MID_H = 310
+BEAN_X = MAIN_X
+BEAN_W = 700                      # the calendar is the main working surface (left, large)
+RX = MAIN_X + BEAN_W + 8          # right column: hearings lists
+RW = MAIN_W - BEAN_W - 8
+MID_H = 318
 ACT_Y = MID_Y + MID_H + 8       # actions card (534 .. 630)
 ACT_H = 96
 DOCKET_ROWS = 5
 UNSCH_ROWS = 4
-SLOT_DOC_H = HEAD_Y + DOCKET_ROWS * LIST_PITCH + 8      # 162
+SLOT_DOC_H = HEAD_Y + DOCKET_ROWS * LIST_PITCH + 8      # 170
 UNSCH_Y = MID_Y + SLOT_DOC_H + 8
+UNSCH_H = MID_Y + MID_H - UNSCH_Y
 
 
 def build(theme_vas: List[ET.Element]) -> ET.Element:
@@ -101,6 +101,9 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
     hidden_item(ctl, "PAGE_NO_U", "Number", 6, "1")
     hidden_item(ctl, "SEL_DUR", "Number", 6)
     hidden_item(ctl, "SEL_BKID", "Number", 12)
+    hidden_item(ctl, "BOOKINGS_TXT", "Char", 32000)
+    hidden_item(ctl, "CHOSE_MIN", "Number", 6)
+    hidden_item(ctl, "OPEN_INFO", "Char", 200)
 
     # ---- toolbar: room, day navigation, day label ----------------------------------------------
     card_rect(cv, "R_TOP", MAIN_X, TOP_Y, MAIN_W, 62)
@@ -117,40 +120,36 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
                  BackColor=C_WHITE, ForegroundColor=C_NAVY)
 
     # ---- Hearings in view ----------------------------------------------------------------------
-    section_card(cv, "R_DOCKET", "Hearings in view", MAIN_X, MID_Y, LEFT_W, SLOT_DOC_H)
+    section_card(cv, "R_DOCKET", "Hearings in view", RX, MID_Y, RW, SLOT_DOC_H)
     list_block(form, "DOCKET", DOCKET_ROWS, [
-        ("FILE_REF", "Court file", 16, 140, 80),
-        ("HTYPE", "Hearing", 162, 130, 40),
-        ("STATUS", "Status", 298, 78, 30),
-        ("ROOM_NAME", "Room", 382, 80, 60),
-        ("STARTS", "Starts", 468, 80, 30),
-        ("ENDS", "Ends", 554, 50, 10),
-    ], MAIN_X, MID_Y + HEAD_Y, "CV",
+        ("FILE_REF", "Court file", 16, 124, 80),
+        ("HTYPE", "Hearing", 144, 112, 40),
+        ("STATUS", "Status", 260, 84, 30),
+        ("STARTS", "Starts", 348, 72, 30),
+    ], RX, MID_Y + HEAD_Y, "CV",
         hidden=[("HEARING_ID",), ("BOOKING_ID",), ("BOOKING_VER",), ("HEARING_VER",),
-                ("START_FULL", "Char", 40), ("END_FULL", "Char", 40)],
+                ("START_FULL", "Char", 40), ("END_FULL", "Char", 40), ("ROOM_NAME", "Char", 60),
+                ("ENDS", "Char", 10)],
         on_select="on_docket_select('Y');")
 
     # ---- Unscheduled hearings ------------------------------------------------------------------
-    section_card(cv, "R_UNSCH", "Unscheduled hearings", MAIN_X, UNSCH_Y, LEFT_W, 140)
-    pager_buttons(ctl, "U", "load_unsch", "PAGE_NO_U", "PAGE_INFO_U", MAIN_X + LEFT_W - 16, UNSCH_Y + 4, "CV",
-                  info_w=170, with_refresh=False)
+    section_card(cv, "R_UNSCH", "Unscheduled", RX, UNSCH_Y, RW, UNSCH_H)
+    pager_buttons(ctl, "U", "load_unsch", "PAGE_NO_U", "PAGE_INFO_U", RX + RW - 16, UNSCH_Y + 4, "CV",
+                  info_w=100, with_refresh=False)
     list_block(form, "UNSCH", UNSCH_ROWS, [
-        ("FILE_REF", "Court file", 16, 140, 80),
-        ("HTYPE", "Hearing", 162, 150, 40),
-        ("DURATION", "Minutes", 318, 70, 6, "Number"),
-        ("STATUS", "Status", 394, 100, 30),
-    ], MAIN_X, UNSCH_Y + HEAD_Y, "CV", hidden=[("HEARING_ID",), ("HEARING_VER",)],
+        ("FILE_REF", "Court file", 16, 150, 80),
+        ("HTYPE", "Hearing", 170, 100, 40),
+        ("DURATION", "Min", 274, 40, 6, "Number"),
+        ("STATUS", "Status", 318, 100, 30),
+    ], RX, UNSCH_Y + HEAD_Y, "CV", hidden=[("HEARING_ID",), ("HEARING_VER",)],
         on_select="on_unsch_select('Y');")
 
-    # ---- Open times ----------------------------------------------------------------------------
-    section_card(cv, "R_OPEN", "Open times", OPEN_X, MID_Y, OPEN_W, MID_H)
-    display_item(ctl, "OPEN_INFO", OPEN_X + 16, MID_Y + 30, OPEN_W - 32, h=50, length=200, MultiLine="true",
-                 ForegroundColor=C_MUTED, BackColor=C_WHITE, WrapStyle="Word")
-    slots = tlist(ctl, "OPEN_SLOT", OPEN_X + 16, MID_Y + 86, OPEN_W - 32, MID_H - 86 - 12, "CV")
-    trigger(slots, "WHEN-LIST-CHANGED", "on_slot_pick;")
+    # Open times: the calendar replaces the visible list; the list is kept as the (non-displayed) set of legal starts
+    slots = el(ctl, "Item", Name="OPEN_SLOT", ItemType="List Item", ListStyle="Tlist", DataType="Char", MaximumLength=60)
+    el(slots, "ListItemElement", Index="1", Name="-", Value="-")
 
     # ---- Calendar bean (extra picture; the lists above are the fallback) -----------------------
-    section_card(cv, "R_BEAN", "Day calendar", BEAN_X, MID_Y, BEAN_W, MID_H)
+    section_card(cv, "R_BEAN", "Day calendar - click an open time to choose it", BEAN_X, MID_Y, BEAN_W, MID_H)
     bean_item(ctl, "CAL", BEAN_CLASS, BEAN_X + 8, MID_Y + 32, BEAN_W - 16, MID_H - 40, code="""
         DECLARE
           v_params ParamList;
@@ -158,6 +157,7 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
           v_id     VARCHAR2(60);
           v_lane   VARCHAR2(120);
           v_val    VARCHAR2(40);
+          v_min    VARCHAR2(20);
         BEGIN
           v_params := GET_PARAMETER_LIST(:SYSTEM.CUSTOM_ITEM_EVENT_PARAMETERS);
           IF :SYSTEM.CUSTOM_ITEM_EVENT = 'BOOKING_SELECTED' THEN
@@ -165,13 +165,16 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
             pick_booking(TO_NUMBER(v_id));
           ELSIF :SYSTEM.CUSTOM_ITEM_EVENT = 'SLOT_SELECTED' THEN
             GET_PARAMETER_ATTR(v_params, 'LANE', v_type, v_lane);
+            GET_PARAMETER_ATTR(v_params, 'START_MIN', v_type, v_min);
             v_val := find_room(v_lane);
             IF v_val IS NULL THEN
               jf_common.set_status('Ignored a calendar click on an unknown room.');
             ELSE
-              :CTL.ROOM := v_val;
-              load_open;
-              jf_common.set_status('Room chosen. Pick an open time.');
+              IF v_val <> NVL(:CTL.ROOM, '0') THEN
+                :CTL.ROOM := v_val;
+                load_docket;
+              END IF;
+              pick_time(TO_NUMBER(v_min));
             END IF;
           ELSE
             jf_common.set_status('Ignored an unrecognised calendar event.');
@@ -189,7 +192,7 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
     display_item(ctl, "SEL_HR_TXT", MAIN_X + 400, ACT_Y + 24, 300, h=22, length=200, prompt="Hearing selected in Unscheduled hearings",
                  BackColor=C_WHITE, ForegroundColor=C_NAVY)
     text_item(ctl, "REASON", MAIN_X + 712, ACT_Y + 24, 424, "Reason (required to move or cancel)", length=400, h=22)
-    display_item(ctl, "CHOSEN_TXT", MAIN_X + 16, ACT_Y + 66, 372, h=22, length=60, prompt="Open time chosen (court local time)",
+    display_item(ctl, "CHOSEN_TXT", MAIN_X + 16, ACT_Y + 66, 372, h=22, length=60, prompt="Time chosen on the calendar (court local time)",
                  BackColor=C_WHITE, ForegroundColor=C_NAVY)
     push_button(ctl, "BTN_PRIMARY", "Book selected time", MAIN_X + MAIN_W - 16 - 160 - 8 - 190 - 8 - 176, ACT_Y + 58,
                 w=176, h=30, role="PRIMARY", **PRIMARY, code="do_book;")
@@ -215,6 +218,19 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
         END short_room;
         """)
 
+    program_unit(form, "ROOM_LANE", """
+        FUNCTION room_lane RETURN VARCHAR2 IS
+          v_n NUMBER := GET_LIST_ELEMENT_COUNT('CTL.ROOM');
+        BEGIN
+          FOR k IN 1 .. v_n LOOP
+            IF GET_LIST_ELEMENT_VALUE('CTL.ROOM', k) = :CTL.ROOM THEN
+              RETURN SUBSTR(REPLACE(REPLACE(short_room(GET_LIST_ELEMENT_LABEL('CTL.ROOM', k)), '|', ' '), '~', ' '), 1, 60);
+            END IF;
+          END LOOP;
+          RETURN :CTL.LANES_TXT;
+        END room_lane;
+        """)
+
     program_unit(form, "LANE_OF", """
         FUNCTION lane_of(p_rooms IN VARCHAR2) RETURN NUMBER IS
           v_rest VARCHAR2(500) := p_rooms || ',';
@@ -224,6 +240,9 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
           v_pos  NUMBER;
           v_sub  VARCHAR2(500);
         BEGIN
+          IF NVL(TO_NUMBER(:CTL.ROOM), 0) <> 0 THEN
+            RETURN 0;   -- single-room view: one wide lane
+          END IF;
           WHILE v_rest IS NOT NULL LOOP
             v_p := INSTR(v_rest, ',');
             v_el := short_room(TRIM(SUBSTR(v_rest, 1, v_p - 1)));
@@ -266,12 +285,18 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
 
     program_unit(form, "SET_BEAN", """
         PROCEDURE set_bean(p_bookings IN VARCHAR2) IS
+          v_lanes VARCHAR2(400) := :CTL.LANES_TXT;
         BEGIN
+          :CTL.BOOKINGS_TXT := p_bookings;
+          :CTL.CHOSE_MIN := NULL;
+          IF NVL(TO_NUMBER(:CTL.ROOM), 0) <> 0 THEN
+            v_lanes := room_lane;
+          END IF;
           SET_CUSTOM_PROPERTY('CTL.CAL', 1, 'TITLE', 'Hearings');
           SET_CUSTOM_PROPERTY('CTL.CAL', 1, 'DATE_RANGE', TO_CHAR(TO_DATE(:CTL.DAY, 'YYYY-MM-DD'), 'FMDy YYYY-MM-DD'));
           SET_CUSTOM_PROPERTY('CTL.CAL', 1, 'TIMEZONE', :CTL.TZ_LABEL);
           SET_CUSTOM_PROPERTY('CTL.CAL', 1, 'FONT_SIZE', '11');
-          SET_CUSTOM_PROPERTY('CTL.CAL', 1, 'LANES', :CTL.LANES_TXT);
+          SET_CUSTOM_PROPERTY('CTL.CAL', 1, 'LANES', v_lanes);
           SET_CUSTOM_PROPERTY('CTL.CAL', 1, 'BOOKINGS', p_bookings);
           SET_CUSTOM_PROPERTY('CTL.CAL', 1, 'SELECTED_ID', TO_CHAR(:CTL.SEL_BKID));
           jf_common.trace_line('CALENDAR_BEAN lanes=' || SUBSTR(:CTL.LANES_TXT, 1, 120)
@@ -280,6 +305,24 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
           WHEN OTHERS THEN
             jf_common.trace_line('CALENDAR_BEAN_UNAVAILABLE');
         END set_bean;
+        """)
+
+    program_unit(form, "REFRESH_MARKER", """
+        PROCEDURE refresh_marker IS
+          v_b VARCHAR2(32000) := :CTL.BOOKINGS_TXT;
+        BEGIN
+          IF :CTL.CHOSE_MIN IS NOT NULL AND NVL(TO_NUMBER(:CTL.ROOM), 0) <> 0 THEN
+            IF v_b IS NOT NULL THEN
+              v_b := v_b || '|';
+            END IF;
+            v_b := v_b || 'SEL~0~' || TO_CHAR(:CTL.CHOSE_MIN) || '~' || TO_CHAR(:CTL.CHOSE_MIN + NVL(:CTL.SEL_DUR, 30))
+                   || '~proposed~Chosen time';
+          END IF;
+          SET_CUSTOM_PROPERTY('CTL.CAL', 1, 'BOOKINGS', v_b);
+        EXCEPTION
+          WHEN OTHERS THEN
+            NULL;
+        END refresh_marker;
         """)
 
     program_unit(form, "LOAD_OPEN", """
@@ -291,6 +334,8 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
         BEGIN
           CLEAR_LIST('CTL.OPEN_SLOT');
           :CTL.CHOSEN_TXT := NULL;
+          :CTL.CHOSE_MIN := NULL;
+          refresh_marker;
           IF v_room = 0 THEN
             :CTL.OPEN_INFO := 'Choose a room first.';
             RETURN;
@@ -327,6 +372,50 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
             END IF;
           END LOOP;
         END on_slot_pick;
+        """)
+
+    program_unit(form, "PICK_TIME", """
+        PROCEDURE pick_time(p_min IN NUMBER) IS
+          v_lbl   VARCHAR2(5) := TO_CHAR(TRUNC(p_min / 60), 'FM00') || ':' || TO_CHAR(MOD(p_min, 60), 'FM00');
+          v_n     NUMBER;
+          v_found BOOLEAN := FALSE;
+        BEGIN
+          IF NOT jf_common.has_role('JFR_SCHED') THEN
+            jf_common.trace_line('CALENDAR_VIEW_ONLY');
+            jf_common.set_status('You can view the calendar. Booking, moving and cancelling need the Scheduler role.');
+            RETURN;
+          END IF;
+          IF NVL(TO_NUMBER(:CTL.ROOM), 0) = 0 THEN
+            jf_common.set_status('Choose a room first.');
+            RETURN;
+          END IF;
+          IF :CTL.SEL_DUR IS NULL THEN
+            jf_common.set_status('First select a hearing in Unscheduled hearings (or a booking to move), then click a time.');
+            RETURN;
+          END IF;
+          load_open;
+          v_n := GET_LIST_ELEMENT_COUNT('CTL.OPEN_SLOT');
+          FOR k IN 1 .. v_n LOOP
+            IF SUBSTR(GET_LIST_ELEMENT_LABEL('CTL.OPEN_SLOT', k), 1, 5) = v_lbl THEN
+              :CTL.OPEN_SLOT := GET_LIST_ELEMENT_VALUE('CTL.OPEN_SLOT', k);
+              on_slot_pick;
+              :CTL.CHOSE_MIN := p_min;
+              v_found := TRUE;
+              EXIT;
+            END IF;
+          END LOOP;
+          refresh_marker;
+          IF v_found THEN
+            jf_common.trace_line('CALENDAR_TIME_CHOSEN ' || :CTL.CHOSEN_TXT);
+            jf_common.set_status('Time chosen: ' || :CTL.CHOSEN_TXT || '. Press Book selected time (or Move).');
+          ELSE
+            jf_common.trace_line('CALENDAR_TIME_NOT_OPEN ' || v_lbl);
+            jf_common.set_status('That time is not open for a ' || TO_CHAR(:CTL.SEL_DUR) || ' minute hearing in this room.');
+          END IF;
+        EXCEPTION
+          WHEN OTHERS THEN
+            show_err(SQLCODE, SQLERRM);
+        END pick_time;
         """)
 
     program_unit(form, "ON_DOCKET_SELECT", """
@@ -412,7 +501,11 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
             v_lanes := v_lanes || SUBSTR(REPLACE(REPLACE(short_room(v_names(i)), '|', ' '), '~', ' '), 1, 60);
           END LOOP;
           :CTL.LANES_TXT := v_lanes;
-          :CTL.ROOM := '0';
+          IF v_cnt > 0 THEN
+            :CTL.ROOM := TO_CHAR(v_ids(1));   -- start in one room so the calendar is immediately usable
+          ELSE
+            :CTL.ROOM := '0';
+          END IF;
         EXCEPTION
           WHEN OTHERS THEN
             show_err(SQLCODE, SQLERRM);
@@ -529,6 +622,7 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
           :CTL.BUSY := 'N';
           IF v_found THEN
             on_docket_select('Y');
+            jf_common.trace_line('CALENDAR_BOOKING_PICKED ' || TO_CHAR(p_id));
             jf_common.set_status('Booking selected: ' || :CTL.SEL_BK_TXT);
           ELSE
             FIRST_RECORD;
@@ -557,7 +651,7 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
             RETURN;
           END IF;
           IF :CTL.OPEN_SLOT IS NULL THEN
-            jf_common.set_status('Choose a time in Open times first.');
+            jf_common.set_status('Click an open time on the calendar first.');
             RETURN;
           END IF;
           v_s := TO_DATE(REPLACE(REPLACE(SUBSTR(:CTL.OPEN_SLOT, 1, 16), 'T', ' '), 'Z', ''), 'YYYY-MM-DD HH24:MI');
@@ -585,7 +679,7 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
             RETURN;
           END IF;
           IF :CTL.OPEN_SLOT IS NULL THEN
-            jf_common.set_status('Choose a time in Open times first.');
+            jf_common.set_status('Click an open time on the calendar first.');
             RETURN;
           END IF;
           IF TRIM(:CTL.REASON) IS NULL THEN

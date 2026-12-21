@@ -28,9 +28,10 @@ class Catalogue(unittest.TestCase):
         with tempfile.TemporaryDirectory() as t:
             Path(t, "Ok.java").write_text("// uses java.sql in a comment only\nclass Ok { int x; }\n")
             self.assertEqual(run("contract", t)[0], 0)
-        tpl = Path(S).parents[1] / "assets" / "templates"
-        for k in tpl.iterdir():
-            self.assertEqual(run("contract", k)[0], 0, k.name)
+        tpl = Path(S).parents[1] / "assets" / "templates" / "profiles"
+        for k in sorted(tpl.iterdir()):
+            if k.is_dir():
+                self.assertEqual(run("contract", k)[0], 0, k.name)
 
     def test_empty_folder_is_bad_input(self):
         with tempfile.TemporaryDirectory() as t:

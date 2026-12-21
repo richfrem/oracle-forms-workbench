@@ -1,0 +1,37 @@
+%% Component Architecture: Profile B (Structured) boundaries and independent test harness.
+%% Profile A (Lightweight) keeps only Bean + Painter (omitting separate Model and Layout).
+flowchart TB
+    subgraph SERVER["Oracle Forms Server & Database (Authoritative)"]
+        DB[("Oracle Database\nTables, API Packages,\nRoles / VPD / Audit")]
+        FRM["Forms Runtime (frmweb)\nPL/SQL Triggers, Bean Area Item\nSET/GET_CUSTOM_PROPERTY"]
+        FRM <-->|"SQL / PL/SQL API\nAuthorizes every action"| DB
+    end
+
+    subgraph CLIENT["Oracle Forms Java Client (FSAL / frmall.jar)"]
+        BEAN["Bean / Controller\n(extends oracle.forms.ui.VBean)\nInit, property parsing, event dispatch,\nmouse/key listeners, repaint"]
+        MODEL["Model (Pure Java)\nTyped state, validation,\nnormalization, selection transitions"]
+        LAYOUT["Layout (Pure Java)\nFont-metric geometry, bounds,\nhit targets, overflow & scroll"]
+        PAINTER["Painter (Pure Java / AWT)\nStateless draw from Model + Layout,\nstates, focus ring, no mutation"]
+
+        BEAN -->|"updates & queries"| MODEL
+        BEAN -->|"computes shared result"| LAYOUT
+        MODEL -->|"read-only data"| LAYOUT
+        MODEL -->|"read-only data"| PAINTER
+        LAYOUT -->|"shared bounds & hit targets"| PAINTER
+    end
+
+    subgraph HARNESS["Independent Test Harness (No Oracle Forms / No DB)"]
+        MT["ModelTest\n(Layer A)"]
+        LT["LayoutTest\n(Layer B)"]
+        PV["ComponentPreview\n(Layer C PNG + PainterTest)"]
+        MT --> MODEL
+        LT --> LAYOUT
+        LT --> MODEL
+        PV --> PAINTER
+        PV --> LAYOUT
+        PV --> MODEL
+    end
+
+    FRM -->|"SET_CUSTOM_PROPERTY\n(String values)"| BEAN
+    BEAN -->|"GET_CUSTOM_PROPERTY\n(DESCRIPTION / state)"| FRM
+    BEAN -->|"CustomEvent (untrusted intent)\nWHEN-CUSTOM-ITEM-EVENT"| FRM

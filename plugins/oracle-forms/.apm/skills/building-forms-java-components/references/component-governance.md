@@ -10,12 +10,14 @@ Rules for reusable Java components (beans / PJCs). Whether to build one is decid
 
 ## Before creating
 
-Read `assets/catalogue.json` (rebuild with `component_catalogue.py build`). Reuse or extend an entry before adding one. A new component needs the written justification in the component decision template named in the selection guide linked above (usability need, native alternatives, existing components, reuse, cost, native fallback, accessibility, test contract).
+Read `assets/catalogue.json` (rebuild with `component_catalogue.py build`). Reuse or extend an entry before adding one. Walk through [component-selection.mmd](diagrams/component-selection.mmd) first: prefer native Forms controls, then Profile A (lightweight), and only use Profile B (structured) when interactive/multi-region complexity warrants it. A new component needs the written justification in the component decision template named in the selection guide linked above (usability need, native alternatives, existing components, reuse, cost, native fallback, accessibility, test contract).
 
 ## The contract
 
 - No application business rules, database access or authorization decisions inside a component (`component_catalogue.py contract <src>` flags JDBC, role checks and security mechanisms). The form and the database decide; the component draws and reports.
-- Behaviour comes from configurable properties; results leave through typed events with stable identifiers.
+- Custom events represent **untrusted user intent** and never grant authority or commit authoritative state on the client.
+- Behaviour comes from configurable properties validated safely as strings; results leave through typed events with stable identifiers.
+- Profile B components keep Model, Layout, and Painter free of `oracle.forms.*` imports and compile/test independently of `frmall.jar`.
 - The jar is versioned; the theme comes from properties so every app looks consistent.
 - Keyboard: focusable where the user acts, a visible focus ring, the same keys as native items.
 - A native fallback exists and is documented, so a missing jar degrades to a list, not a blank screen.

@@ -1,0 +1,307 @@
+/*
+ * {{ class_name }} (Profile B — VBean Controller)
+ * =====================================
+ *
+ * Purpose:
+ *     Oracle Forms VBean controller for {{ summary }}
+ *
+ * Layer: UI Adapter / Oracle Forms Bean (Profile B: Structured Interactive)
+ *
+ * Key Input Dependencies:
+ *     - frmall.jar (oracle.forms.ui.VBean, CustomEvent, IHandler, ID) — compile time only
+ *     - {{ class_name }}Model, {{ class_name }}Layout, {{ class_name }}Painter
+ *     - JAR {{ jar }} listed in formsweb.cfg archive=
+ *
+ * Usage:
+ *     Bean Area Implementation Class = {{ fq_class }} (see FORMS-USAGE.md)
+ *
+ * Index:
+ *     init, setProperty, applyProperty, getProperty, paint, updateAccessibleDescription
+ *
+ * Security / Boundaries:
+ *     Display only. No JDBC, no authorization decisions, no authoritative business rules.
+ *     Custom events represent untrusted user intent; authoritative selection is pushed
+ *     back from Forms after server validation.
+ */
+package {{ package_name }};
+
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
+import java.awt.event.KeyAdapter;
+import java.awt.event.KeyEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.event.MouseMotionAdapter;
+import java.awt.event.MouseWheelEvent;
+import java.awt.event.MouseWheelListener;
+import java.awt.image.BufferedImage;
+
+import oracle.forms.handler.IHandler;
+import oracle.forms.properties.ID;
+import oracle.forms.ui.CustomEvent;
+import oracle.forms.ui.VBean;
+
+/**
+ * Thin VBean controller composing {@link {{ class_name }}Model}, {@link {{ class_name }}Layout},
+ * and {@link {{ class_name }}Painter}.
+ */
+public class {{ class_name }} extends VBean {
+
+{% for prop in properties %}
+    public static final ID {{ prop.name }} = ID.registerProperty("{{ prop.name }}");
+{% endfor %}
+{% for ev in events %}
+    public static final ID {{ ev.name }} = ID.registerProperty("{{ ev.name }}");
+{% for param in ev.parameters %}
+    public static final ID {{ param.name }} = ID.registerProperty("{{ param.name }}");
+{% endfor %}
+{% endfor %}
+
+    private final {{ class_name }}Model model = new {{ class_name }}Model();
+    private final {{ class_name }}Layout layout = new {{ class_name }}Layout();
+    private final {{ class_name }}Painter painter = new {{ class_name }}Painter();
+    private IHandler handler;
+    private {{ class_name }}Layout.LayoutResult lastLayout;
+
+    /** Required public no-argument constructor. */
+    public {{ class_name }}() {
+        super();
+    }
+
+    /** Retains the Forms handler and registers listeners after construction (avoids this-escape). */
+    @Override
+    public void init(IHandler h) {
+        super.init(h);
+        handler = h;
+{% if interactive %}
+        setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        setFocusable(true);
+        addFocusListener(new FocusAdapter() {
+            @Override
+            public void focusGained(FocusEvent e) {
+                model.setFocused(true);
+                repaint();
+            }
+
+            @Override
+            public void focusLost(FocusEvent e) {
+                model.setFocused(false);
+                repaint();
+            }
+        });
+        addKeyListener(new KeyAdapter() {
+            @Override
+            public void keyPressed(KeyEvent e) {
+                handleKey(e);
+            }
+        });
+        addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                handleClick(e.getX(), e.getY());
+            }
+
+            @Override
+            public void mouseExited(MouseEvent e) {
+                if (!model.getHoveredId().isEmpty()) {
+                    model.setHoveredId("");
+                    repaint();
+                }
+            }
+        });
+        addMouseMotionListener(new MouseMotionAdapter() {
+            @Override
+            public void mouseMoved(MouseEvent e) {
+                handleHover(e.getX(), e.getY());
+            }
+        });
+        addMouseWheelListener(new MouseWheelListener() {
+            @Override
+            public void mouseWheelMoved(MouseWheelEvent e) {
+                if (model.isDisabled()) {
+                    return;
+                }
+                model.scrollBy(e.getWheelRotation());
+                repaint();
+            }
+        });
+{% endif %}
+    }
+
+    /** Handles SET_CUSTOM_PROPERTY calls from Forms PL/SQL. All incoming values are strings. */
+    @Override
+    public boolean setProperty(ID id, Object value) {
+        String raw = value == null ? "" : value.toString();
+        if (!applyProperty(id, raw)) {
+            return super.setProperty(id, value);
+        }
+        lastLayout = null;
+        updateAccessibleDescription();
+        repaint();
+        return true;
+    }
+
+    /** Delegates property validation and state transitions strictly to the Model. */
+    private boolean applyProperty(ID id, String raw) {
+        if (TITLE.equals(id)) {
+            model.setTitle(raw);
+        } else if (SUBTITLE.equals(id)) {
+            model.setSubtitle(raw);
+        } else if (LANES.equals(id)) {
+            model.setLanes(raw);
+        } else if (ITEMS.equals(id)) {
+            model.setItems(raw);
+        } else if (SELECTED_ID.equals(id)) {
+            model.setSelectedId(raw);
+        } else if (DISABLED.equals(id)) {
+            model.setDisabled({{ class_name }}Model.parseBool(raw));
+        } else if (ERROR_MESSAGE.equals(id)) {
+            model.setErrorMessage(raw);
+        } else if (FONT_SIZE.equals(id)) {
+            model.setFontSize(raw);
+        } else if (SCALE.equals(id)) {
+            model.setScale(raw);
+        } else {
+            return false;
+        }
+        return true;
+    }
+
+    /** Handles GET_CUSTOM_PROPERTY calls from Forms PL/SQL. */
+    @Override
+    public Object getProperty(ID id) {
+        if (DESCRIPTION.equals(id)) {
+            return model.describe();
+        }
+        return super.getProperty(id);
+    }
+
+    /** Computes the shared LayoutResult and delegates rendering strictly to the stateless Painter. */
+    @Override
+    public void paint(Graphics g) {
+        Dimension d = getSize();
+        Graphics2D g2 = (Graphics2D) g;
+        Font base = painter.baseFont(model.getFontSize(), model.getScale());
+        {{ class_name }}Layout.LayoutResult result = layout.compute(
+                d.width, d.height,
+                g2.getFontMetrics(painter.headerFont(base)),
+                g2.getFontMetrics(painter.bodyFont(base)),
+                model.getScale(),
+                model);
+        lastLayout = result;
+        painter.paint(g2, model, result);
+    }
+
+{% if interactive %}
+    private {{ class_name }}Layout.LayoutResult currentLayout() {
+        Dimension d = getSize();
+        if (lastLayout != null && lastLayout.width == d.width && lastLayout.height == d.height) {
+            return lastLayout;
+        }
+        BufferedImage probe = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g2 = probe.createGraphics();
+        try {
+            Font base = painter.baseFont(model.getFontSize(), model.getScale());
+            lastLayout = layout.compute(
+                    d.width, d.height,
+                    g2.getFontMetrics(painter.headerFont(base)),
+                    g2.getFontMetrics(painter.bodyFont(base)),
+                    model.getScale(),
+                    model);
+            return lastLayout;
+        } finally {
+            g2.dispose();
+        }
+    }
+
+    private void handleHover(int x, int y) {
+        if (model.isDisabled()) {
+            return;
+        }
+        {{ class_name }}Layout.HitTarget hit = currentLayout().hitTest(x, y);
+        String next = (hit != null && hit.isItem()) ? hit.itemId : "";
+        if (!next.equals(model.getHoveredId())) {
+            model.setHoveredId(next);
+            repaint();
+        }
+    }
+
+    private void handleClick(int x, int y) {
+        if (handler == null || model.isDisabled()) {
+            return;
+        }
+        {{ class_name }}Layout.HitTarget hit = currentLayout().hitTest(x, y);
+        if (hit == null) {
+            return;
+        }
+        // Untrusted intent only: do NOT optimistically mutate authoritative selectedId here.
+        dispatchHitEvent(hit);
+    }
+
+    private void handleKey(KeyEvent e) {
+        if (model.isDisabled() || model.getItems().isEmpty()) {
+            return;
+        }
+        switch (e.getKeyCode()) {
+            case KeyEvent.VK_DOWN:
+            case KeyEvent.VK_RIGHT:
+                model.moveCursor(1);
+                break;
+            case KeyEvent.VK_UP:
+            case KeyEvent.VK_LEFT:
+                model.moveCursor(-1);
+                break;
+            case KeyEvent.VK_HOME:
+                model.setCursorIndex(0);
+                break;
+            case KeyEvent.VK_END:
+                model.setCursorIndex(model.getItems().size() - 1);
+                break;
+            case KeyEvent.VK_ENTER:
+            case KeyEvent.VK_SPACE:
+                {{ class_name }}Model.Item focused = model.getCursorItem();
+                if (focused != null && handler != null) {
+                    dispatchItemIntent(focused);
+                }
+                break;
+            default:
+                return;
+        }
+        e.consume();
+        repaint();
+    }
+
+    private void dispatchHitEvent({{ class_name }}Layout.HitTarget hit) {
+        if (hit.isItem()) {
+            {{ class_name }}Model.Item item = model.findItem(hit.itemId);
+            if (item != null) {
+                dispatchItemIntent(item);
+            }
+        } else {
+            CustomEvent ce = new CustomEvent(handler, SLOT_SELECTED);
+            ce.setProperty(LANE, hit.lane);
+            ce.setProperty(START_MIN, String.valueOf(hit.startMin));
+            ce.setProperty(END_MIN, String.valueOf(hit.endMin));
+            dispatchCustomEvent(ce);
+        }
+    }
+
+    private void dispatchItemIntent({{ class_name }}Model.Item item) {
+        CustomEvent ce = new CustomEvent(handler, ITEM_SELECTED);
+        ce.setProperty(ITEM_ID, item.id);
+        ce.setProperty(STATUS, item.status);
+        dispatchCustomEvent(ce);
+    }
+
+{% endif %}
+    private void updateAccessibleDescription() {
+        if (getAccessibleContext() != null) {
+            getAccessibleContext().setAccessibleDescription(model.describe());
+        }
+    }
+}

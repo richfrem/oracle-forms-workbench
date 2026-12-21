@@ -4,18 +4,17 @@ component_catalogue.py (CLI)
 =====================================
 
 Purpose:
-    Builds and checks the reusable component catalogue (assets/catalogue.json) from the kind templates, and
-    checks a component's Java source against the governance contract: a reusable component must not hold
-    application business rules, database access or authorization decisions, and each kind must declare
-    properties, events and a preview. Run `build` after a template changes and `check` in CI; run
-    `contract` on a generated or hand-written component before it is deployed.
+    Builds and checks the reusable component catalogue (assets/catalogue.json) from the profile
+    specs (assets/specs/) and templates (assets/templates/profiles/), and checks a component's
+    Java source against the governance contract: no business rules, database access, or
+    authorization decisions.
 
 Layer: Tooling / Skill Script (building-forms-java-components)
 
 Usage Examples:
     python3 component_catalogue.py build            # rewrites assets/catalogue.json
-    python3 component_catalogue.py check            # catalogue matches the templates; each kind complete
-    python3 component_catalogue.py contract components/side_nav/src
+    python3 component_catalogue.py check            # catalogue matches specs & templates
+    python3 component_catalogue.py contract components/timeline/src
 
 Output / exit codes:
     0 = ok, 1 = findings, 2 = bad input.
@@ -26,7 +25,7 @@ import sys
 from pathlib import Path
 
 SKILL = Path(__file__).resolve().parents[1]
-TPL = SKILL / "assets" / "templates"
+SPECS = SKILL / "assets" / "specs"
 CAT = SKILL / "assets" / "catalogue.json"
 FORBIDDEN = [
     (re.compile(r"\bjava\.sql\.|\bjavax\.sql\.|\bjdbc:|DriverManager|oracle\.jdbc"), "database access"),
@@ -35,39 +34,45 @@ FORBIDDEN = [
 ]
 
 
-def kinds():
+def profiles():
     out = []
-    for kj in sorted(TPL.glob("*/kind.json")):
-        d = json.loads(kj.read_text())
+    for sp in sorted(SPECS.glob("*.json")):
+        d = json.loads(sp.read_text(encoding="utf-8"))
         out.append({
-            "kind": d.get("kind", kj.parent.name),
+            "name": d.get("name", sp.stem),
+            "profile": d.get("profile", ""),
             "summary": d.get("summary", ""),
             "properties": [p["name"] for p in d.get("properties", [])],
             "events": [e.get("name", e) if isinstance(e, dict) else e for e in d.get("events", [])],
-            "preview_examples": d.get("preview", {}).get("cases", []) if isinstance(d.get("preview"), dict) else [],
-            "template_dir": f"assets/templates/{kj.parent.name}",
+            "template_dir": f"assets/templates/profiles/{d.get('profile', '')}",
+            "spec_file": f"assets/specs/{sp.name}",
             "status": "template",
-            "limitations": "Display only; keyboard and fallback behaviour per kind.json and how-java-components-work.md",
+            "limitations": "Display only; custom events represent untrusted user intent.",
         })
     return out
 
 
 def cmd_build():
-    CAT.write_text(json.dumps({"schema": "component-catalogue/1", "components": kinds()}, indent=2) + "\n")
-    print(f"catalogue written: {len(kinds())} kind(s)")
+    entries = profiles()
+    CAT.write_text(json.dumps({"schema": "component-catalogue/2", "components": entries}, indent=2) + "\n", encoding="utf-8")
+    print(f"catalogue written: {len(entries)} profile spec(s)")
     return 0
 
 
 def cmd_check():
     bad = 0
-    live = kinds()
+    live = profiles()
     for k in live:
-        for field in ("summary", "properties", "events"):
+        for field in ("profile", "summary", "properties"):
             if not k[field]:
-                print(f"FAIL  kind {k['kind']}: {field} is empty")
+                print(f"FAIL  spec {k['name']}: {field} is empty")
                 bad += 1
+        tdir = SKILL / k["template_dir"]
+        if not tdir.is_dir():
+            print(f"FAIL  spec {k['name']}: missing template dir {k['template_dir']}")
+            bad += 1
     try:
-        have = json.loads(CAT.read_text()).get("components", [])
+        have = json.loads(CAT.read_text(encoding="utf-8")).get("components", [])
     except (OSError, ValueError):
         print("FAIL  assets/catalogue.json missing or invalid: run `build`")
         return 1
@@ -80,7 +85,7 @@ def cmd_check():
 
 def cmd_contract(folder):
     bad = 0
-    files = sorted(Path(folder).rglob("*.java")) + sorted(Path(folder).rglob("*.java.tmpl"))
+    files = sorted(Path(folder).rglob("*.java")) + sorted(Path(folder).rglob("*.java.j2"))
     if not files:
         print(f"ERROR no Java sources under {folder}")
         return 2

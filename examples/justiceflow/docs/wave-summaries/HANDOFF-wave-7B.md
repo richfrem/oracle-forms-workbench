@@ -59,3 +59,8 @@ Done: `docs/AGENCY_WORKFLOW_STATE_MAP.md`, `jf_process_api` (sql/22) with 15/15 
 - Fixed with tests first: ISS-056 (police bar), ISS-057 (`reserve_slot` now enforces OPEN availability, ORA-20129). Open owner questions: ISS-058, ISS-059.
 - Deployed to the live DB: sql/22 and the `jf_schedule_api` body from sql/08 (extracted, `run_sql_file.py`). A fresh install picks both up from the files.
 - Pending: rerun `orchestrate.sh ui`; the recovered component refactor from the other agent (apply in its own PR after this).
+
+## Closing note (2026-12-21)
+Wave 7B is closed on the engineering side. Merged: #94 (process bars, calendar), #96 (persona simulations and fixes), #95 (component refactor by the separate agent, after a failed first regression and a fix), #97 (test safety). Final gate: `orchestrate.sh db` 14/14, `orchestrate.sh ui` 4/4 (interactive 13/13).
+Lessons for Wave 10: a component refactor must pass the live click regression before merge (the first #95 build made the calendar scroll and misclicked a seed booking); UI mutation tests must prove they act on the record they created; use the 4 minute `--only` subset for iteration and the 20 minute full run as the gate.
+Owner decisions still open are listed in `checkpoints/wave-7b.json` (`owner_decisions_pending`). Waves 8 and 9 have not been run.

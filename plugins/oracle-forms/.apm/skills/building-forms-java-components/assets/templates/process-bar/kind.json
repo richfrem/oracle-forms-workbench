@@ -16,7 +16,7 @@
       "name": "STATES",
       "direction": "set",
       "example": "done|current|todo",
-      "meaning": "One state per stage: done, current, todo, success or danger"
+      "meaning": "One state per stage: done, current, todo, waiting, unknown, success or danger"
     },
     {
       "name": "SELECTED",
@@ -55,6 +55,7 @@
       "Draft|Submitted|Decision;done|current|todo",
       "Draft|Submitted|Approved;done|done|success",
       "Draft|Submitted|Rejected;done|done|danger",
+      "Intake|Review|Court|Closed;done|waiting|unknown|todo",
       "Capture|Triage|Assigned|Resolve|Review|Closed;done|done|current|todo|todo|todo;2"
     ]
   }

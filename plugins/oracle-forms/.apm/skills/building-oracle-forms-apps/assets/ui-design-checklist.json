@@ -1,0 +1,19 @@
+{
+  "schema": "ui-design-checklist/1",
+  "screen": "",
+  "personas": [],
+  "task": "",
+  "pattern": "",
+  "pattern_reference": "native-forms-interaction-patterns.md",
+  "component_decision": "native",
+  "component_decision_file": "",
+  "hierarchy_level": "native|shared-native|existing-component|new-component",
+  "business_wording_only": false,
+  "states": {"empty": "", "denied": "", "conflict": "", "loading": "not needed"},
+  "layout_lint_clean": false,
+  "lint_metric_scale": 1.0,
+  "environments_recorded": [],
+  "desktop_screenshot": "",
+  "keyboard_path_checked": false,
+  "notes": ""
+}

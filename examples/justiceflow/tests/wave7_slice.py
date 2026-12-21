@@ -38,6 +38,9 @@ import synthetic_docs as sd  # noqa: E402
 TAG = str(int(time.time()) % 10**6)
 REF = f"DEMO-SLICE-{TAG}"
 S = {}          # state passed between stages
+PLAN = {}       # per-journey variation (demo data generator); empty = the exact slice journey
+ALLEG_CODES = ["STAT-01", "STAT-02", "STAT-03"]
+
 RESULTS = []
 
 
@@ -78,27 +81,30 @@ def blob_plsql(data: bytes) -> str:
 
 @stage("police: investigation, parties, allegations, synthetic documents", ["JF-POL-001", "JF-DOC-001"])
 def s1():
-    v = w.must("JF_N_POL_A", f"""DECLARE v_inv NUMBER; v_corr VARCHAR2(60); v_rep NUMBER; v_rvid NUMBER; v_p1 NUMBER; v_p2 NUMBER;
-  v_a1 NUMBER; v_a2 NUMBER;
+    n_alleg = PLAN.get("allegations", 2)
+    names = PLAN.get("party_names", ["Fictional Suspect Alder Quill", "Fictional Complainant Maple Reed"])
+    parties_plsql = "\n".join(f"  jf_api.jf_casework_api.register_party('{nm}', v_p({i+1}));" for i, nm in enumerate(names))
+    alleg_plsql = "\n".join(
+        f"  jf_api.jf_police_api.add_report_allegation(v_rvid, v_p({1 + (i % max(1, len(names) - 1))}), '{ALLEG_CODES[i % len(ALLEG_CODES)]}', 'Fictional allegation {i+1}', v_a);"
+        for i in range(n_alleg))
+    v = w.must(PLAN.get("police", "JF_N_POL_A"), f"""DECLARE v_inv NUMBER; v_corr VARCHAR2(60); v_rep NUMBER; v_rvid NUMBER; TYPE t_n IS TABLE OF NUMBER INDEX BY PLS_INTEGER; v_p t_n; v_a NUMBER;
 BEGIN
-  jf_api.jf_police_api.start_investigation('{REF}','Fictional disturbance investigation (slice)','P2',v_inv,v_corr);
-  jf_api.jf_police_api.create_rcc_draft(v_inv,'RCC-{REF}','Fictional narrative: officers attended a reported disturbance at a fictional address.',v_rep,v_rvid);
-  jf_api.jf_casework_api.register_party('Fictional Suspect Alder Quill',v_p1);
-  jf_api.jf_casework_api.register_party('Fictional Complainant Maple Reed',v_p2);
-  jf_api.jf_police_api.add_report_allegation(v_rvid,v_p1,'STAT-01','Fictional allegation one',v_a1);
-  jf_api.jf_police_api.add_report_allegation(v_rvid,v_p1,'STAT-02','Fictional allegation two',v_a2);
+  jf_api.jf_police_api.start_investigation('{REF}','{PLAN.get("title", "Fictional disturbance investigation (slice)")}','P2',v_inv,v_corr);
+  jf_api.jf_police_api.create_rcc_draft(v_inv,'RCC-{REF}','{PLAN.get("narrative", "Fictional narrative: officers attended a reported disturbance at a fictional address.")}',v_rep,v_rvid);
+{parties_plsql}
+{alleg_plsql}
   DBMS_OUTPUT.PUT_LINE('OUT:inv='||v_inv); DBMS_OUTPUT.PUT_LINE('OUT:corr='||v_corr);
   DBMS_OUTPUT.PUT_LINE('OUT:rep='||v_rep); DBMS_OUTPUT.PUT_LINE('OUT:rvid='||v_rvid);
 END;""", "inv", "corr", "rep", "rvid")
     S.update(v)
     S["docs"] = []
-    for n, kind in enumerate(("police_report", "witness_statement"), 1):
+    for n, kind in enumerate(PLAN.get("docs", ["police_report", "witness_statement"]), 1):
         d = sd.make_document(kind, int(TAG), n)
-        got = w.must("JF_N_POL_A", f"""DECLARE v_doc NUMBER; v_dv NUMBER; v_sha VARCHAR2(64); v_blob BLOB;
+        got = w.must(PLAN.get("police", "JF_N_POL_A"), f"""DECLARE v_doc NUMBER; v_dv NUMBER; v_sha VARCHAR2(64); v_blob BLOB;
 BEGIN
-  jf_api.jf_workspace_api.create_document('{S['corr']}','POLICE_MATERIAL','{kind}-{TAG}.pdf','application/pdf','synthetic',v_doc,v_dv);
+  jf_api.jf_workspace_api.create_document('{S['corr']}','POLICE_MATERIAL','{kind}-{TAG}-{n}.pdf','application/pdf','synthetic',v_doc,v_dv);
   {blob_plsql(d['bytes'])}
-  jf_api.jf_document_api.register_document_version(v_doc,'{kind}-{TAG}-v2.pdf','application/pdf',v_blob,v_dv,v_sha);
+  jf_api.jf_document_api.register_document_version(v_doc,'{kind}-{TAG}-{n}-v2.pdf','application/pdf',v_blob,v_dv,v_sha);
   DBMS_OUTPUT.PUT_LINE('OUT:doc='||v_doc); DBMS_OUTPUT.PUT_LINE('OUT:sha='||v_sha);
 END;""", "doc", "sha")
         ok = got["sha"].lower() == w.chain_digest(d["bytes"]) and sd.verify_document(d["bytes"], d["sha256"], d["length"])
@@ -110,9 +116,9 @@ END;""", "doc", "sha")
 
 @stage("police: unit review and supervisor certification (trusted handoff to Crown)", ["JF-POL-002", "JF-XCTX-001", "JF-SEC-010"])
 def s2():
-    r = w.must("JF_N_POL_A", f"""DECLARE v_nv NUMBER; BEGIN
+    r = w.must(PLAN.get("police", "JF_N_POL_A"), f"""DECLARE v_nv NUMBER; BEGIN
   jf_api.jf_police_api.submit_unit_review({S['rep']}, 1, v_nv); DBMS_OUTPUT.PUT_LINE('OUT:nv='||v_nv); END;""", "nv")
-    v = w.must("JF_N_POL_SUP", f"""DECLARE v_ev NUMBER; v_nv NUMBER; BEGIN
+    v = w.must(PLAN.get("police_sup", "JF_N_POL_SUP"), f"""DECLARE v_ev NUMBER; v_nv NUMBER; BEGIN
   jf_api.jf_police_api.certify_submit({S['rep']}, {r['nv']}, 'KEY-{REF}', v_ev, v_nv);
   DBMS_OUTPUT.PUT_LINE('OUT:ev='||v_ev); DBMS_OUTPUT.PUT_LINE('OUT:nv='||v_nv); END;""", "ev")
     S["cert_ev"] = v["ev"]
@@ -162,17 +168,26 @@ def s4():
   jf_api.jf_crown_api.save_assessment_version({S['case']}, {n}, 'Fictional restricted assessment notes (demonstration only).', v_aver, v_nv);
   DBMS_OUTPUT.PUT_LINE('OUT:aver='||v_aver); DBMS_OUTPUT.PUT_LINE('OUT:nv='||v_nv); END;""", "aver", "nv")
     S["aver"] = sv["aver"]
+    nal = PLAN.get("allegations", 2)
+    decs = PLAN.get("decisions", ["PROPOSED_APPROVE", "PROPOSED_DECLINE"] + ["PROPOSED_APPROVE"] * 8)
+    outs = "".join(f"DBMS_OUTPUT.PUT_LINE('OUT:al{i}='||v_ids({i}));" for i in range(1, nal + 1))
     al = w.must("JF_N_CROWN_A", f"""DECLARE v_cnt NUMBER; v_ids jf_api.jf_types.t_num_tab; v_seq jf_api.jf_types.t_num_tab; v_pn jf_api.jf_types.t_vc2_tab;
   v_cd jf_api.jf_types.t_vc2_tab; v_tx jf_api.jf_types.t_vc2_tab; v_did jf_api.jf_types.t_num_tab; v_ds jf_api.jf_types.t_vc2_tab; v_rc jf_api.jf_types.t_vc2_tab;
   v_rt jf_api.jf_types.t_vc2_tab; v_rr jf_api.jf_types.t_vc2_tab; v_dv jf_api.jf_types.t_num_tab;
 BEGIN jf_api.jf_casework_api.list_case_allegations({S['case']}, v_cnt, v_ids, v_seq, v_pn, v_cd, v_tx, v_did, v_ds, v_rc, v_rt, v_rr, v_dv);
-  FOR i IN 1..v_cnt LOOP DBMS_OUTPUT.PUT_LINE('OUT:al'||i||'='||v_ids(i)); END LOOP; DBMS_OUTPUT.PUT_LINE('OUT:n='||v_cnt); END;""", "n")
-    if int(al["n"]) != 2:
-        return False, f"expected 2 allegations at Crown, got {al['n']}"
-    d1 = w.must("JF_N_CROWN_A", f"""DECLARE v_d NUMBER; BEGIN jf_api.jf_crown_api.propose_allegation_decision({al['al1']}, {S['aver']}, 'PROPOSED_APPROVE', 'EVID_SUFF', 'Fictional: evidence meets the standard (demonstration).', 'N', v_d);
+  {outs} DBMS_OUTPUT.PUT_LINE('OUT:n='||v_cnt); END;""", "n")
+    if int(al["n"]) != nal:
+        return False, f"expected {nal} allegations at Crown, got {al['n']}"
+    dids = []
+    for i in range(1, nal + 1):
+        st = decs[i - 1]
+        code, txt = ("EVID_SUFF", "evidence meets the standard") if st == "PROPOSED_APPROVE" else ("EVID_INSUFF", "evidence insufficient")
+        rev = "N" if st == "PROPOSED_APPROVE" else "Y"
+        d = w.must("JF_N_CROWN_A", f"""DECLARE v_d NUMBER; BEGIN jf_api.jf_crown_api.propose_allegation_decision({al['al%d' % i]}, {S['aver']}, '{st}', '{code}', 'Fictional: {txt} (demonstration).', '{rev}', v_d);
   DBMS_OUTPUT.PUT_LINE('OUT:d='||v_d); END;""", "d")
-    d2 = w.must("JF_N_CROWN_A", f"""DECLARE v_d NUMBER; BEGIN jf_api.jf_crown_api.propose_allegation_decision({al['al2']}, {S['aver']}, 'PROPOSED_DECLINE', 'EVID_INSUFF', 'Fictional: evidence insufficient (demonstration).', 'Y', v_d);
-  DBMS_OUTPUT.PUT_LINE('OUT:d='||v_d); END;""", "d")
+        dids.append(d["d"])
+    d1 = {"d": dids[0]}
+    d2 = {"d": dids[-1]}
     sr = w.must("JF_N_CROWN_A", f"""DECLARE v_nv NUMBER; BEGIN jf_api.jf_crown_api.submit_for_review({S['case']}, {sv['nv']}, v_nv);
   DBMS_OUTPUT.PUT_LINE('OUT:nv='||v_nv); END;""", "nv")
     S["cver"] = sr["nv"]
@@ -218,21 +233,31 @@ END;""", "total")
 
 @stage("court: hearing request, booking by scheduler, supplied fictional outcome by clerk", ["JF-SCH-001", "JF-CRT-001", "JF-XCTX-007"])
 def s7():
-    h = w.must("JF_N_REGISTRY", f"""DECLARE v_h NUMBER; BEGIN jf_api.jf_workspace_api.request_hearing({S['cf']}, 'FIRST_APP', 30, 'Fictional first appearance (demonstration)', v_h);
+    hearings = PLAN.get("hearings", [{"type": "FIRST_APP", "room": 1, "day": "2026-12-23", "slot": 25, "outcome": True}])
+    S["hearings"] = []
+    for hp in hearings:
+        h = w.must("JF_N_REGISTRY", f"""DECLARE v_h NUMBER; BEGIN jf_api.jf_workspace_api.request_hearing({S['cf']}, '{hp['type']}', 30, 'Fictional {hp['type']} (demonstration)', v_h);
   DBMS_OUTPUT.PUT_LINE('OUT:h='||v_h); END;""", "h")
-    S["hearing"] = h["h"]
-    bk = w.must("JF_N_SCHED_A", f"""DECLARE n NUMBER; su jf_api.jf_types.t_vc2_tab; sl jf_api.jf_types.t_vc2_tab; v_b NUMBER; v_start TIMESTAMP;
+        bk = w.must("JF_N_SCHED_A", f"""DECLARE n NUMBER; su jf_api.jf_types.t_vc2_tab; sl jf_api.jf_types.t_vc2_tab; v_b NUMBER; v_start TIMESTAMP;
 BEGIN
-  jf_api.jf_workspace_api.list_open_slots(1, DATE '2026-12-23', 30, n, su, sl);
-  v_start := TO_TIMESTAMP(su(LEAST(25, n)), 'YYYY-MM-DD HH24:MI');
-  jf_api.jf_schedule_api.reserve_slot({S['hearing']}, 1, v_start, v_start + INTERVAL '30' MINUTE, 'America/Vancouver', v_b);
-  DBMS_OUTPUT.PUT_LINE('OUT:b='||v_b); DBMS_OUTPUT.PUT_LINE('OUT:start='||su(LEAST(25, n))); END;""", "b", "start")
-    S["booking"] = bk["b"]
-    o = w.must("JF_N_COURT_CLERK", f"""DECLARE v_o NUMBER; BEGIN
-  jf_api.jf_hearing_api.record_hearing_outcome({S['hearing']}, 'DEMO_OUTCOME_SUPPLIED', 'DEMO-SOURCE-{REF}', 'Fictional supplied outcome note (demonstration only)', v_o);
+  jf_api.jf_workspace_api.list_open_slots({hp['room']}, DATE '{hp['day']}', 30, n, su, sl);
+  IF n = 0 THEN RAISE_APPLICATION_ERROR(-20999, 'no open slot on {hp['day']}'); END IF;
+  v_start := TO_TIMESTAMP(su(LEAST({hp['slot']}, n)), 'YYYY-MM-DD HH24:MI');
+  jf_api.jf_schedule_api.reserve_slot({h['h']}, {hp['room']}, v_start, v_start + INTERVAL '30' MINUTE, 'America/Vancouver', v_b);
+  DBMS_OUTPUT.PUT_LINE('OUT:b='||v_b); DBMS_OUTPUT.PUT_LINE('OUT:start='||su(LEAST({hp['slot']}, n))); END;""", "b", "start")
+        rec = {"hearing": h["h"], "booking": bk["b"], "start": bk["start"], "outcome": None}
+        if hp.get("outcome"):
+            o = w.must("JF_N_COURT_CLERK", f"""DECLARE v_o NUMBER; BEGIN
+  jf_api.jf_hearing_api.record_hearing_outcome({h['h']}, '{hp.get('code', 'DEMO_OUTCOME_SUPPLIED')}', 'DEMO-SOURCE-{REF}-{h['h']}', 'Fictional supplied outcome note (demonstration only)', v_o);
   DBMS_OUTPUT.PUT_LINE('OUT:o='||v_o); END;""", "o")
-    S["outcome"] = o["o"]
-    return True, f"hearing={S['hearing']} booking={S['booking']} at {bk['start']} UTC outcome_id={S['outcome']}"
+            rec["outcome"] = o["o"]
+        elif hp.get("adjourn"):
+            a2 = w.must("JF_N_COURT_CLERK", f"""DECLARE v_n NUMBER; BEGIN jf_api.jf_hearing_api.adjourn_hearing({h['h']}, 'Fictional adjournment (demonstration)', 30, v_n);
+  DBMS_OUTPUT.PUT_LINE('OUT:n='||v_n); END;""", "n")
+            rec["adjourned_to"] = a2["n"]
+        S["hearings"].append(rec)
+    S["hearing"], S["booking"], S["outcome"] = S["hearings"][0]["hearing"], S["hearings"][0]["booking"], S["hearings"][0]["outcome"]
+    return True, f"hearings={[(x['hearing'], x['start'], x['outcome']) for x in S['hearings']]}"
 
 
 @stage("verification: states, audit events and receiving-domain records read through JF_VERIFY", ["JF-XCTX-001", "JF-XCTX-004", "JF-XCTX-006", "JF-SEC-014"])

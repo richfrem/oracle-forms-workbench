@@ -1,0 +1,33 @@
+{
+  "id": "WO-7G",
+  "title": "Report datasets: richer scoped row contracts for the six reports (SQL patch + dataset tests)",
+  "budget_minutes": 15,
+  "owns": [
+    "sql/20_report_datasets.sql",
+    "docs/REPORT_CONTRACTS.md",
+    "tests/wave7_report_dataset_tests.py"
+  ],
+  "reads": [
+    "sql/08_api_court_and_ops.sql",
+    "sql/04_sec_pkg_and_vpd.sql",
+    "docs/ISSUE_LOG.md",
+    "docs/REPORTING_AND_TESTING.md",
+    "docs/DATA_MODEL.md",
+    "tests/wave6_handoff_tests.py"
+  ],
+  "depends_on": [],
+  "acceptance": [
+    "sql/20 restates ONLY PACKAGE BODY jf_api.jf_report_api (copy the current body from sql/08 and change only dataset production); header lists what it owns",
+    "each of the 6 codes produces richer safe_summary columns documented in docs/REPORT_CONTRACTS.md (column order, meaning, ASCII only)",
+    "CASE_AUDIT_HISTORY and RECORDS_RETENTION are scoped to the requester (ISS-034): no row outside the requester region/unit/location; no VPD change, no EXEMPT ACCESS POLICY",
+    "claim/token/expiry/single-use semantics unchanged",
+    "tests file uses tests/db_tests.py helpers and checks columns, scope isolation (North vs Coast), no rows for an unauthorised requester"
+  ],
+  "verify": [
+    "python3",
+    "tests/wave7_report_dataset_tests.py",
+    "--list"
+  ],
+  "progress_file": "docs/progress/WO-7G.txt",
+  "model_tier": "standard"
+}

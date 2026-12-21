@@ -215,7 +215,8 @@ def main() -> int:
 
     fixtures = int(query_scalar(
         admin,
-        "SELECT COUNT(*) FROM jf_data.jf_crown_intake",
+        "SELECT COUNT(*) FROM jf_data.jf_crown_intake "
+        "WHERE NVL(agency_ref, '-') NOT LIKE 'RCC-DEMO-SLICE-%' AND NVL(agency_ref, '-') NOT LIKE 'RCC-DEMO7-%'",  # Wave 7 demo data is identified, not baseline
         secrets,
     ))
     vpd_forms_user_rows = int(query_scalar(

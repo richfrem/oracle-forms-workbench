@@ -1,0 +1,4 @@
+start Mon Dec 21 08:54:04 MST 2026
+mid: schema read, writing sql/20 Mon Dec 21 08:56:20 MST 2026
+mid2: sql/20 written; docs+tests next Mon Dec 21 08:57:58 MST 2026
+end: all three files written, --list verified Mon Dec 21 08:59:37 MST 2026

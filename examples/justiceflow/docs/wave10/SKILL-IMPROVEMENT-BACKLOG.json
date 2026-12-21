@@ -1240,5 +1240,14 @@
   "cost_orchestration": "change-impact selection, budgets, ledger, time boxes"
  },
  "consolidation_status": "Claude and ChatGPT reviews compared in CONSOLIDATION-CLAUDE-AND-CHATGPT.md; items SIB-036..043 added from ChatGPT; awaiting owner decisions before any implementation.",
- "implementation_summary": "Wave 10 implementation 2026-12-21 (time-boxed): unit tests only, no JusticeFlow regression."
+ "implementation_summary": "Wave 10 implementation 2026-12-21 (time-boxed): unit tests only, no JusticeFlow regression.",
+ "known_limitations": [
+  {
+   "id": "LIM-001",
+   "where": "validate_capability_coverage.py",
+   "text": "Status is derived from the artifacts and links the manifest lists. A capability whose screen was never built but whose other artifacts exist shows IMPLEMENTED, not PARTIAL or NOT_STARTED, unless the manifest declares the missing surface's artifact or a design-to-build diff (SIB-008, deferred) generates the capability rows from the wireframes. Seen when the Wave 6 JusticeFlow state was reconstructed: the police stage bar showed IMPLEMENTED with every surface missing.",
+   "mitigation": "SIB-008 design-to-build diff; V12 spec-item check (deferred)",
+   "status": "open"
+  }
+ ]
 }

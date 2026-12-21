@@ -77,8 +77,8 @@ CREATE OR REPLACE PACKAGE BODY jf_api.jf_process_api AS
       END;
       BEGIN
         SELECT r.status INTO v_rep FROM jf_data.jf_police_report r WHERE r.investigation_id = p_key_id
-         ORDER BY r.report_id DESC FETCH FIRST 1 ROWS ONLY;
-        v_has_rep := TRUE;
+         ORDER BY CASE WHEN r.status = 'SUPERSEDED' THEN 0 ELSE 1 END DESC, r.report_id DESC FETCH FIRST 1 ROWS ONLY;
+        v_has_rep := TRUE;   -- the current report is the latest one that is not superseded (Wave 7B police persona, PSIM-1)
       EXCEPTION WHEN NO_DATA_FOUND THEN v_has_rep := FALSE;
       END;
       e_rev := ev('POLICE_REPORT', v_corr, 'UNIT_REVIEW');
@@ -96,9 +96,10 @@ CREATE OR REPLACE PACKAGE BODY jf_api.jf_process_api AS
                          WHEN 'SUBMITTED' THEN CASE WHEN e_rev THEN 'done' ELSE 'unknown' END
                          WHEN 'ACKNOWLEDGED' THEN CASE WHEN e_rev THEN 'done' ELSE 'unknown' END
                          ELSE 'todo' END;
-        s4 := CASE WHEN v_rep IN ('SUBMITTED', 'ACKNOWLEDGED') THEN CASE WHEN e_sub THEN 'done' ELSE 'unknown' END ELSE 'todo' END;
+        s4 := CASE v_rep WHEN 'SUBMITTED' THEN 'done'   -- the report's own status records this stage
+                         WHEN 'ACKNOWLEDGED' THEN CASE WHEN e_sub THEN 'done' ELSE 'unknown' END ELSE 'todo' END;
         s5 := CASE v_rep WHEN 'SUBMITTED' THEN 'waiting'
-                         WHEN 'ACKNOWLEDGED' THEN CASE WHEN e_ack THEN 'success' ELSE 'unknown' END
+                         WHEN 'ACKNOWLEDGED' THEN 'success'   -- the report's own status records the acknowledgement
                          ELSE 'todo' END;
       END IF;
       o_states := s1 || '|' || s2 || '|' || s3 || '|' || s4 || '|' || s5;

@@ -551,6 +551,7 @@ CREATE OR REPLACE PACKAGE BODY jf_api.jf_schedule_api AS
     v_res_id   NUMBER;
     v_overlap  PLS_INTEGER;
     v_blackout PLS_INTEGER;
+    v_open     PLS_INTEGER;
     v_holiday  PLS_INTEGER;
     v_h_loc    NUMBER;
   BEGIN
@@ -601,6 +602,18 @@ CREATE OR REPLACE PACKAGE BODY jf_api.jf_schedule_api AS
        AND ra.end_utc > p_start_utc;
     IF v_blackout > 0 THEN
       RAISE_APPLICATION_ERROR(-20128, 'JF-SCH-002: Resource is unavailable during requested window');
+    END IF;
+
+    -- JF-SCH-002: availability is enforced, not just offered: the whole window must sit inside an OPEN availability
+    -- window (same rule list_open_slots uses). Found by the Wave 7B scheduler persona (PSIM-2).
+    SELECT COUNT(*) INTO v_open
+      FROM jf_data.jf_resource_availability ra
+     WHERE ra.resource_id = p_resource_id
+       AND ra.availability_type = 'OPEN'
+       AND ra.start_utc <= p_start_utc
+       AND ra.end_utc >= p_end_utc;
+    IF v_open = 0 THEN
+      RAISE_APPLICATION_ERROR(-20129, 'JF-SCH-002: Requested window is outside the resource''s open availability');
     END IF;
 
     -- JF-SCH-001: half-open [start_utc, end_utc) overlap check (adjacent bookings allowed!)

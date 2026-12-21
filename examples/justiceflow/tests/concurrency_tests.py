@@ -86,8 +86,10 @@ def test_scheduling_race_10x() -> Tuple[bool, str]:
     wins_ok = 0
     try:
         for i in range(1, 11):
-            day = f"2026-12-{22 + (i % 2):02d}"
-            start_h = 8 + (i % 10)
+            # reserve_slot now enforces OPEN availability (PSIM-2): use days inside the sql/21 business-hours windows
+            # (weekdays from 2026-12-29; 17:00-24:30 UTC); (i % 2, i % 7) is unique for i = 1..10
+            day = f"2027-01-{5 + (i % 2):02d}"
+            start_h = 17 + (i % 7)
             s_ts = f"{day} {start_h:02d}:00:00"
             e_ts = f"{day} {start_h:02d}:30:00"
             barrier = threading.Barrier(2)
@@ -153,7 +155,7 @@ def test_scheduling_race_10x() -> Tuple[bool, str]:
                 "ADMIN",
                 f"""DELETE FROM jf_data.jf_booking_resource WHERE booking_id IN ({id_list});
                     DELETE FROM jf_data.jf_hearing_booking WHERE booking_id IN ({id_list});
-                    DELETE FROM jf_data.jf_hearing_schedule_history WHERE hearing_id = 1 AND action_code = 'RESERVE' AND old_start_utc IS NULL AND new_start_utc >= TIMESTAMP '2026-12-22 00:00:00';
+                    DELETE FROM jf_data.jf_hearing_schedule_history WHERE hearing_id = 1 AND action_code = 'RESERVE' AND old_start_utc IS NULL AND new_start_utc >= TIMESTAMP '2027-01-05 00:00:00';
                     COMMIT;""",
             )
 

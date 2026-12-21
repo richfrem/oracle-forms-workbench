@@ -1,0 +1,44 @@
+{
+ "schema": "business-persona/1",
+ "id": "PSIM-SCHED",
+ "role": "Court scheduler (North)",
+ "responsibilities": [
+  "Court scheduler (North)"
+ ],
+ "db_account": "JF_N_SCHED_A",
+ "credential_source": "JFLOW_TEST_PASSWORD (read inside persona_cli.py; the agent never sees it)",
+ "business_context": "2026-12-21 Monday; book, move and cancel hearings",
+ "applicable_rules": [
+  "JF-SCH-001",
+  "JF-SCH-002",
+  "JF-SCH-003"
+ ],
+ "scenario_facts_ref": "demo dataset (docs/DEMO_DATA_VERIFICATION.md) and showcase data",
+ "permitted_actions": [
+  "rooms",
+  "unscheduled",
+  "slots",
+  "docket",
+  "book",
+  "move",
+  "cancel"
+ ],
+ "business_objectives": [
+  "Book 6 unscheduled hearings on 12-23/12-24",
+  "Move one later with a reason",
+  "Cancel one with a reason",
+  "Summarise the calendar"
+ ],
+ "completion_conditions": [
+  "summary written",
+  "40 command budget respected"
+ ],
+ "restrictions": [
+  "no privileged, verifier or admin access",
+  "fictional data only",
+  "only persona_cli.py; no file, .env or environment access"
+ ],
+ "interaction_modes": [
+  "api"
+ ]
+}

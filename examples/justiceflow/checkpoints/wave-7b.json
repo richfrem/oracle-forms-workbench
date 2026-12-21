@@ -11,7 +11,7 @@
   "process_bars_in_forms": "Police RCC, Court files, Referral inbox beans at top of content; status columns coloured to match; trace PROCESS_BAR ctx key states",
   "process_bar_headless_ui": "bar_police, bar_inbox, bar_files: select row, next page, select on page 2, previous, refresh; every drawn bar equals the API answer (mismatches=[])",
   "calendar": "ISS-053: bean click chooses time, wide single-room view; calendar_cycle (book, move, cancel via clicks) and calendar_view_only pass; wave7_calendar_api_tests 13/13 incl. overlap refusal and unauthorized callers",
-  "regression": "orchestrate.sh db 14/14 after fixes; ui 4/4 before the reserve_slot change (rerun pending in report)",
+  "regression": "FINAL: orchestrate.sh db 14/14; orchestrate.sh ui 4/4 (interactive 13/13) on the merged build",
   "persona_simulations": "docs/PERSONA_SIMULATION_W7B.md: scheduler and police personas (API-driven, Claude Sonnet), 2 confirmed defects converted to tests then fixed (ISS-056, ISS-057), 2 owner questions (ISS-058, ISS-059), 2 false positives",
   "component_refactor": "PR #95 (other agent): Profile B split of JfSchedulerCalendar plus hardening; first build failed our live regression (calendar scrolled, seed booking misclicked, repaired); fixed by the agent, re-run green",
   "test_safety": "PR #97: calendar_cycle aborts unless the clicked booking is the one it created"
@@ -23,7 +23,7 @@
   "ux_wave": "docs/UX_WAVE_BACKLOG.md",
   "llm_driven_ui_simulation": "an LLM driving the real Forms client by pixels was not attempted; UI is covered by deterministic Robot tests"
  },
- "remote": "nothing pushed or merged (needs new owner approval)",
+ "remote": "PRs #94, #95, #96, #97 merged to main (af4ee61); no open PRs. History: earlier notes said nothing pushed.",
  "owner_acceptance": "none claimed",
  "process_bar_forms": {
   "done": [
@@ -35,15 +35,17 @@
   "not_done": [
    "skipped state in bean (optional)"
   ],
-  "regression": "orchestrate.sh db: 0 failed steps, run.pOpYKl (includes the two new wave7 suites). orchestrate.sh ui: SKIPPED because an FSAL window is already open (owner session); forms were not changed, so the previous UI result stands but is not re-verified"
+  "regression": "SUPERSEDED: early 7B note said ui was skipped because an FSAL window was open; the final gate ran ui 4/4. Kept for history.",
+  "status_note": "Bars are placed on Police RCC, Court files and Referral inbox (ISS-050 resolved)."
  },
  "owner_decisions_pending": [
   "ISS-058 investigation status vs report events",
   "ISS-059 hearing-type ordering rule",
   "font scale 0.75",
   "visual desktop acceptance of bars and calendar",
-  "Waves 8 and 9: run or skip (owner leaning to Wave 10 first)",
+  "Waves 8 and 9: SKIPPED by owner decision 2026-12-21 (Wave 10 started)",
   "earlier items: hearing codes, ADR-014, P3 baseline, safe_exec hook, DBMS_CRYPTO grant"
  ],
- "fast_loop_tip": "python3 tests/test_wave6_interactive.py --only calendar_cycle,calendar_view_only,bar_police,bar_inbox,bar_files (about 4 min) for iterations; full orchestrate.sh ui (about 20 min) as the gate"
+ "fast_loop_tip": "python3 tests/test_wave6_interactive.py --only calendar_cycle,calendar_view_only,bar_police,bar_inbox,bar_files (about 4 min) for iterations; full orchestrate.sh ui (about 20 min) as the gate",
+ "doc_status_note": "Corrected 2026-12-21 in Wave 10: contradictory early-7B statements marked as history. Future checkpoints should be an append-only event list plus a generated current-state view."
 }

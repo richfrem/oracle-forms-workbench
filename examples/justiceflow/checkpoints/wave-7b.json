@@ -1,10 +1,33 @@
-{"wave":"7B","branch":"feat/justiceflow-wave7b","base":"8f8dc0c","status":"partial; stopped safely, quota","done":{
-"ISS-044":"resolved: wave6_api 25/25, wave6_casework 19/19; tests page through all rows, no-availability probe date moved to 2027-06-30; no assertion or policy weakened",
-"demo_rerun_13":"docs/DEMO_DATA_VERIFICATION.md; verifier A2 13/13 match, all 48 match, 0 mismatch; original failure causes recorded",
-"reports":"sql/20 deployed and in install.sh; dataset tests 8/8; six flat-table layouts render real PDFs, reports/run_reports.py 6/6 (rows printed, refs present, no other-region refs, hash, meta denial, single-use token)"},
-"not_done":{
-"fsal_visible_launch_and_screenshots":"not started. Skill rule: screenshots need macOS Screen Recording, which only the owner may grant; launch needs the owner to keep hands off. Ask the owner for screenshots or permission, then run one FSAL at a time.",
-"llm_persona_experiment":"not started (quota). Spec: 1-2 personas, bounded scenario, agent chooses next permitted action, adjudicate independently, convert confirmed defects to deterministic tests first; do not invent defects.",
-"report_layout_polish":"flat tables only: no grouping, charts, colour states; ROOM_UTILIZATION detail refs weak (room codes)",
-"regression_rerun":"full orchestrated db run not repeated after the 7B changes; only wave6_api, wave6_casework, wave7_report_dataset_tests, wave7_slice (earlier), verifier were run"},
-"remote":"nothing pushed or merged (needs new owner approval)","owner_acceptance":"none claimed"}
+{
+ "wave": "7B",
+ "branch": "feat/justiceflow-wave7b-process-bars",
+ "base": "9df78ba",
+ "status": "partial; process bar data layer done, form integration and LLM persona experiment not done",
+ "done": {
+  "ISS-044": "resolved: wave6_api 25/25, wave6_casework 19/19; tests page through all rows, no-availability probe date moved to 2027-06-30; no assertion or policy weakened",
+  "demo_rerun_13": "docs/DEMO_DATA_VERIFICATION.md; verifier A2 13/13 match, all 48 match, 0 mismatch; original failure causes recorded",
+  "reports": "sql/20 deployed and in install.sh; dataset tests 8/8; six flat-table layouts render real PDFs, reports/run_reports.py 6/6 (rows printed, refs present, no other-region refs, hash, meta denial, single-use token)"
+ },
+ "not_done": {
+  "fsal_visible_launch_and_screenshots": "not started. Skill rule: screenshots need macOS Screen Recording, which only the owner may grant; launch needs the owner to keep hands off. Ask the owner for screenshots or permission, then run one FSAL at a time.",
+  "llm_persona_experiment": "not started (quota). Spec: 1-2 personas, bounded scenario, agent chooses next permitted action, adjudicate independently, convert confirmed defects to deterministic tests first; do not invent defects.",
+  "report_layout_polish": "flat tables only: no grouping, charts, colour states; ROOM_UTILIZATION detail refs weak (room codes)",
+  "regression_rerun": "full orchestrated db run not repeated after the 7B changes; only wave6_api, wave6_casework, wave7_report_dataset_tests, wave7_slice (earlier), verifier were run"
+ },
+ "remote": "nothing pushed or merged (needs new owner approval)",
+ "owner_acceptance": "none claimed",
+ "process_bar_forms": {
+  "done": [
+   "docs/AGENCY_WORKFLOW_STATE_MAP.md (stage grouping, 3 Mermaid state diagrams)",
+   "sql/22_process_bar_api.sql jf_process_api (installed, in install.sh)",
+   "tests/wave7_process_bar_tests.py 15/15 (independent expectations, negatives incl. wrong role/region/context)",
+   "skill backport proposals appended to docs/SKILL_BACKPORT_CANDIDATES.md"
+  ],
+  "not_done": [
+   "JfProcessBar beans on jf_police_report and jf_registry (and migration of jf_home) - needs layout work: stacked canvases are full (cards to y=460 of 460); proposed: police list_block 5->3 rows (frees 56 px) with bar card at y=138..186, then detail cards unchanged; registry similar; set properties in show_inv_detail / registry detail loaders via jf_process_api; clear on no selection; page_size 5->3 in fill_block",
+   "headless FSAL screenshots, stale-state-on-navigation form test, regression of the existing Crown bar (form untouched so unchanged)",
+   "component extension: skipped state (optional)"
+  ],
+  "regression": "orchestrate.sh db: 0 failed steps, run.pOpYKl (includes the two new wave7 suites). orchestrate.sh ui: SKIPPED because an FSAL window is already open (owner session); forms were not changed, so the previous UI result stands but is not re-verified"
+ }
+}

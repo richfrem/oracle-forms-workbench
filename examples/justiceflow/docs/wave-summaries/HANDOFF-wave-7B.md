@@ -40,3 +40,6 @@ Status: Wave 7A is **partial**. Nothing here is owner-accepted. Read `docs/wave-
 ## Update (7B session, branch feat/justiceflow-wave7b, local commits only)
 Done: ISS-044 resolved; 13 re-run journeys verified and documented (`docs/DEMO_DATA_VERIFICATION.md`); sql/20 deployed and tested 8/8; six report layouts and `reports/run_reports.py` 6/6. Checkpoint: `checkpoints/wave-7b.json`.
 Still open: visible FSAL launch and screenshots (needs owner for Screen Recording), LLM persona experiment, report layout polish (grouping, charts), full orchestrated db re-run, push/PR (needs owner approval).
+
+## Update 2 (process bar work order, branch feat/justiceflow-wave7b-process-bars)
+Done: `docs/AGENCY_WORKFLOW_STATE_MAP.md`, `jf_process_api` (sql/22) with 15/15 independent tests, backport proposals, full `orchestrate.sh db` green (0 failed steps; adds wave7_report_dataset_tests and wave7_process_bar_tests). Not done: form integration (ISS-050, design in `checkpoints/wave-7b.json` -> process_bar_forms), headless screenshots, UI regression (an FSAL window was open, so `ui` skipped), LLM persona experiment. Nothing pushed.

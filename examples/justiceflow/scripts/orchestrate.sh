@@ -27,7 +27,8 @@ step() {  # step <name> <cmd...>
 do_build() { step build_forms bash "$JF/forms/build_forms.sh"; step lint_layout bash -c "python3 \"$JF/tests/lint_layout.py\" \"$OFW_WORK_DIR\"/justiceflow/src/jf_*_fmb.xml"; }
 do_db() {
   for t in test_wave3_foundation db_tests policy_oracle_tests concurrency_tests \
-           wave6_api_tests wave6_casework_tests wave6_handoff_tests wave6_nav_tests wave6_session_tests; do
+           wave6_api_tests wave6_casework_tests wave6_handoff_tests wave6_nav_tests wave6_session_tests \
+           wave7_report_dataset_tests wave7_process_bar_tests; do
     [ -f "$JF/tests/$t.py" ] && step "$t" python3 "$JF/tests/$t.py"
   done
   [ -f "$JF/tests/wave6_verify_schema_tests.py" ] && step wave6_verify_schema_tests python3 "$JF/tests/wave6_verify_schema_tests.py"

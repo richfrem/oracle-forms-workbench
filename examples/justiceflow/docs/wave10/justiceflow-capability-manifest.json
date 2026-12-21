@@ -1,0 +1,175 @@
+{
+ "app": "justiceflow",
+ "commit": "w6-baseline",
+ "note": "Static reconstruction of the Wave 6 evidence state from the repo record (not a run). Used as the Wave 10 gate after wave B.",
+ "capabilities": [
+  {
+   "id": "CAP-STAGE-POLICE",
+   "statement": "Police officer sees investigation/report stage in the RCC workspace",
+   "surfaces": [
+    "data",
+    "api",
+    "form"
+   ],
+   "artifacts": [
+    "forms/w6_police.py",
+    "sql/22_process_bar_api.sql"
+   ],
+   "requirement_approval": "OWNER_ACCEPTED",
+   "declared_status": "VERIFIED"
+  },
+  {
+   "id": "CAP-STAGE-COURT",
+   "statement": "Court clerk sees file/referral stage in registry workspaces",
+   "surfaces": [
+    "data",
+    "api",
+    "form"
+   ],
+   "artifacts": [
+    "forms/w6_registry.py"
+   ],
+   "requirement_approval": "OWNER_ACCEPTED",
+   "declared_status": "VERIFIED"
+  },
+  {
+   "id": "CAP-JOURNEY-UNKNOWN",
+   "statement": "Shared journey shows unknown distinct from not started (JF-XCTX-008)",
+   "surfaces": [
+    "api",
+    "component",
+    "form"
+   ],
+   "artifacts": [
+    "sql/packages/jf_queue_api.sql"
+   ],
+   "requirement_approval": "OWNER_ACCEPTED",
+   "declared_status": "VERIFIED"
+  },
+  {
+   "id": "CAP-FORGED-EVENT",
+   "statement": "Malformed or forged bean events are rejected (JF-SEC-013)",
+   "surfaces": [
+    "api",
+    "component",
+    "form"
+   ],
+   "artifacts": [
+    "tests/db_tests.py"
+   ],
+   "requirement_approval": "OWNER_ACCEPTED",
+   "declared_status": "VERIFIED"
+  },
+  {
+   "id": "CAP-AVAIL-ENFORCED",
+   "statement": "Booking only inside open availability (JF-SCH-002)",
+   "surfaces": [
+    "api"
+   ],
+   "artifacts": [
+    "sql/08_api_court_and_ops.sql"
+   ],
+   "requirement_approval": "OWNER_ACCEPTED",
+   "declared_status": "VERIFIED"
+  }
+ ],
+ "tests": [
+  {
+   "id": "db_bounded_context_workspace_and_journey",
+   "file": "tests/db_tests.py",
+   "layer": "L1"
+  },
+  {
+   "id": "fsal_wave5_crown_case",
+   "file": "tests/test_wave5_fsal.py",
+   "layer": "L3",
+   "kind": "smoke"
+  },
+  {
+   "id": "db_forged_ui_action_denied",
+   "file": "tests/db_tests.py",
+   "layer": "L1"
+  },
+  {
+   "id": "db_scheduling_overlap_adjacent_holiday_reschedule",
+   "file": "tests/db_tests.py",
+   "layer": "L1"
+  }
+ ],
+ "links": [
+  {
+   "capability": "CAP-STAGE-POLICE",
+   "test": "db_bounded_context_workspace_and_journey",
+   "strength": "smoke",
+   "layer": "L1",
+   "surface": "api"
+  },
+  {
+   "capability": "CAP-JOURNEY-UNKNOWN",
+   "test": "db_bounded_context_workspace_and_journey",
+   "strength": "smoke",
+   "layer": "L1",
+   "surface": "api"
+  },
+  {
+   "capability": "CAP-JOURNEY-UNKNOWN",
+   "test": "fsal_wave5_crown_case",
+   "strength": "smoke",
+   "layer": "L3",
+   "surface": "form"
+  },
+  {
+   "capability": "CAP-FORGED-EVENT",
+   "test": "db_forged_ui_action_denied",
+   "strength": "asserts",
+   "layer": "L1",
+   "surface": "api"
+  },
+  {
+   "capability": "CAP-AVAIL-ENFORCED",
+   "test": "db_scheduling_overlap_adjacent_holiday_reschedule",
+   "strength": "asserts",
+   "layer": "L1",
+   "surface": "api"
+  }
+ ],
+ "evidence": [
+  {
+   "test": "db_bounded_context_workspace_and_journey",
+   "commit": "w6-baseline",
+   "result": "pass"
+  },
+  {
+   "test": "fsal_wave5_crown_case",
+   "commit": "w6-baseline",
+   "result": "pass"
+  },
+  {
+   "test": "db_forged_ui_action_denied",
+   "commit": "w6-baseline",
+   "result": "pass"
+  },
+  {
+   "test": "db_scheduling_overlap_adjacent_holiday_reschedule",
+   "commit": "w6-baseline",
+   "result": "pass"
+  }
+ ],
+ "defects": [
+  {
+   "id": "ISS-050",
+   "status": "open",
+   "capabilities": [
+    "CAP-STAGE-POLICE",
+    "CAP-STAGE-COURT"
+   ]
+  },
+  {
+   "id": "ISS-057",
+   "status": "open",
+   "capabilities": [
+    "CAP-AVAIL-ENFORCED"
+   ]
+  }
+ ]
+}

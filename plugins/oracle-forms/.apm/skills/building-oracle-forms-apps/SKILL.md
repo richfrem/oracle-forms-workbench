@@ -80,3 +80,5 @@ python3 ~/.claude/skills/authoring-skills/scripts/audit_skill.py plugins/oracle-
 
 Tests: `python3 -m unittest discover -s plugins/oracle-forms/.apm/skills/building-oracle-forms-apps/tests`. Also
 `check_skill_map.py` and `render_tree_mmd.py --check`. Routing cases are in `evals/evals.json`.
+
+- Wave 10 additions: [process-visualization-and-stage-areas.md](references/process-visualization-and-stage-areas.md) (per-context stage bars, reserve the stage area, role-gate reasons) • [build-and-maintain-practices.md](references/build-and-maintain-practices.md) (seed vs created slice, open-item classes, enforced vs shown, drift check) • `scripts/check_patch_ownership.py` (numbered SQL patch ownership, `-- OWNS:` header) • `scripts/check_checkpoint.py` (contradictory current-state claims in checkpoint JSON)

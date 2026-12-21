@@ -33,11 +33,17 @@ The distinguishing feature is that each agent represents an actual business part
 ## 3. Lifecycle
 ```mermaid
 flowchart LR
-  A[A. Deterministic baseline<br/>static completeness, unit, API, integration, representative workflows] --> B[B. Generative persona exploration<br/>each role alone]
-  B --> C[C. Coordinated persona relay<br/>shared correlation id, authorized hand-offs]
-  C --> V[D. Independent verification and adjudication]
-  V --> R[E. Deterministic regression conversion]
-  R -->|prevents recurrence cheaply| A
+  S[1. Static capability and artifact completeness] --> U[2. Deterministic unit and component tests]
+  U --> I[3. Deterministic integration and end-to-end tests<br/>phase A baseline]
+  I --> G[4. Non-deterministic generative integration<br/>phase B persona exploration]
+  G --> M[5. Coordinated multi-role business simulation<br/>phase C relay]
+  M --> V[6. Independent outcome verification and defect adjudication<br/>phase D]
+  V --> R[7. Deterministic regression conversion<br/>phase E]
+  R -->|joins the deterministic layers| I
+  AC[(Shared business acceptance contracts: Given/When/Then)] -.-> I
+  AC -.-> G
+  AC -.-> M
+  AC -.-> V
   V -->|missing requirement or intended behaviour| O[Owner decision / documented limitation]
 ```
 
@@ -113,6 +119,83 @@ flowchart LR
 
 Details of the relay protocol and per-role checks: [multi-role-relay-simulation.md](multi-role-relay-simulation.md). Persona tooling (whitelisted runner, approved account-role-operation map, budgets): [persona-modes-and-constrained-runner.md](persona-modes-and-constrained-runner.md). Dataset separation: [test-data-isolation.md](test-data-isolation.md). Evidence in the capability manifest: [capability-traceability-and-change-aware-testing.md](capability-traceability-and-change-aware-testing.md).
 
+### 3.1 Phased hybrid testing
+Seven layers; phases A-E above map onto layers 3-7.
+| # | Layer | Execution | Acceptance criteria |
+|---|---|---|---|
+| 1 | Static capability and artifact completeness | deterministic (validator, manifest) | fixed |
+| 2 | Unit and component testing | deterministic | fixed |
+| 3 | Integration and end-to-end testing | deterministic, scripted path | fixed |
+| 4 | Generative integration testing | **non-deterministic** action selection | fixed |
+| 5 | Coordinated multi-role business simulation | non-deterministic action selection, shared case | fixed |
+| 6 | Independent outcome verification and defect adjudication | deterministic checks plus human or independent judgment | fixed |
+| 7 | Deterministic regression conversion | deterministic | fixed |
+
+**One toolchain, two modes.** The headless Java, FSAL, screenshot, interaction and trace tooling (Xvfb harness, Robot clicks, form-trace assertions, `trace_wait.py`, `run_with_deadline.py`) is the same whether a script or an agent chooses the next action; only the chooser changes. Scripts give repeatability; agents give breadth. In both, the pass or fail decision is made by the trace and database evidence, never by the agent's own opinion. **Non-deterministic action selection does not require non-deterministic acceptance criteria**: a different route to the same business outcome is judged by the same expected outcome. (Until a UI-driven persona exists, generative layers 4 and 5 have run only through APIs; see section 4.)
+
+### 3.2 Shared business acceptance contracts
+Write each business behaviour once as a structured **Given/When/Then** scenario (Gherkin or an equivalent table) that does not mention screens, tables or code. The same contract is then shared by:
+- scripted deterministic tests (bind each step to a fixed action);
+- generative persona agents (the contract is the objective and the pass criteria; the agent picks its own route);
+- multi-role hand-off simulations (one scenario spans roles, joined by the correlation id);
+- independent outcome verifiers (they check the Then steps through a read-only route);
+- legacy characterization testing (record what the legacy system does, then write it as a contract);
+- replatforming equivalence testing (run the same contract against legacy and modern and compare).
+
+Held constant: actors, authorization boundaries, preconditions, expected outcomes. Free to vary: the legitimate interaction path within the actor's role. A path that needs an operation outside the role is a boundary finding, not a pass. Contracts are derived from signed business rules and requirements, not from the implementation, so the check can disagree with the code.
+
+```mermaid
+flowchart TB
+  AC[(Business acceptance contract<br/>Given / When / Then, implementation-independent<br/>actors, authorization, preconditions, expected outcomes)]
+  AC --> D[Deterministic execution<br/>scripted steps, fixed path]
+  AC --> GN[Generative execution<br/>persona chooses any legitimate path within its role]
+  AC --> H[Multi-role hand-off simulation<br/>shared correlation id]
+  D --> OV[Independent outcome verifier<br/>same contract, read-only route]
+  GN --> OV
+  H --> OV
+  subgraph EQ[Legacy-to-modern equivalence]
+    L[Legacy system run] --> CMP{Compare outcomes<br/>against the contract}
+    N[Modern system run] --> CMP
+  end
+  AC --> L
+  AC --> N
+  CMP -->|equivalent| OK[Recorded equivalent]
+  CMP -->|differs| CL[Classify: intended change, legacy defect, modern defect, missing]
+  OV -->|new defect| RG[Deterministic regression scenario added to the contract set]
+  RG --> AC
+```
+
+**Practical example** (generic names; the handoff mirrors the JusticeFlow police to Crown flow):
+```gherkin
+Feature: Referral hand-off from police to Crown
+  Background:
+    Given a test case "CASE-A" with correlation id recorded by the coordinator
+
+  @contract @handoff
+  Scenario: Submitted referral reaches Crown and is not visible to court early
+    Given the police officer "POL-A" has a complete report on "CASE-A"
+    When "POL-A" submits the referral
+    Then the police process bar shows "Referral" as done
+    And the Crown intake account "CROWN-A" can see "CASE-A" in its inbox
+    And the court registry account "COURT-A" cannot see "CASE-A"
+    And the verifier reading the read-only views confirms exactly one referral row for the correlation id
+
+  @discovered @regression
+  Scenario: Report superseded after submission does not change the recorded stage
+    Given "CASE-A" has two reports and the second supersedes the first
+    When the police process bar is requested for "CASE-A"
+    Then the "Report" stage is "done" and not "unknown"
+```
+How it runs. (1) Deterministic: a script binds each step to a fixed API call or UI click. (2) Generative: a police persona is given only the first scenario's Given and objective and chooses its own legitimate actions; Crown and court personas continue the case through the authorized hand-off. (3) The independent verifier checks every Then step by a different route. (4) Suppose a persona's run exposes a defect that no scenario covers, such as the superseded-report bar. After adjudication confirms it, a new `@discovered` scenario (the second one above) is added to the contract set, a deterministic test is written to fail first, the fix lands, and the test joins the regression suite. The discovery stays generative; the prevention is deterministic. (PSIM-1 in JusticeFlow followed this path with tests rather than Gherkin; Gherkin itself has **not** been used in JusticeFlow, so this example is a proposed format.)
+
+### 3.3 Hypothesis-driven experimentation
+Every experiment starts from a **falsifiable hypothesis** written before the run, with:
+- predefined **success and failure criteria** (thresholds, not "looks better");
+- the **evidence required** (which findings, logs and adjudication records count);
+- a **stopping condition** (budget, number of runs, or time), so a run cannot continue until it succeeds.
+Example: "Group D finds at least two more adjudicated-confirmed defects than group A on the same seeded application within the same call budget; fails if the difference is under one, or the false-positive rate exceeds 50%."
+Separate two claims: **demonstrated feasibility** (it can run, produces adjudicable findings; JusticeFlow supports this, at small scale) and **comparative effectiveness** (it beats the alternatives at acceptable cost; **no evidence yet**). A contradicted hypothesis and an inconclusive result are legitimate findings and are recorded with the same care as a success.
+
 ## 4. JusticeFlow case study
 Evidence: `examples/justiceflow/docs/PERSONA_SIMULATION_W7B.md`, `E2E_PERSONA_VERIFICATION_W10.md`, `ISSUE_LOG.md`, `SKILL_BACKPORT_CANDIDATES.md`, `docs/wave10/`.
 
@@ -131,6 +214,7 @@ Evidence: `examples/justiceflow/docs/PERSONA_SIMULATION_W7B.md`, `E2E_PERSONA_VE
 - Decision autonomy for hand-offs, experiment groups, cost comparisons.
 
 ## 5. Research evaluation framework (proposed; no experiment run)
+The design below should be run as hypothesis-driven experiments (section 3.3).
 **Question.** Can role-constrained, generative multi-agent business process simulations improve defect discovery and business capability coverage beyond deterministic automated testing, at an acceptable incremental cost?
 
 ```mermaid

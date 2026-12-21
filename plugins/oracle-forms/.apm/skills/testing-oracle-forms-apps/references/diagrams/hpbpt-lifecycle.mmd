@@ -1,7 +1,13 @@
 flowchart LR
-  A[A. Deterministic baseline<br/>static completeness, unit, API, integration, representative workflows] --> B[B. Generative persona exploration<br/>each role alone]
-  B --> C[C. Coordinated persona relay<br/>shared correlation id, authorized hand-offs]
-  C --> V[D. Independent verification and adjudication]
-  V --> R[E. Deterministic regression conversion]
-  R -->|prevents recurrence cheaply| A
+  S[1. Static capability and artifact completeness] --> U[2. Deterministic unit and component tests]
+  U --> I[3. Deterministic integration and end-to-end tests<br/>phase A baseline]
+  I --> G[4. Non-deterministic generative integration<br/>phase B persona exploration]
+  G --> M[5. Coordinated multi-role business simulation<br/>phase C relay]
+  M --> V[6. Independent outcome verification and defect adjudication<br/>phase D]
+  V --> R[7. Deterministic regression conversion<br/>phase E]
+  R -->|joins the deterministic layers| I
+  AC[(Shared business acceptance contracts: Given/When/Then)] -.-> I
+  AC -.-> G
+  AC -.-> M
+  AC -.-> V
   V -->|missing requirement or intended behaviour| O[Owner decision / documented limitation]

@@ -99,7 +99,15 @@ def run_journey(args):
     ws.PLAN.clear()
     ws.PLAN.update(plan)
     stg = plan["stage"]
-    steps = {"draft": [ws.s1], "certified": [ws.s1, ws.s2], "returned": [ws.s1, ws.s2], "routed": [ws.s1, ws.s2, ws.s3],
+    def _unit_review():
+        r = w.must(plan["police"], f"""DECLARE v_nv NUMBER; BEGIN jf_api.jf_police_api.submit_unit_review({ws.S['rep']}, 1, v_nv); END;""")
+        return True, "unit review"
+
+    def _police_returned():
+        w.must(plan["police_sup"], f"""DECLARE v_nv NUMBER; BEGIN jf_api.jf_police_api.return_draft({ws.S['rep']}, 1, 'Fictional: narrative needs more detail (demonstration).', v_nv); END;""")
+        return True, "returned to draft"
+
+    steps = {"unit_review": [ws.s1, _unit_review], "police_returned": [ws.s1, _police_returned], "draft": [ws.s1], "certified": [ws.s1, ws.s2], "returned": [ws.s1, ws.s2], "routed": [ws.s1, ws.s2, ws.s3],
              "in_review": [ws.s1, ws.s2, ws.s3, ws.s4], "released": [ws.s1, ws.s2, ws.s3, ws.s4, ws.s5],
              "court_file": [ws.s1, ws.s2, ws.s3, ws.s4, ws.s5, ws.s6],
              "hearing_booked": [ws.s1, ws.s2, ws.s3, ws.s4, ws.s5, ws.s6, ws.s7],
@@ -141,6 +149,7 @@ def main():
     ap.add_argument("--count", type=int, default=48)
     ap.add_argument("--run-id", default="A1")
     ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--showcase", action="store_true", help="one North journey per workflow state, titled SHOWCASE, for owner walkthroughs")
     ap.add_argument("--plan", action="store_true", help="print the deterministic plan summary and exit")
     ap.add_argument("--only", type=int, nargs="*", help="run only these ordinals (resume)")
     a = ap.parse_args()
@@ -152,6 +161,15 @@ def main():
                           "docs": sum(len(p["docs"]) for p in plans),
                           "hearings": sum(len(p.get("hearings", [])) for p in plans)}, indent=1))
         return 0
+    if a.showcase:
+        order = ["draft", "unit_review", "police_returned", "certified", "returned", "routed", "in_review", "released",
+                 "court_file", "hearing_booked", "completed"]
+        base_plans = {p["stage"]: p for p in make_plans(a.seed, 96)}
+        plans = []
+        for n, stg in enumerate(order, 1):
+            p = dict(base_plans.get(stg) or base_plans["draft"])
+            p.update(i=n, stage=stg, police="JF_N_POL_A", police_sup="JF_N_POL_SUP", title=f"SHOWCASE {n:02d} state {stg} (fictional)")
+            plans.append(p)
     if a.only:
         plans = [p for p in plans if p["i"] in a.only]
     t0 = time.time()

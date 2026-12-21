@@ -175,5 +175,5 @@ CREATE OR REPLACE PACKAGE BODY jf_api.jf_process_api AS
 END jf_process_api;
 /
 
-GRANT EXECUTE ON jf_api.jf_process_api TO jfr_police, jfr_police_sup, jfr_intake, jfr_counsel, jfr_crown_sup, jfr_registry, jfr_sched, jfr_court_clerk;
+GRANT EXECUTE ON jf_api.jf_process_api TO jf_build, jfr_police, jfr_police_sup, jfr_intake, jfr_counsel, jfr_crown_sup, jfr_registry, jfr_sched, jfr_court_clerk;
 SHOW ERRORS PACKAGE BODY jf_api.jf_process_api

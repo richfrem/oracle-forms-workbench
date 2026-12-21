@@ -31,7 +31,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import w7_lib as w  # noqa: E402
 
-ACCOUNTS = {"scheduler": "JF_N_SCHED_A", "police": "JF_N_POL_A"}
+ACCOUNTS = {"scheduler": "JF_N_SCHED_A", "police": "JF_N_POL_A", "crown": "JF_N_INTAKE", "court": "JF_N_REGISTRY"}
 WORK = Path(os.environ.get("OFW_WORK_DIR") or w.base.SETTINGS.get("OFW_WORK_DIR", ".")) / "justiceflow" / "test-results" / "wave7b-personas"
 TS = "'YYYY-MM-DD HH24:MI'"
 
@@ -126,13 +126,44 @@ jf_api.jf_process_api.get_process_bar('POLICE', {int(a[0])}, s, t, x); DBMS_OUTP
     raise SystemExit(f"unknown police op {op}")
 
 
+def _bar(persona, ctx, key):
+    return sql(persona, f"""DECLARE s VARCHAR2(400); t VARCHAR2(400); x VARCHAR2(400); BEGIN
+jf_api.jf_process_api.get_process_bar('{ctx}', {int(key)}, s, t, x); DBMS_OUTPUT.PUT_LINE('OUT:stages=' || s); DBMS_OUTPUT.PUT_LINE('OUT:states=' || t); DBMS_OUTPUT.PUT_LINE('OUT:detail=' || x); END;""")
+
+
+def crown(op, a):
+    if op == "intake":
+        pg = int(a[0]) if a else 1
+        return sql("crown", f"""DECLARE v_t NUMBER; v_c NUMBER; ids jf_api.jf_types.t_num_tab; co jf_api.jf_types.t_vc2_tab; st jf_api.jf_types.t_vc2_tab; ti jf_api.jf_types.t_vc2_tab;
+ rv jf_api.jf_types.t_num_tab; ra jf_api.jf_types.t_vc2_tab; ac jf_api.jf_types.t_num_tab;
+BEGIN jf_api.jf_casework_api.list_intake_page({pg}, 5, v_t, v_c, ids, co, st, ti, rv, ra, ac);
+ DBMS_OUTPUT.PUT_LINE('OUT:total=' || v_t || ' page={pg}');
+ FOR i IN 1 .. v_c LOOP DBMS_OUTPUT.PUT_LINE('OUT:case_id=' || ids(i) || ' corr=' || co(i) || ' status=' || st(i) || ' tier=' || ti(i) || ' allegations=' || ac(i)); END LOOP; END;""")
+    if op == "bar":
+        return _bar("crown", "CROWN", a[0])
+    raise SystemExit(f"unknown crown op {op}")
+
+
+def court(op, a):
+    if op == "files":
+        pg = int(a[0]) if a else 1
+        return sql("court", f"""DECLARE v_t NUMBER; v_c NUMBER; f jf_api.jf_types.t_num_tab; r jf_api.jf_types.t_vc2_tab; s jf_api.jf_types.t_vc2_tab; t jf_api.jf_types.t_vc2_tab;
+ k jf_api.jf_types.t_num_tab; l jf_api.jf_types.t_num_tab; m jf_api.jf_types.t_num_tab; n jf_api.jf_types.t_num_tab;
+BEGIN jf_api.jf_workspace_api.list_court_files_page({pg}, 5, v_t, v_c, f, r, s, t, k, l, m, n);
+ DBMS_OUTPUT.PUT_LINE('OUT:total=' || v_t || ' page={pg}');
+ FOR i IN 1 .. v_c LOOP DBMS_OUTPUT.PUT_LINE('OUT:court_file_id=' || f(i) || ' ref=' || r(i) || ' status=' || s(i) || ' charges=' || l(i) || ' hearings=' || m(i)); END LOOP; END;""")
+    if op == "bar":
+        return _bar("court", "COURT", a[0])
+    raise SystemExit(f"unknown court op {op}")
+
+
 def main():
     if len(sys.argv) < 3 or sys.argv[1] not in ACCOUNTS:
         print(__doc__)
         return 2
     persona, op, args = sys.argv[1], sys.argv[2], sys.argv[3:]
     t0 = time.time()
-    lines, errs, out = (scheduler if persona == "scheduler" else police)(op, args)
+    lines, errs, out = {"scheduler": scheduler, "police": police, "crown": crown, "court": court}[persona](op, args)
     for ln in lines:
         print(ln)
     if errs:

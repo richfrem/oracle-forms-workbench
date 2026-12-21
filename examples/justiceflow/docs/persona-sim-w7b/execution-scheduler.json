@@ -1,0 +1,15 @@
+{
+ "schema": "simulation-execution-record/1",
+ "run_id": "W7B-PSIM-scheduler",
+ "scenario_id": "W7B-scheduler",
+ "persona_id": "PSIM-SCHEDULER",
+ "mode": "api-driven",
+ "environment_record": "local Oracle 23ai Free + Forms 14c testbed; JusticeFlow main b40b226 plus persona branch",
+ "started": "2026-12-21",
+ "finished": "2026-12-21",
+ "steps": "see scheduler-actions.jsonl (every command, arguments, output, errors)",
+ "evidence": [
+  "docs/persona-sim-w7b/scheduler-actions.jsonl"
+ ],
+ "note": "LLM agent (Claude Sonnet) chose its own commands; API-driven only: nothing here says anything about the screen"
+}

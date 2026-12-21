@@ -53,3 +53,9 @@ Done: `docs/AGENCY_WORKFLOW_STATE_MAP.md`, `jf_process_api` (sql/22) with 15/15 
 - Cosmetic and usability items: `docs/UX_WAVE_BACKLOG.md` (ISS-055). Font scale `JF_FONT_SCALE` default 1.0, 0.75 not approved.
 - NOT done: genuine LLM persona simulations (owner approval requested before starting); skipped-stage bean state; adjourned-without-successor data; desktop visual acceptance (owner only).
 - Skill findings recorded as Wave 10 backlog in `docs/SKILL_BACKPORT_CANDIDATES.md` items 11-18; `building-forms-java-components` was not modified (separate agent, PRs #91 and #93 already on main).
+
+## Update 4 - persona simulations (2026-12-21)
+- `docs/PERSONA_SIMULATION_W7B.md`; actions logs in `docs/persona-sim-w7b/`; CLI `tests/persona_cli.py`.
+- Fixed with tests first: ISS-056 (police bar), ISS-057 (`reserve_slot` now enforces OPEN availability, ORA-20129). Open owner questions: ISS-058, ISS-059.
+- Deployed to the live DB: sql/22 and the `jf_schedule_api` body from sql/08 (extracted, `run_sql_file.py`). A fresh install picks both up from the files.
+- Pending: rerun `orchestrate.sh ui`; the recovered component refactor from the other agent (apply in its own PR after this).

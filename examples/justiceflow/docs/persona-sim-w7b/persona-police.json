@@ -1,0 +1,37 @@
+{
+ "schema": "business-persona/1",
+ "id": "PSIM-POLICE",
+ "role": "Police officer (North)",
+ "responsibilities": [
+  "Police officer (North)"
+ ],
+ "db_account": "JF_N_POL_A",
+ "credential_source": "JFLOW_TEST_PASSWORD (read inside persona_cli.py; the agent never sees it)",
+ "business_context": "Sergeant asks where each report stands with Crown",
+ "applicable_rules": [
+  "JF-SEC-003",
+  "JF-UI-003"
+ ],
+ "scenario_facts_ref": "demo dataset (docs/DEMO_DATA_VERIFICATION.md) and showcase data",
+ "permitted_actions": [
+  "investigations",
+  "overview",
+  "bar"
+ ],
+ "business_objectives": [
+  "Review 6 investigations in different states",
+  "Compare list, overview and bar"
+ ],
+ "completion_conditions": [
+  "findings table written",
+  "30 command budget respected"
+ ],
+ "restrictions": [
+  "no privileged, verifier or admin access",
+  "fictional data only",
+  "only persona_cli.py; no file, .env or environment access"
+ ],
+ "interaction_modes": [
+  "api"
+ ]
+}

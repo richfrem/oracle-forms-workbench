@@ -138,7 +138,10 @@ CREATE OR REPLACE PACKAGE BODY jf_api.jf_process_api AS
       IF v_ctx = 'COURT_RECEIPT' THEN
         -- a referral in the registry inbox: same court lifecycle, keyed by receipt; before registration there is no court file yet
         BEGIN
-          SELECT r.status INTO v_rc FROM jf_data.jf_registry_receipt r WHERE r.receipt_id = p_key_id;
+          SELECT r.status INTO v_rc FROM jf_data.jf_registry_receipt r
+           JOIN jf_data.jf_court_location l ON l.location_id = r.location_id
+           WHERE r.receipt_id = p_key_id
+             AND l.location_code = jf_sec.jf_sec_pkg.get_principal_location(v_pid);  -- explicit: receipts are not row-filtered for every role
         EXCEPTION WHEN NO_DATA_FOUND THEN deny(v_user, 'PROCBAR_CRT_REC_DENIED', p_key_id);
         END;
         BEGIN

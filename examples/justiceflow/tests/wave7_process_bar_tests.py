@@ -142,6 +142,17 @@ def main() -> int:
     res = parse(bar("JF_N_POL_SUP", "POLICE", pid)[1])
     leak = res and any(w in (res[2] or "") for w in ("REVIEW_REQUIRED", "REGISTERED", "ASSESSING", "PRE_HEARING"))
     check("police_bar_exposes_no_other_agency_status", res is not None and not leak, res[2] if res else "")
+    # Referral bar (receipt context): pending referral shows Referral current only; other region and wrong roles are denied
+    pend = w.verify_sql("SELECT MIN(receipt_id) FROM jfv_registry_receipt r WHERE r.status = 'PENDING' AND r.receipt_id >= 10000")
+    if pend.isdigit():
+        r = parse(bar("JF_N_REGISTRY", "COURT_RECEIPT", pend)[1])
+        check("referral_pending_bar_has_only_referral_current", bool(r) and r[1] == ["current", "todo", "todo", "todo", "todo", "todo"], str(r and r[1]))
+        out = bar("JF_C_REGISTRY", "COURT_RECEIPT", pend)[1]
+        check("coast_registry_cannot_read_north_referral_bar", "ORA-20100" in out and "BAR|" not in out, "denied")
+        out = bar("JF_N_POL_A", "COURT_RECEIPT", pend)[1]
+        check("police_cannot_read_referral_bar", "ORA-20100" in out and "BAR|" not in out, "denied")
+    else:
+        check("referral_pending_bar_has_only_referral_current", False, "no pending referral in data")
     failed = [n for n, ok in RESULTS if not ok]
     print(f"SUMMARY wave7_process_bar_tests: {len(RESULTS) - len(failed)} passed, {len(failed)} failed")
     return 1 if failed else 0

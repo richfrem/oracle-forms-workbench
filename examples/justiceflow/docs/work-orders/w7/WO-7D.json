@@ -1,0 +1,28 @@
+{
+  "id": "WO-7D",
+  "title": "Domain gap analysis: 67 candidate entities vs implemented model",
+  "budget_minutes": 10,
+  "owns": [
+    "docs/DOMAIN_GAPS_W7.md"
+  ],
+  "reads": [
+    "docs/handoff/DOMAIN_ENTITY_CATALOG.json",
+    "docs/DATA_MODEL.md",
+    "docs/DOMAIN_COMPLETENESS.md",
+    "docs/DOMAIN_GAPS.md",
+    "docs/wave-summaries/HANDOFF-wave-7.md"
+  ],
+  "depends_on": [],
+  "acceptance": [
+    "every catalog entity is classified implemented|partial|deferred|not needed with one-line reason",
+    "top material gaps listed for owner review and Wave 7B",
+    "no entity is created or proposed blindly"
+  ],
+  "verify": [
+    "python3",
+    "-c",
+    "import pathlib;assert pathlib.Path('docs/DOMAIN_GAPS_W7.md').stat().st_size>2000"
+  ],
+  "progress_file": "docs/progress/WO-7D.txt",
+  "model_tier": "standard"
+}

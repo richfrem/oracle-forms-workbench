@@ -1,0 +1,4 @@
+WO-7D start Mon Dec 21 08:44:54 MST 2026
+WO-7D middle: catalog read, mapping
+WO-7D middle: classifying; generating doc
+WO-7D end: DOMAIN_GAPS_W7.md written

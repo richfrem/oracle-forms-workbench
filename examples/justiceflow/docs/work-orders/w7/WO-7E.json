@@ -1,0 +1,27 @@
+{
+  "id": "WO-7E",
+  "title": "Wave 10 evidence manifest and collector",
+  "budget_minutes": 10,
+  "owns": [
+    "scripts/collect_wave10_evidence.py",
+    "docs/WAVE10_EVIDENCE_PLAN.md"
+  ],
+  "reads": [
+    "docs/WAVE9_BENCHMARK_PLAN.md",
+    "docs/RUN_LEDGER.jsonl",
+    "docs/wave-summaries/HANDOFF-wave-7.md"
+  ],
+  "depends_on": [],
+  "acceptance": [
+    "collector writes an index (path, sha256, size, category) of the evidence categories under examples/justiceflow only",
+    "never reads .env or backups, never copies files",
+    "plan document lists the categories and the Wave 10 boundary (not executed)"
+  ],
+  "verify": [
+    "python3",
+    "scripts/collect_wave10_evidence.py",
+    "--dry-run"
+  ],
+  "progress_file": "docs/progress/WO-7E.txt",
+  "model_tier": "cheap"
+}

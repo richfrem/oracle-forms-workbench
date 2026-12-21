@@ -1,0 +1,27 @@
+{
+  "id": "WO-7F",
+  "title": "Desktop calibration form generator and instructions",
+  "budget_minutes": 10,
+  "owns": [
+    "forms/calibration/gen_calibration.py",
+    "docs/DESKTOP_CALIBRATION.md"
+  ],
+  "reads": [
+    "forms/w6_common.py",
+    "docs/wave-summaries/SUMMARY-wave-6.5.md",
+    "docs/wave-summaries/HANDOFF-wave-7.md"
+  ],
+  "depends_on": [],
+  "acceptance": [
+    "generator emits one form XML with buttons and grid columns of known label lengths at widths from the lint formula",
+    "instructions tell the owner how to launch and capture screenshots without changing any OS permission",
+    "layout_lint.py at scale 1.0 passes the generated XML"
+  ],
+  "verify": [
+    "python3",
+    "forms/calibration/gen_calibration.py",
+    "--check"
+  ],
+  "progress_file": "docs/progress/WO-7F.txt",
+  "model_tier": "standard"
+}

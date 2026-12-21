@@ -1,0 +1,1 @@
+WO-7C: done - synthetic_docs.py and test_synthetic_docs.py written; 12/12 unittest tests pass (python3 tests/test_synthetic_docs.py)

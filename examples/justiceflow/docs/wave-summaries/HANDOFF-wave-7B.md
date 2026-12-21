@@ -36,3 +36,7 @@ Status: Wave 7A is **partial**. Nothing here is owner-accepted. Read `docs/wave-
 
 ## Commit state
 7A work and the skill are committed and merged through the PR described in the Wave 7A status message; verify with `git log` before starting.
+
+## Update (7B session, branch feat/justiceflow-wave7b, local commits only)
+Done: ISS-044 resolved; 13 re-run journeys verified and documented (`docs/DEMO_DATA_VERIFICATION.md`); sql/20 deployed and tested 8/8; six report layouts and `reports/run_reports.py` 6/6. Checkpoint: `checkpoints/wave-7b.json`.
+Still open: visible FSAL launch and screenshots (needs owner for Screen Recording), LLM persona experiment, report layout polish (grouping, charts), full orchestrated db re-run, push/PR (needs owner approval).

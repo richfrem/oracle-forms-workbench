@@ -97,6 +97,12 @@ def blk(proc: str, ins: str = "", body: str = "", decl: str = "") -> str:
     return f"DECLARE {decl_of(proc)} {decl}\nBEGIN\n {call_of(proc, ins)}\n {body}\nEND;\n/"
 
 
+def paged_blk(proc: str, per_row: str, final: str, decl: str = "", size: int = 100) -> str:
+    """Like blk, but walks every page (the list is newest-first, so seeded fixtures are on the last page once more data exists)."""
+    return (f"DECLARE {decl_of(proc)} v_pg PLS_INTEGER := 1; {decl}\nBEGIN\n LOOP\n  {call_of(proc, f'v_pg, {size}')}\n"
+            f"  FOR i IN 1..o_cnt LOOP {per_row} END LOOP;\n  EXIT WHEN v_pg * {size} >= o_total OR o_cnt = 0;\n  v_pg := v_pg + 1;\n END LOOP;\n {final}\nEND;\n/")
+
+
 def verdict(cond: str, okmsg: str, badmsg: str) -> str:
     return f"IF {cond} THEN DBMS_OUTPUT.PUT_LINE('OK:' || {okmsg}); ELSE DBMS_OUTPUT.PUT_LINE('BAD:' || {badmsg}); END IF;"
 
@@ -156,17 +162,17 @@ POLICE_NEG_USERS_NOEXEC = ("JF_N_REGISTRY", "JF_N_AUDITOR")
 @test("cw_my_investigations", ["JF-SEC-003", "JF-SEC-010", "JF-UI-001", "JF-UI-002"])
 def _t_my_inv() -> Tuple[bool, str]:
     loop = lambda cond: f"FOR i IN 1..o_cnt LOOP {cond} END LOOP;"  # noqa: E731
-    pos = ok("JF_N_POL_A", blk(
-        "list_my_investigations_page", "1, 100",
-        loop("IF o_ids(i) = 1 AND o_refs(i) = 'INV-JF-DEMO-001' AND o_rids(i) = 1 AND o_rst(i) IS NOT NULL AND o_iv(i) >= 1 THEN v_h1 := 1; END IF; "
-             "IF o_ids(i) = 2 AND o_rids(i) = 2 AND o_rv(i) = 2 THEN v_h2 := 1; END IF; "
-             "IF o_ids(i) = 8 THEN v_leak := 1; END IF;")
-        + verdict("o_total >= o_cnt AND o_total >= 19 AND v_h1 = 1 AND v_h2 = 1 AND v_leak = 0",
-                  "'total=' || o_total || ' count=' || o_cnt", "'total=' || o_total || ' h1=' || v_h1 || ' h2=' || v_h2 || ' leak=' || v_leak"),
+    pos = ok("JF_N_POL_A", paged_blk(
+        "list_my_investigations_page",
+        "IF o_ids(i) = 1 AND o_refs(i) = 'INV-JF-DEMO-001' AND o_rids(i) = 1 AND o_rst(i) IS NOT NULL AND o_iv(i) >= 1 THEN v_h1 := 1; END IF; "
+        "IF o_ids(i) = 2 AND o_rids(i) = 2 AND o_rv(i) = 2 THEN v_h2 := 1; END IF; "
+        "IF o_ids(i) = 8 THEN v_leak := 1; END IF;",
+        verdict("o_total >= 19 AND v_h1 = 1 AND v_h2 = 1 AND v_leak = 0",
+                "'total=' || o_total", "'total=' || o_total || ' h1=' || v_h1 || ' h2=' || v_h2 || ' leak=' || v_leak"),
         "v_h1 PLS_INTEGER := 0; v_h2 PLS_INTEGER := 0; v_leak PLS_INTEGER := 0;"))
-    sup = ok("JF_N_POL_SUP", blk(
-        "list_my_investigations_page", "1, 100",
-        loop("IF o_ids(i) = 1 THEN v_h1 := 1; END IF;") + verdict("v_h1 = 1", "'sup sees unit investigation 1'", "'sup misses'"),
+    sup = ok("JF_N_POL_SUP", paged_blk(
+        "list_my_investigations_page", "IF o_ids(i) = 1 THEN v_h1 := 1; END IF;",
+        verdict("v_h1 = 1", "'sup sees unit investigation 1'", "'sup misses'"),
         "v_h1 PLS_INTEGER := 0;"))
     cross_b = ok("JF_N_POL_B", blk(
         "list_my_investigations_page", "1, 100",

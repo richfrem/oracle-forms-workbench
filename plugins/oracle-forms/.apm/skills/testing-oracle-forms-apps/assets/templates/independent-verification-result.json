@@ -1,0 +1,9 @@
+{
+  "schema": "independent-verification-result/1",
+  "finding_id": "",
+  "verified_by": "",
+  "reproduced": false,
+  "reproduction_evidence": [],
+  "classification": "confirmed defect|suspected defect|usability issue|missing requirement|existing intended behavior|false positive|unresolved uncertainty",
+  "rationale": ""
+}

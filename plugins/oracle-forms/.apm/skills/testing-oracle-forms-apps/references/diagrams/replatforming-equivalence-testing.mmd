@@ -1,0 +1,19 @@
+%% One business contract, several execution adapters.
+flowchart LR
+  BC[("Technology-independent business acceptance contract")]:::evid --> AL["Adapter: legacy Forms (FSAL / API)"]:::det
+  BC --> AM["Adapter: modern web UI"]:::det
+  BC --> AA["Adapter: API"]:::det
+  AL --> RL[("Outcomes: legacy")]:::evid
+  AM --> RM[("Outcomes: replacement")]:::evid
+  AA --> RA[("Outcomes: API")]:::evid
+  RL --> CMP["Compare states, denials, reports, data integrity"]:::det
+  RM --> CMP
+  RA --> CMP
+  CMP --> DIFF{"Difference"}:::det
+  DIFF -- "documented intentional change" --> CHG[("Change register")]:::evid
+  DIFF -- unexplained --> REG["Regression: investigate"]:::gen
+  CHG --> SIGN["Owner sign-off"]:::human
+  classDef det fill:#eef3f8,stroke:#1f4e79,color:#10253a;
+classDef gen fill:#fff4e0,stroke:#b26a00,color:#3d2600;
+classDef human fill:#f3e8ff,stroke:#6b3fa0,color:#2a1245;
+classDef evid fill:#e8f5e9,stroke:#2e7d32,color:#12301a;

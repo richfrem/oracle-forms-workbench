@@ -1,0 +1,10 @@
+{
+  "schema": "expected-outcome/1",
+  "id": "",
+  "scenario_id": "",
+  "expected_source": "rules|acceptance|owner|approved-characterization",
+  "source_refs": [],
+  "expected_state_changes": [],
+  "expected_denials": [],
+  "observable_evidence": []
+}

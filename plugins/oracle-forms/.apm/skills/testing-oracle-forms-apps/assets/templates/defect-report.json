@@ -1,0 +1,13 @@
+{
+  "schema": "defect-report/1",
+  "id": "",
+  "found_by": "",
+  "scenario_id": "",
+  "summary": "",
+  "reproduction_steps": [],
+  "evidence": [],
+  "expected_behaviour": "",
+  "actual_behaviour": "",
+  "source_rule": "",
+  "classification": "unadjudicated"
+}

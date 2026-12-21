@@ -1,0 +1,18 @@
+{
+  "schema": "business-acceptance-contract/1",
+  "id": "",
+  "title": "",
+  "source_requirements": [],
+  "actor_roles": [],
+  "preconditions": [],
+  "actions": [],
+  "expected_state_changes": [],
+  "expected_denials": [],
+  "observable_evidence": [],
+  "technology_independent": true,
+  "adapters": [
+    "legacy-forms",
+    "web",
+    "api"
+  ]
+}

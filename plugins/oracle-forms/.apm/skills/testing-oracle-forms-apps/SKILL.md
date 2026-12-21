@@ -74,6 +74,7 @@ Every scenario ends with `SUMMARY ...: N passed, 0 failed, 0 skipped`. Check [ac
 
 ## References
 
+- [hybrid-agentic-testing-methodology.md](references/hybrid-agentic-testing-methodology.md): phases A-F (build, deterministic, persona simulation, adversarial, adjudication, regression), profiles new/legacy/replatform, headless vs desktop, templates in `assets/templates/`, `check_test_artifacts.py`, diagrams in `references/diagrams/`
 - [personas-and-vertical-slice.md](references/personas-and-vertical-slice.md): early slice gate (`slice_gate.py`), persona definitions (`persona_check.py`), desktop vs headless acceptance
 - [driving-and-testing-fsal.md](references/driving-and-testing-fsal.md): find/act/see/prove, pitfalls • [scenarios.md](references/scenarios.md): scenario format and SQL checks
 - [business-rules-and-tests.md](references/business-rules-and-tests.md): rules catalogue, rule IDs, rules report, sign-offs • [test-layers-and-coverage.md](references/test-layers-and-coverage.md): database, form and UAT layers, role checks, lessons • [owner-signoff-and-uat-guide.md](references/owner-signoff-and-uat-guide.md): the owner's steps and reply formats

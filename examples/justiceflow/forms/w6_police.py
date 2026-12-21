@@ -204,6 +204,21 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
         END show_inv_detail;
         """)
 
+    program_unit(form, "STATUS_VA", """
+        -- same colour language as the process bar: green done/final, blue in progress, amber waiting/returned, grey not started
+        FUNCTION status_va(p_code IN VARCHAR2) RETURN VARCHAR2 IS
+        BEGIN
+          RETURN CASE p_code
+            WHEN 'ACKNOWLEDGED' THEN 'BCDS_VA_SUCCESS'
+            WHEN 'DRAFT'        THEN 'BCDS_VA_INFO'
+            WHEN 'UNIT_REVIEW'  THEN 'BCDS_VA_INFO'
+            WHEN 'SUBMITTED'    THEN 'BCDS_VA_WARNING'
+            WHEN 'RETURNED'     THEN 'BCDS_VA_WARNING'
+            WHEN 'SUPERSEDED'   THEN 'BCDS_VA_DISABLED'
+            ELSE 'BCDS_VA_TEXT' END;
+        END status_va;
+        """)
+
     program_unit(form, "LOAD_INV", fill_block(
         "load_inv", "INV",
         "jf_api.jf_casework_api.list_my_investigations_page(v_pg, 3, v_total, v_cnt, v_id, v_ref, v_ti, v_st, "
@@ -212,7 +227,8 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
          ("TIER", "tier_word(v_tr(i))"), ("RPT_ID", "v_rid(i)"), ("RSTATUS", "NVL(lbl(v_rst(i)), 'No report yet')")],
         decls=[f"v_id {NUM}", f"v_ref {VC2}", f"v_ti {VC2}", f"v_st {VC2}", f"v_tr {VC2}", f"v_iv {NUM}",
                f"v_rid {NUM}", f"v_rst {VC2}", f"v_rv {NUM}"],
-        page_size=3, page_item="PAGE_NO_I", info_item="PAGE_INFO_I", after="show_inv_detail;", empty_msg=""))
+        page_size=3, page_item="PAGE_NO_I", info_item="PAGE_INFO_I", after="show_inv_detail;", empty_msg="",
+        row_extra="              SET_ITEM_INSTANCE_PROPERTY('INV.RSTATUS', v_n, VISUAL_ATTRIBUTE, status_va(v_rst(i)));\n"))
 
     program_unit(form, "SHOW_IRQ_DETAIL", f"""
         PROCEDURE show_irq_detail IS

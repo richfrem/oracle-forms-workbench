@@ -176,7 +176,7 @@ def tab_button(ctl: ET.Element, name: str, label: str, x: int, w: int, code: str
 
 def fill_block(proc: str, block: str, call: str, cols: Sequence[Tuple[str, str]], decls: Sequence[str] = (),
                cond: Optional[str] = None, paged: bool = True, page_size: int = 5, page_item: str = "PAGE_NO",
-               info_item: str = "PAGE_INFO", after: str = "", empty_msg: str = "Nothing to show.") -> str:
+               info_item: str = "PAGE_INFO", after: str = "", empty_msg: str = "Nothing to show.", row_extra: str = "") -> str:
     """PL/SQL program unit: call one list procedure, fill a non-database block, report plainly.
 
     call : the API call text (may use v_pg, v_total, v_cnt which are declared here).
@@ -221,7 +221,7 @@ def fill_block(proc: str, block: str, call: str, cols: Sequence[Tuple[str, str]]
                 NEXT_RECORD;
               END IF;
 {assigns}
-            END IF;
+{row_extra}            END IF;
           END LOOP;
           IF v_n > 0 THEN
             FIRST_RECORD;
@@ -575,6 +575,20 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
         END show_file_detail;
         """)
 
+    program_unit(form, "STATUS_VA", """
+        -- same colour language as the process bar: green done/final, blue in progress, amber waiting/returned, grey not started
+        FUNCTION status_va(p_code IN VARCHAR2) RETURN VARCHAR2 IS
+        BEGIN
+          RETURN CASE p_code
+            WHEN 'DISPOSITION_RECORDED' THEN 'BCDS_VA_SUCCESS'
+            WHEN 'ADMIN_CLOSED'         THEN 'BCDS_VA_SUCCESS'
+            WHEN 'REGISTERED'           THEN 'BCDS_VA_INFO'
+            WHEN 'PRE_HEARING'          THEN 'BCDS_VA_INFO'
+            WHEN 'ACTIVE'               THEN 'BCDS_VA_INFO'
+            ELSE 'BCDS_VA_TEXT' END;
+        END status_va;
+        """)
+
     program_unit(form, "LOAD_FILES", fill_block(
         "load_files", "FILES",
         "jf_api.jf_workspace_api.list_court_files_page(v_pg, 3, v_total, v_cnt, v_fid, v_ref, v_st, v_tier, "
@@ -586,7 +600,8 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
                "v_rel jf_api.jf_types.t_num_tab", "v_chg jf_api.jf_types.t_num_tab",
                "v_hr jf_api.jf_types.t_num_tab", "v_rv jf_api.jf_types.t_num_tab"],
         page_size=3, page_item="PAGE_NO_F", info_item="PAGE_INFO_F",
-        after="show_file_detail;", empty_msg="No court files at your location yet."))
+        after="show_file_detail;", empty_msg="No court files at your location yet.",
+        row_extra="              SET_ITEM_INSTANCE_PROPERTY('FILES.STATUS', v_n, VISUAL_ATTRIBUTE, status_va(v_st(i)));\n"))
 
     program_unit(form, "SHOW_SECTION", """
         PROCEDURE show_section(p_sec IN NUMBER) IS

@@ -1,0 +1,157 @@
+/*
+ * {{ class_name }} (Profile A — VBean Controller)
+ * =====================================
+ *
+ * Purpose:
+ *     Oracle Forms VBean controller for {{ summary }}
+ *
+ * Layer: UI Adapter / Oracle Forms Bean (Profile A: Lightweight)
+ *
+ * Key Input Dependencies:
+ *     - frmall.jar (oracle.forms.ui.VBean, CustomEvent, IHandler, ID) — compile time only
+ *     - {{ class_name }}Painter
+ *     - JAR {{ jar }} listed in formsweb.cfg archive=
+ *
+ * Usage:
+ *     Bean Area Implementation Class = {{ fq_class }} (see FORMS-USAGE.md)
+ *
+ * Index:
+ *     init, setProperty, applyProperty, getProperty, paint, updateAccessibleDescription, parseBool
+ *
+ * Security / Boundaries:
+ *     Display only. No JDBC, no authorization decisions, no authoritative business rules.
+ *     Custom events represent untrusted user intent.
+ */
+package {{ package_name }};
+
+import java.awt.Cursor;
+import java.awt.Dimension;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+
+import oracle.forms.handler.IHandler;
+import oracle.forms.properties.ID;
+import oracle.forms.ui.CustomEvent;
+import oracle.forms.ui.VBean;
+
+/**
+ * Oracle Forms VBean adapter for {@link {{ class_name }}Painter}.
+ */
+public class {{ class_name }} extends VBean {
+
+{% for prop in properties %}
+    public static final ID {{ prop.name }} = ID.registerProperty("{{ prop.name }}");
+{% endfor %}
+{% for ev in events %}
+    public static final ID {{ ev.name }} = ID.registerProperty("{{ ev.name }}");
+{% for param in ev.parameters %}
+    public static final ID {{ param.name }} = ID.registerProperty("{{ param.name }}");
+{% endfor %}
+{% endfor %}
+
+    private final {{ class_name }}Painter painter = new {{ class_name }}Painter();
+    private IHandler handler;
+
+    /** Required public no-argument constructor. */
+    public {{ class_name }}() {
+        super();
+    }
+
+    /** Retains the Forms handler and registers listeners after construction (avoids this-escape). */
+    @Override
+    public void init(IHandler h) {
+        super.init(h);
+        handler = h;
+{% if interactive %}
+        setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                handleClick(e.getX(), e.getY());
+            }
+        });
+{% endif %}
+    }
+
+    /** Handles SET_CUSTOM_PROPERTY calls from Forms PL/SQL. All incoming values are strings. */
+    @Override
+    public boolean setProperty(ID id, Object value) {
+        String raw = value == null ? "" : value.toString();
+        if (!applyProperty(id, raw)) {
+            return super.setProperty(id, value);
+        }
+        updateAccessibleDescription();
+        repaint();
+        return true;
+    }
+
+    /** Applies supported string properties safely without throwing on malformed input. */
+    private boolean applyProperty(ID id, String raw) {
+        if (TITLE.equals(id)) {
+            painter.setTitle(raw);
+        } else if (SUBTITLE.equals(id)) {
+            painter.setSubtitle(raw);
+        } else if (STATUS.equals(id)) {
+            painter.setStatus(raw);
+        } else if (FONT_SIZE.equals(id)) {
+            painter.setFont(new Font("BC Sans", Font.PLAIN, {{ class_name }}Painter.parseFontSize(raw, 13)));
+        } else if (SCALE.equals(id)) {
+            painter.setScale({{ class_name }}Painter.parseScale(raw, 1.0));
+        } else if (DISABLED.equals(id)) {
+            painter.setDisabled(parseBool(raw));
+        } else {
+            return false;
+        }
+        return true;
+    }
+
+    /** Handles GET_CUSTOM_PROPERTY calls from Forms PL/SQL. */
+    @Override
+    public Object getProperty(ID id) {
+        if (DESCRIPTION.equals(id)) {
+            return painter.describe();
+        }
+        return super.getProperty(id);
+    }
+
+    /** Delegates rendering strictly to the stateless painter. */
+    @Override
+    public void paint(Graphics g) {
+        Dimension d = getSize();
+        painter.paint((Graphics2D) g, d.width, d.height);
+    }
+
+{% if interactive %}
+    private void handleClick(int x, int y) {
+        if (handler == null || painter.isDisabled()) {
+            return;
+        }
+        Dimension d = getSize();
+        String area = painter.hitTest(x, y, d.width, d.height);
+        if (area == null || area.isEmpty()) {
+            return;
+        }
+{% if has_events %}
+        CustomEvent ce = new CustomEvent(handler, {{ primary_event_name }});
+{% if primary_event_has_param %}
+        ce.setProperty({{ primary_event_param }}, area);
+{% endif %}
+        dispatchCustomEvent(ce);
+{% endif %}
+    }
+
+{% endif %}
+    private void updateAccessibleDescription() {
+        if (getAccessibleContext() != null) {
+            getAccessibleContext().setAccessibleDescription(painter.describe());
+        }
+    }
+
+    private static boolean parseBool(String raw) {
+        String s = raw == null ? "" : raw.trim().toLowerCase(java.util.Locale.ROOT);
+        return "true".equals(s) || "1".equals(s) || "y".equals(s) || "yes".equals(s);
+    }
+}

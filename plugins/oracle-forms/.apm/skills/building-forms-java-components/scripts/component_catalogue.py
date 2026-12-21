@@ -41,6 +41,7 @@ def kinds():
         d = json.loads(kj.read_text())
         out.append({
             "kind": d.get("kind", kj.parent.name),
+            "profile": d.get("profile", "lightweight"),
             "summary": d.get("summary", ""),
             "properties": [p["name"] for p in d.get("properties", [])],
             "events": [e.get("name", e) if isinstance(e, dict) else e for e in d.get("events", [])],
@@ -80,7 +81,9 @@ def cmd_check():
 
 def cmd_contract(folder):
     bad = 0
-    files = sorted(Path(folder).rglob("*.java")) + sorted(Path(folder).rglob("*.java.tmpl"))
+    files = (sorted(Path(folder).rglob("*.java"))
+             + sorted(Path(folder).rglob("*.java.tmpl"))
+             + sorted(Path(folder).rglob("*.java.j2")))
     if not files:
         print(f"ERROR no Java sources under {folder}")
         return 2

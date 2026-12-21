@@ -1,5 +1,6 @@
 {
   "kind": "page-header",
+  "profile": "lightweight",
   "summary": "BC Design System style application header: white band, title, user text on the right, gold bottom border; a click reports which side.",
   "bean_area": {"width": 1400, "height": 56},
   "properties": [

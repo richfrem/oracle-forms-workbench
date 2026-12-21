@@ -1,0 +1,81 @@
+/*
+ * {{ class_name }}ModelTest (profile: structured)
+ *
+ * Purpose: Standalone Layer A deterministic tests for {{ class_name }}Model.
+ *          Pure JDK 17+: zero Oracle Forms classes or external test frameworks.
+ */
+package {{ package_name }};
+
+/** Tests empty input, malformed properties, normalization, refresh, stale selection, and boundaries. */
+public final class {{ class_name }}ModelTest {
+
+    private static int passed = 0;
+
+    private {{ class_name }}ModelTest() {
+    }
+
+    private static void check(String name, boolean ok, String detail) {
+        if (!ok) {
+            throw new AssertionError("FAIL [" + name + "]: " + detail);
+        }
+        passed++;
+        System.out.println("PASS: " + name);
+    }
+
+    public static void main(String[] args) {
+        {{ class_name }}Model m = new {{ class_name }}Model();
+
+        // 1. Empty inputs
+        m.setLanes("");
+        m.setItems("");
+        check("empty_describe", m.describe().contains("No lanes configured"), m.describe());
+        check("empty_items", m.getItems().isEmpty(), "expected 0 items");
+
+        // 2. Malformed property values
+        m.setFontSize("not-a-number");
+        check("bad_font_size_fallback", m.getFontSize() == {{ class_name }}Model.DEFAULT_FONT_SIZE, "got " + m.getFontSize());
+        m.setFontSize("99");
+        check("font_size_clamped_high", m.getFontSize() == {{ class_name }}Model.MAX_FONT_SIZE, "got " + m.getFontSize());
+        m.setScale("NaN");
+        check("bad_scale_fallback", m.getScale() == 1.0, "got " + m.getScale());
+        m.setScale("9.5");
+        check("scale_clamped_high", m.getScale() == {{ class_name }}Model.MAX_SCALE, "got " + m.getScale());
+
+        // 3. Call-order independence (items set before lanes) + malformed entries rejected
+        m.setItems("A~0~540~600~normal~Valid|BAD~only_two|INV~0~600~540~normal~Inverted|OOB~9~540~600~normal~OutOfRange|UNK~0~600~660~weird~UnknownStatus");
+        check("items_rejected_malformed", m.getRejectedEntryCount() == 2, "rejected=" + m.getRejectedEntryCount());
+        m.setLanes("Lane 1|Lane 2");
+        check("items_validated_against_lanes", m.getItems().size() == 2, "size=" + m.getItems().size());
+        check("unsupported_status_normalized_to_unknown",
+                "unknown".equals(m.findItem("UNK").status),
+                "status=" + m.findItem("UNK").status);
+
+        // 4. Selection change and stale selection removal on refresh
+        m.setSelectedId("A");
+        check("selection_accepted", "A".equals(m.getSelectedId()), "selected=" + m.getSelectedId());
+        m.setSelectedId("DOES-NOT-EXIST");
+        check("invalid_selection_cleared", m.getSelectedId().isEmpty(), "selected=" + m.getSelectedId());
+
+        m.setSelectedId("A");
+        m.setItems("B~0~540~600~active~Replacement");
+        check("stale_selection_removed_on_refresh", m.getSelectedId().isEmpty(), "selected=" + m.getSelectedId());
+
+        // 5. Boundary item cap
+        StringBuilder many = new StringBuilder();
+        for (int i = 0; i < {{ class_name }}Model.MAX_ITEMS + 25; i++) {
+            if (i > 0) {
+                many.append("|");
+            }
+            int lane = i % 2;
+            many.append("M-").append(i).append("~").append(lane).append("~540~600~normal~Item ").append(i);
+        }
+        m.setItems(many.toString());
+        check("max_items_cap", m.getItems().size() == {{ class_name }}Model.MAX_ITEMS, "size=" + m.getItems().size());
+
+        // 6. Error state overrides grid summary
+        m.setErrorMessage("Backend unreachable");
+        check("error_state_describe", m.hasError() && m.describe().contains("[ERROR]"), m.describe());
+
+        System.out.println("ALL MODEL TESTS PASSED: " + passed + "/" + passed);
+    }
+}

@@ -1,0 +1,94 @@
+/*
+ * {{ class_name }}PainterTest (profile: lightweight)
+ *
+ * Purpose: Standalone Layer C deterministic assertions for {{ class_name }}Painter.
+ *          No Oracle Forms classes or third-party test runner required.
+ */
+package {{ package_name }};
+
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+
+/** Deterministic standalone unit checks for {@link {{ class_name }}Painter}. */
+public final class {{ class_name }}PainterTest {
+
+    private static int passed = 0;
+
+    private {{ class_name }}PainterTest() {
+    }
+
+    private static void check(String name, boolean ok, String detail) {
+        if (!ok) {
+            throw new AssertionError("FAIL [" + name + "]: " + detail);
+        }
+        passed++;
+        System.out.println("PASS: " + name);
+    }
+
+    public static void main(String[] args) {
+        {{ class_name }}Painter p = new {{ class_name }}Painter();
+
+        // 1. Safe parsing of malformed numeric strings
+        check("parse_font_size_invalid",
+                {{ class_name }}Painter.parseFontSize("abc", 13) == 13,
+                "invalid font size must fall back");
+        check("parse_font_size_clamped_high",
+                {{ class_name }}Painter.parseFontSize("99", 13) == 24,
+                "font size must clamp to max 24");
+        check("parse_scale_invalid",
+                {{ class_name }}Painter.parseScale("NaN", 1.0) == 1.0,
+                "invalid scale must fall back");
+
+        // 2. Empty and status normalization
+        p.setTitle("");
+        p.setStatus("bogus");
+        check("normalize_unknown_status",
+                "normal".equals(p.getStatus()) && p.describe().contains("READY"),
+                "describe=" + p.describe());
+
+        // 3. Long label truncation never exceeds maxWidth
+        BufferedImage img = new BufferedImage(1, 1, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = img.createGraphics();
+        FontMetrics fm = g.getFontMetrics(new Font("SansSerif", Font.BOLD, 14));
+        String trunc = {{ class_name }}Painter.truncate("Very long application header title that must not clip", fm, 100);
+        check("truncate_fits",
+                trunc.endsWith("...") && fm.stringWidth(trunc) <= 100,
+                "trunc=" + trunc);
+        check("truncate_tiny_width",
+                {{ class_name }}Painter.truncate("Hello", fm, 4).isEmpty(),
+                "must return empty when ellipsis does not fit");
+
+        // 4. Shared bounds and hit testing parity
+        p.setTitle("Status");
+        p.setSubtitle("Sub");
+        p.setStatus("warning");
+        {{ class_name }}Painter.Bounds b = p.computeBounds(
+                420, 56,
+                g.getFontMetrics(p.derivedTitleFont()),
+                g.getFontMetrics(p.derivedBodyFont()));
+        check("badge_hit_inside",
+                "BADGE".equals(p.hitTest(b.badge.x + 2, b.badge.y + 2, 420, 56)),
+                "badge=" + b.badge);
+        check("oob_hit_empty",
+                "".equals(p.hitTest(-5, 10, 420, 56)) && "".equals(p.hitTest(500, 10, 420, 56)),
+                "out of bounds must return empty");
+
+        // 5. Disabled suppresses click hit-testing
+        p.setDisabled(true);
+        check("disabled_hit_suppressed",
+                "".equals(p.hitTest(b.badge.x + 2, b.badge.y + 2, 420, 56)),
+                "disabled component must ignore hits");
+        g.dispose();
+
+        // 6. Small resize renders without throwing
+        BufferedImage small = new BufferedImage(80, 28, BufferedImage.TYPE_INT_RGB);
+        Graphics2D sg = small.createGraphics();
+        p.paint(sg, 80, 28);
+        sg.dispose();
+        check("small_resize_ok", true, "rendered at 80x28");
+
+        System.out.println("ALL PAINTER TESTS PASSED: " + passed + "/" + passed);
+    }
+}

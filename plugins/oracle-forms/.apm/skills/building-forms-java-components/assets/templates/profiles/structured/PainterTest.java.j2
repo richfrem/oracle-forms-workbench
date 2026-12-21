@@ -1,0 +1,71 @@
+/*
+ * {{ class_name }}PainterTest (profile: structured)
+ *
+ * Purpose: Standalone Layer C deterministic assertions for {{ class_name }}Painter.
+ *          Combines truncation/safety checks with headless paint execution across all states.
+ */
+package {{ package_name }};
+
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+
+/** Verifies stateless rendering, text truncation, plain-text safety, and visual states. */
+public final class {{ class_name }}PainterTest {
+
+    private static int passed = 0;
+
+    private {{ class_name }}PainterTest() {
+    }
+
+    private static void check(String name, boolean ok, String detail) {
+        if (!ok) {
+            throw new AssertionError("FAIL [" + name + "]: " + detail);
+        }
+        passed++;
+        System.out.println("PASS: " + name);
+    }
+
+    public static void main(String[] args) {
+        {{ class_name }}Painter painter = new {{ class_name }}Painter();
+        {{ class_name }}Layout layout = new {{ class_name }}Layout();
+
+        // 1. Truncation safety
+        BufferedImage img = new BufferedImage(800, 360, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = img.createGraphics();
+        FontMetrics fm = g.getFontMetrics(new Font("SansSerif", Font.BOLD, 12));
+        String trunc = {{ class_name }}Painter.truncate("Very long label text that must truncate safely", fm, 90);
+        check("truncate_within_budget", trunc.endsWith("...") && fm.stringWidth(trunc) <= 90, "trunc=" + trunc);
+        check("truncate_tiny_empty", {{ class_name }}Painter.truncate("Hello", fm, 3).isEmpty(), "expected empty");
+
+        // 2. Render normal, selected+focused, HTML literal, empty, disabled, error without mutating model
+        {{ class_name }}Model m = new {{ class_name }}Model();
+        m.setTitle("Test Grid");
+        m.setLanes("L1|L2");
+        m.setItems("X1~0~540~630~warning~<b>literal</b>|X2~1~600~690~blocked~Blocked");
+        m.setSelectedId("X1");
+        m.setFocused(true);
+
+        String beforeDesc = m.describe();
+        Font base = painter.baseFont(m.getFontSize(), m.getScale());
+        {{ class_name }}Layout.LayoutResult L = layout.compute(
+                800, 360, g.getFontMetrics(painter.headerFont(base)), g.getFontMetrics(painter.bodyFont(base)), m.getScale(), m);
+        painter.paint(g, m, L);
+        check("paint_does_not_mutate_model", beforeDesc.equals(m.describe()), "describe changed during paint");
+        check("html_kept_literal", m.findItem("X1").label.equals("<b>literal</b>"), "label modified");
+
+        // 3. Empty, disabled, error render cleanly
+        m.setDisabled(true);
+        painter.paint(g, m, L);
+        m.setDisabled(false);
+        m.setErrorMessage("Sample error");
+        {{ class_name }}Layout.LayoutResult errL = layout.compute(
+                800, 360, g.getFontMetrics(painter.headerFont(base)), g.getFontMetrics(painter.bodyFont(base)), m.getScale(), m);
+        painter.paint(g, m, errL);
+        check("error_state_renders", errL.placedItems.isEmpty(), "error state must hide items");
+
+        g.dispose();
+        System.out.println("ALL PAINTER TESTS PASSED: " + passed + "/" + passed);
+    }
+}

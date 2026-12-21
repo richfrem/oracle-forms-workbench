@@ -62,7 +62,9 @@ public class ${CLASS} extends VBean {
     public boolean setProperty(ID id, Object value) {
         if (TEXT.equals(id)) {
             painter.setText(value == null ? "" : value.toString());
-            getAccessibleContext().setAccessibleDescription(painter.describe());
+            if (getAccessibleContext() != null) {
+                getAccessibleContext().setAccessibleDescription(painter.describe());
+            }
             repaint();
             return true;
         }

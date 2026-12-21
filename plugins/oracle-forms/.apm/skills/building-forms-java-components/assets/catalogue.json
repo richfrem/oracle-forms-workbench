@@ -3,6 +3,7 @@
   "components": [
     {
       "kind": "blank",
+      "profile": "lightweight",
       "summary": "Starting point for a new component: draws a text, takes a TEXT property and reports clicks.",
       "properties": [
         "TEXT",
@@ -20,6 +21,7 @@
     },
     {
       "kind": "page-header",
+      "profile": "lightweight",
       "summary": "BC Design System style application header: white band, title, user text on the right, gold bottom border; a click reports which side.",
       "properties": [
         "TITLE",
@@ -39,6 +41,7 @@
     },
     {
       "kind": "process-bar",
+      "profile": "structured",
       "summary": "Stage bar (chevrons) showing where a record is in its process; a click reports the stage to Forms. Also known as: status chevrons, stage stepper, progress tracker, business process flow.",
       "properties": [
         "STAGES",
@@ -64,6 +67,7 @@
     },
     {
       "kind": "side-nav",
+      "profile": "structured",
       "summary": "Dark vertical navigation rail (left menu): brand mark, icon entries, the selected one highlighted; a click reports the entry to Forms, which switches the tab or section.",
       "properties": [
         "TITLE",

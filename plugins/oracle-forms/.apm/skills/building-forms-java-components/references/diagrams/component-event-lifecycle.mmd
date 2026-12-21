@@ -1,0 +1,35 @@
+%% Sequence diagram: property ingestion, rendering, hit testing, untrusted event dispatch, and server refresh.
+sequenceDiagram
+    autonumber
+    actor User
+    participant Forms as Forms Runtime (PL/SQL)
+    participant DB as Oracle Database API
+    participant Bean as Bean / Controller (VBean)
+    participant Model as Model (Pure Java)
+    participant Layout as Layout (Pure Java)
+    participant Painter as Painter (Pure Java)
+
+    Forms->>Bean: SET_CUSTOM_PROPERTY (String values)
+    Bean->>Model: Parse, validate, normalize, clear stale selection
+    Model-->>Bean: Normalized state / validation flags
+    Bean->>Bean: Update accessible description & schedule repaint
+    Bean->>Layout: compute(width, height, fontMetrics, scale, model)
+    Layout-->>Bean: Shared LayoutResult (bounds + hitTargets)
+    Bean->>Painter: paint(g2d, model, layout)
+    Painter-->>User: Rendered frame (no state mutation)
+
+    User->>Bean: Mouse click or keyboard activate
+    Bean->>Layout: hitTest(x, y) against shared LayoutResult
+    Layout-->>Bean: HitTarget (or null if outside bounds)
+    Note over Bean,Forms: CustomEvent is untrusted user intent - Bean does not commit authoritative state
+    Bean->>Forms: dispatchCustomEvent (WHEN-CUSTOM-ITEM-EVENT)
+    Forms->>DB: Validate authorization & business rules
+    alt Permitted by database
+        DB-->>Forms: Updated authoritative state
+        Forms->>Bean: SET_CUSTOM_PROPERTY (refreshed state / selection)
+        Bean->>Model: Apply refreshed state
+        Bean->>Painter: Repaint with authoritative state
+    else Rejected by database
+        DB-->>Forms: Rule error / denial
+        Forms-->>User: Show error message (no silent UI drift)
+    end

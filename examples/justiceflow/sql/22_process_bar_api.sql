@@ -43,7 +43,7 @@ CREATE OR REPLACE PACKAGE BODY jf_api.jf_process_api AS
   ) IS
     v_user VARCHAR2(128) := UPPER(SYS_CONTEXT('USERENV', 'SESSION_USER'));
     v_pid  NUMBER;
-    v_ctx  VARCHAR2(10) := UPPER(p_context);
+    v_ctx  VARCHAR2(20) := UPPER(p_context);
     s1 VARCHAR2(12); s2 VARCHAR2(12); s3 VARCHAR2(12); s4 VARCHAR2(12); s5 VARCHAR2(12); s6 VARCHAR2(12);
     -- police
     v_inv_status VARCHAR2(30); v_corr VARCHAR2(60); v_rep VARCHAR2(30); v_has_rep BOOLEAN := FALSE;
@@ -52,6 +52,7 @@ CREATE OR REPLACE PACKAGE BODY jf_api.jf_process_api AS
     v_as VARCHAR2(30); v_ps VARCHAR2(30); v_in VARCHAR2(30); v_rl VARCHAR2(30); v_srev NUMBER;
     -- court
     v_fs VARCHAR2(30); v_rc VARCHAR2(30); v_receipt NUMBER;
+    v_key NUMBER := p_key_id; v_has_file BOOLEAN := TRUE;
     n_h PLS_INTEGER; n_sched PLS_INTEGER; n_req PLS_INTEGER; n_comp PLS_INTEGER; n_adj PLS_INTEGER; n_open_adj PLS_INTEGER;
   BEGIN
     v_pid := jf_sec.jf_sec_pkg.get_principal_id(v_user);
@@ -129,13 +130,32 @@ CREATE OR REPLACE PACKAGE BODY jf_api.jf_process_api AS
       o_states := s1 || '|' || s2 || '|' || s3 || '|' || s4 || '|' || s5;
       o_detail := 'Intake ' || NVL(v_in, 'none') || '; assessment ' || v_as || '; release ' || NVL(v_rl, 'none') || '; prosecution ' || v_ps;
 
-    ELSIF v_ctx = 'COURT' THEN
+    ELSIF v_ctx IN ('COURT', 'COURT_RECEIPT') THEN
       IF jf_sec.jf_sec_pkg.has_role(v_pid, 'JFR_REGISTRY') <> 'Y' AND jf_sec.jf_sec_pkg.has_role(v_pid, 'JFR_SCHED') <> 'Y'
          AND jf_sec.jf_sec_pkg.has_role(v_pid, 'JFR_COURT_CLERK') <> 'Y' THEN
         deny(v_user, 'PROCBAR_CRT_ROLE', p_key_id);
       END IF;
+      IF v_ctx = 'COURT_RECEIPT' THEN
+        -- a referral in the registry inbox: same court lifecycle, keyed by receipt; before registration there is no court file yet
+        BEGIN
+          SELECT r.status INTO v_rc FROM jf_data.jf_registry_receipt r WHERE r.receipt_id = p_key_id;
+        EXCEPTION WHEN NO_DATA_FOUND THEN deny(v_user, 'PROCBAR_CRT_REC_DENIED', p_key_id);
+        END;
+        BEGIN
+          SELECT f.court_file_id INTO v_key FROM jf_data.jf_court_file f WHERE f.receipt_id = p_key_id FETCH FIRST 1 ROWS ONLY;
+        EXCEPTION WHEN NO_DATA_FOUND THEN v_has_file := FALSE;
+        END;
+        IF NOT v_has_file THEN
+          o_stages := 'Referral|Registration|Scheduling|Hearings|Disposition|Closure';
+          s1 := CASE v_rc WHEN 'PENDING' THEN 'current' WHEN 'CLARIFICATION_REQUESTED' THEN 'waiting' WHEN 'SUPERSEDED' THEN 'unknown' ELSE 'done' END;
+          s2 := CASE WHEN v_rc IN ('RECEIVED', 'CLARIFICATION_RESOLVED') THEN 'current' ELSE 'todo' END;
+          o_states := s1 || '|' || s2 || '|todo|todo|todo|todo';
+          o_detail := 'Referral ' || v_rc || '; no court file yet';
+          RETURN;
+        END IF;
+      END IF;
       BEGIN
-        SELECT f.status, f.receipt_id INTO v_fs, v_receipt FROM jf_data.jf_court_file f WHERE f.court_file_id = p_key_id;
+        SELECT f.status, f.receipt_id INTO v_fs, v_receipt FROM jf_data.jf_court_file f WHERE f.court_file_id = v_key;
       EXCEPTION WHEN NO_DATA_FOUND THEN deny(v_user, 'PROCBAR_CRT_DENIED', p_key_id);
       END;
       BEGIN
@@ -150,7 +170,7 @@ CREATE OR REPLACE PACKAGE BODY jf_api.jf_process_api AS
              COUNT(CASE WHEN h.status = 'ADJOURNED'
                          AND NOT EXISTS (SELECT 1 FROM jf_data.jf_hearing x WHERE x.predecessor_hearing_id = h.hearing_id AND x.status <> 'CANCELLED') THEN 1 END)
         INTO n_h, n_sched, n_req, n_comp, n_adj, n_open_adj
-        FROM jf_data.jf_hearing h WHERE h.court_file_id = p_key_id;
+        FROM jf_data.jf_hearing h WHERE h.court_file_id = v_key;
       o_stages := 'Referral|Registration|Scheduling|Hearings|Disposition|Closure';
       s1 := CASE v_rc WHEN 'PENDING' THEN 'current' WHEN 'CLARIFICATION_REQUESTED' THEN 'waiting'
                       WHEN 'SUPERSEDED' THEN 'unknown' WHEN NULL THEN 'unknown' ELSE 'done' END;

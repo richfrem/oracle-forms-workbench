@@ -337,16 +337,18 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
     tab_button(ctl, "BTN_TAB_FILES", "Court files", MAIN_X + 158, 130, "show_section(2);")
 
     # ---- Section 1: Referral inbox -------------------------------------------------------------
-    section_card(cv_in, "R_INB", "Referrals waiting for the registry", 0, 0, MAIN_W, 186)
-    pager_buttons(ctl, "I", "load_inbox", "PAGE_NO_I", "PAGE_INFO_I", MAIN_W - 16, 4, "CV_INBOX")
-    list_block(form, "INBOX", 5, [
+    card_rect(cv_in, "R_BAR_I", 0, 0, MAIN_W, 48)
+    bean_item(ctl, "BAR_I", "jf.components.JfProcessBar", 12, 4, MAIN_W - 24, 40, canvas="CV_INBOX")
+    section_card(cv_in, "R_INB", "Referrals waiting for the registry", 0, 56, MAIN_W, 130)
+    pager_buttons(ctl, "I", "load_inbox", "PAGE_NO_I", "PAGE_INFO_I", MAIN_W - 16, 60, "CV_INBOX")
+    list_block(form, "INBOX", 3, [
         ("REF_NO", "Referral number", 16, 130, 12, "Number"),
         ("VERSION_NO", "Version", 152, 70, 6, "Number"),
         ("STATUS", "Status", 228, 190, 40),
         ("RECEIVED", "Received", 424, 180, 40),
         ("CHARGES", "Charges", 610, 70, 6, "Number"),
         ("NOTE", "Note", 686, 450, 400),
-    ], 0, HEAD_Y, "CV_INBOX", hidden=[("RECEIPT_ID",), ("ROW_VER",)], on_select="show_inbox_detail;")
+    ], 0, HEAD_Y + 56, "CV_INBOX", hidden=[("RECEIPT_ID",), ("ROW_VER",)], on_select="show_inbox_detail;")
 
     section_card(cv_in, "R_INB_D", "Selected referral", 0, 194, 420, 266)
     display_item(ctl, "D_STATUS", 16, 194 + 44, 188, h=24, canvas="CV_INBOX", prompt="Status", length=40,
@@ -416,8 +418,22 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
 
     program_unit(form, "SHOW_INBOX_DETAIL", """
         PROCEDURE show_inbox_detail IS
+          v_s VARCHAR2(400); v_t VARCHAR2(400); v_d VARCHAR2(400);
         BEGIN
           :CTL.REG_RESULT := NULL;
+          v_s := 'Referral|Registration|Scheduling|Hearings|Disposition|Closure';
+          v_t := 'unknown|unknown|unknown|unknown|unknown|unknown';
+          IF :INBOX.RECEIPT_ID IS NOT NULL THEN
+            BEGIN
+              jf_api.jf_process_api.get_process_bar('COURT_RECEIPT', :INBOX.RECEIPT_ID, v_s, v_t, v_d);
+            EXCEPTION
+              WHEN OTHERS THEN
+                v_t := 'unknown|unknown|unknown|unknown|unknown|unknown';  -- never shown as not started
+            END;
+          END IF;
+          SET_CUSTOM_PROPERTY('CTL.BAR_I', 1, 'STAGES', v_s);
+          SET_CUSTOM_PROPERTY('CTL.BAR_I', 1, 'STATES', LOWER(v_t));
+          SET_CUSTOM_PROPERTY('CTL.BAR_I', 1, 'FONT_SIZE', '12');
           IF :INBOX.RECEIPT_ID IS NULL THEN
             :CTL.D_STATUS   := NULL;
             :CTL.D_VERSION  := NULL;
@@ -436,7 +452,7 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
 
     program_unit(form, "LOAD_INBOX", fill_block(
         "load_inbox", "INBOX",
-        "jf_api.jf_workspace_api.list_referral_inbox(v_pg, 5, v_total, v_cnt, v_rid, v_rel, v_ver, v_st, "
+        "jf_api.jf_workspace_api.list_referral_inbox(v_pg, 3, v_total, v_cnt, v_rid, v_rel, v_ver, v_st, "
         "v_recv, v_chg, v_note, v_rv);",
         [("RECEIPT_ID", "v_rid(i)"), ("REF_NO", "v_rid(i)"), ("VERSION_NO", "v_ver(i)"),
          ("STATUS", "lbl(v_st(i))"), ("RECEIVED", "v_recv(i)"), ("CHARGES", "v_chg(i)"),
@@ -445,7 +461,7 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
                "v_ver jf_api.jf_types.t_num_tab", "v_st jf_api.jf_types.t_vc2_tab",
                "v_recv jf_api.jf_types.t_vc2_tab", "v_chg jf_api.jf_types.t_num_tab",
                "v_note jf_api.jf_types.t_vc2_tab", "v_rv jf_api.jf_types.t_num_tab"],
-        page_size=5, page_item="PAGE_NO_I", info_item="PAGE_INFO_I",
+        page_size=3, page_item="PAGE_NO_I", info_item="PAGE_INFO_I",
         after="show_inbox_detail;", empty_msg="No referrals waiting."))
 
     program_unit(form, "DO_ACK", """

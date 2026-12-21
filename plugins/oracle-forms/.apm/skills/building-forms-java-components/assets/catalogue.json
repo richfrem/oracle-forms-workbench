@@ -1,92 +1,51 @@
 {
-  "schema": "component-catalogue/1",
+  "schema": "component-catalogue/2",
   "components": [
     {
-      "kind": "blank",
+      "name": "StatusHeader",
       "profile": "lightweight",
-      "summary": "Starting point for a new component: draws a text, takes a TEXT property and reports clicks.",
-      "properties": [
-        "TEXT",
-        "DESCRIPTION"
-      ],
-      "events": [
-        "CLICKED"
-      ],
-      "preview_examples": [
-        "Hello from Java"
-      ],
-      "template_dir": "assets/templates/blank",
-      "status": "template",
-      "limitations": "Display only; keyboard and fallback behaviour per kind.json and how-java-components-work.md"
-    },
-    {
-      "kind": "page-header",
-      "profile": "lightweight",
-      "summary": "BC Design System style application header: white band, title, user text on the right, gold bottom border; a click reports which side.",
+      "summary": "Lightweight status header with non-colour-only badge tag and safe truncation.",
       "properties": [
         "TITLE",
-        "USER_TEXT",
+        "SUBTITLE",
+        "STATUS",
+        "FONT_SIZE",
+        "SCALE",
+        "DISABLED",
         "DESCRIPTION"
       ],
       "events": [
         "HEADER_CLICKED"
       ],
-      "preview_examples": [
-        "Field equipment loans;Clerk A  |  Alder field office  |  Clerk",
-        "Field equipment loans;Sup A  |  Alder field office  |  Supervisor"
-      ],
-      "template_dir": "assets/templates/page-header",
+      "template_dir": "assets/templates/profiles/lightweight",
+      "spec_file": "assets/specs/example-lightweight-status.json",
       "status": "template",
-      "limitations": "Display only; keyboard and fallback behaviour per kind.json and how-java-components-work.md"
+      "limitations": "Display only; custom events represent untrusted user intent."
     },
     {
-      "kind": "process-bar",
+      "name": "ResourceTimeline",
       "profile": "structured",
-      "summary": "Stage bar (chevrons) showing where a record is in its process; a click reports the stage to Forms. Also known as: status chevrons, stage stepper, progress tracker, business process flow.",
-      "properties": [
-        "STAGES",
-        "STATES",
-        "SELECTED",
-        "FONT_SIZE",
-        "DESCRIPTION"
-      ],
-      "events": [
-        "STAGE_CLICKED"
-      ],
-      "preview_examples": [
-        "Draft|Submitted|Decision;current|todo|todo",
-        "Draft|Submitted|Decision;done|current|todo",
-        "Draft|Submitted|Approved;done|done|success",
-        "Draft|Submitted|Rejected;done|done|danger",
-        "Intake|Review|Court|Closed;done|waiting|unknown|todo",
-        "Capture|Triage|Assigned|Resolve|Review|Closed;done|done|current|todo|todo|todo;2"
-      ],
-      "template_dir": "assets/templates/process-bar",
-      "status": "template",
-      "limitations": "Display only; keyboard and fallback behaviour per kind.json and how-java-components-work.md"
-    },
-    {
-      "kind": "side-nav",
-      "profile": "structured",
-      "summary": "Dark vertical navigation rail (left menu): brand mark, icon entries, the selected one highlighted; a click reports the entry to Forms, which switches the tab or section.",
+      "summary": "Structured interactive multi-lane resource timeline with separate Model, Layout, and Painter.",
       "properties": [
         "TITLE",
         "SUBTITLE",
+        "LANES",
         "ITEMS",
-        "SELECTED",
-        "FOOTER",
+        "SELECTED_ID",
+        "DISABLED",
+        "ERROR_MESSAGE",
+        "FONT_SIZE",
+        "SCALE",
         "DESCRIPTION"
       ],
       "events": [
-        "ITEM_CLICKED"
+        "ITEM_SELECTED",
+        "SLOT_SELECTED"
       ],
-      "preview_examples": [
-        "Sales|Cockpit|Customers|Orders|Summary|Connected;1",
-        "Loans|Equipment|Requests|Approvals|Returns|Reports|Online;3"
-      ],
-      "template_dir": "assets/templates/side-nav",
+      "template_dir": "assets/templates/profiles/structured",
+      "spec_file": "assets/specs/example-structured-timeline.json",
       "status": "template",
-      "limitations": "Display only; keyboard and fallback behaviour per kind.json and how-java-components-work.md"
+      "limitations": "Display only; custom events represent untrusted user intent."
     }
   ]
 }

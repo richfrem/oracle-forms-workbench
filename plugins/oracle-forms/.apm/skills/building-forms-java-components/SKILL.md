@@ -26,7 +26,6 @@ Adds Java-drawn UI (`oracle.forms.ui.VBean` in a Bean Area item) to Oracle Forms
 set -a; source .env; set +a
 S=plugins/oracle-forms/.apm/skills/building-forms-java-components/scripts
 python3 $S/new_component.py --list
-python3 $S/new_component.py --kind process-bar --name ProcessBar --package myapp.components --out <app>/components/process_bar
 python3 $S/new_component.py --spec assets/specs/example-lightweight-status.json --out <app>/components/status_header
 python3 $S/new_component.py --spec assets/specs/example-structured-timeline.json --out <app>/components/resource_timeline
 python3 $S/build_component.py <app>/components/process_bar           # jar + PNG preview
@@ -46,7 +45,7 @@ python3 $S/deploy_component.py <app>/components/process_bar --config myapp --dry
 
 | Script | Does |
 |---|---|
-| `scripts/new_component.py` | Component factory: kind templates in `assets/templates/<kind>/` -> Java source, `component.json`, `FORMS-USAGE.md` |
+| `scripts/new_component.py` | Component factory: profile `.j2` templates in `assets/templates/profiles/` -> Java source, tests, `component.json`, `FORMS-USAGE.md` |
 | `scripts/build_component.py` | `javac --release 17` against `frmall.jar`, jar with a Forms-style manifest, headless PNG preview |
 | `scripts/deploy_component.py` | Copy the jar to `forms/java`, add it to a formsweb.cfg section, back up, check the server serves it |
 

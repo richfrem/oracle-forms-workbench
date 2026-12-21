@@ -1,0 +1,121 @@
+PACKAGE jf_spike_common IS
+  -- JusticeFlow Wave 2 spike shared PL/SQL library.
+  -- Libraries cannot use direct bind references (:block.item, :SYSTEM.x); use NAME_IN and COPY.
+  g_trace VARCHAR2(1) := 'N';
+
+  PROCEDURE set_trace(p_flag IN VARCHAR2);
+  PROCEDURE trace_line(p_msg IN VARCHAR2);
+  FUNCTION  safe_error_message(p_sqlerrm IN VARCHAR2) RETURN VARCHAR2;
+  PROCEDURE apply_palette;
+  PROCEDURE handle_error;
+  PROCEDURE handle_message;
+END jf_spike_common;
+
+PACKAGE BODY jf_spike_common IS
+  -- Container-side trace log; written ONLY when g_trace = 'Y' (otherparams=UI_TRACE=Y).
+  c_trace_file CONSTANT VARCHAR2(200) := '/oracle_home_14c/ofw-work/justiceflow/spike/ui-trace.log';
+
+  -- JusticeFlow palette in Forms 'rRgGbB' (0-255) format:
+  -- Navy #17354D, Teal #276F72, Surface #F2F5F7, White #FFFFFF, Text #1D2939
+  c_navy    CONSTANT VARCHAR2(16) := 'r23g53b77';
+  c_teal    CONSTANT VARCHAR2(16) := 'r39g111b114';
+  c_surface CONSTANT VARCHAR2(16) := 'r242g245b247';
+  c_white   CONSTANT VARCHAR2(16) := 'r255g255b255';
+  c_ink     CONSTANT VARCHAR2(16) := 'r29g41b57';
+
+  PROCEDURE set_trace(p_flag IN VARCHAR2) IS
+  BEGIN
+    IF UPPER(NVL(p_flag, 'N')) = 'Y' THEN
+      g_trace := 'Y';
+    ELSE
+      g_trace := 'N';
+    END IF;
+  END set_trace;
+
+  PROCEDURE trace_line(p_msg IN VARCHAR2) IS
+    f TEXT_IO.FILE_TYPE;
+  BEGIN
+    IF g_trace = 'Y' THEN
+      f := TEXT_IO.FOPEN(c_trace_file, 'a');
+      TEXT_IO.PUT_LINE(
+        f,
+        TO_CHAR(SYSDATE, 'YYYY-MM-DD HH24:MI:SS') || ' | ' || USER || ' | ' ||
+        SUBSTR(NVL(p_msg, ''), 1, 500)
+      );
+      TEXT_IO.FCLOSE(f);
+    END IF;
+  EXCEPTION
+    WHEN OTHERS THEN
+      -- Trace must never interrupt form execution if the server path is unavailable.
+      NULL;
+  END trace_line;
+
+  FUNCTION safe_error_message(p_sqlerrm IN VARCHAR2) RETURN VARCHAR2 IS
+    v_msg VARCHAR2(2000) := NVL(p_sqlerrm, 'Operation could not be completed.');
+    v_pos PLS_INTEGER;
+  BEGIN
+    -- Strip trailing ORA-06512 backtrace lines while preserving uniform public ORA-20xxx text.
+    v_pos := INSTR(v_msg, 'ORA-06512');
+    IF v_pos > 1 THEN
+      v_msg := SUBSTR(v_msg, 1, v_pos - 1);
+    END IF;
+    v_msg := RTRIM(REPLACE(REPLACE(v_msg, CHR(13), ' '), CHR(10), ' '));
+    RETURN SUBSTR(v_msg, 1, 240);
+  END safe_error_message;
+
+  PROCEDURE try_item_colors(p_item IN VARCHAR2, p_bg IN VARCHAR2, p_fg IN VARCHAR2) IS
+  BEGIN
+    IF p_item = NAME_IN('SYSTEM.CURSOR_ITEM') THEN
+      RETURN;
+    END IF;
+    IF p_bg IS NOT NULL THEN
+      SET_ITEM_PROPERTY(p_item, BACKGROUND_COLOR, p_bg);
+    END IF;
+    IF p_fg IS NOT NULL THEN
+      SET_ITEM_PROPERTY(p_item, FOREGROUND_COLOR, p_fg);
+    END IF;
+  EXCEPTION
+    WHEN OTHERS THEN
+      NULL;
+  END try_item_colors;
+
+  PROCEDURE apply_palette IS
+  BEGIN
+    BEGIN
+      SET_CANVAS_PROPERTY('CV', BACKGROUND_COLOR, c_surface);
+    EXCEPTION
+      WHEN OTHERS THEN
+        NULL;
+    END;
+    try_item_colors('CTL.HEADER_TITLE', c_navy, c_white);
+    try_item_colors('CTL.CALLER_ID',    c_navy, c_white);
+    try_item_colors('CTL.STATUS_MSG',   c_white, c_ink);
+    try_item_colors('CTL.BTN_REFRESH',  c_teal, c_white);
+    try_item_colors('CTL.BTN_OPEN',     c_navy, c_white);
+    try_item_colors('CTL.BTN_FORGED',   c_white, c_navy);
+    try_item_colors('DETAIL.BTN_SAVE',    c_teal, c_white);
+    try_item_colors('DETAIL.BTN_DISCARD', c_white, c_navy);
+  END apply_palette;
+
+  PROCEDURE handle_error IS
+    v_code NUMBER := ERROR_CODE;
+    v_text VARCHAR2(400) := ERROR_TEXT;
+  BEGIN
+    COPY('FRM-' || LPAD(TO_CHAR(v_code), 5, '0') || ': ' || SUBSTR(v_text, 1, 200), 'CTL.STATUS_MSG');
+    trace_line('ERROR FRM-' || TO_CHAR(v_code) || ' ' || v_text);
+  EXCEPTION
+    WHEN OTHERS THEN
+      NULL;
+  END handle_error;
+
+  PROCEDURE handle_message IS
+    v_code NUMBER := MESSAGE_CODE;
+    v_text VARCHAR2(400) := MESSAGE_TEXT;
+  BEGIN
+    COPY(SUBSTR(v_text, 1, 240), 'CTL.STATUS_MSG');
+    trace_line('MSG ' || TO_CHAR(v_code) || ' ' || v_text);
+  EXCEPTION
+    WHEN OTHERS THEN
+      NULL;
+  END handle_message;
+END jf_spike_common;

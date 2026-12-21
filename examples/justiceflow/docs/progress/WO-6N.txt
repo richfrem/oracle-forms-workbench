@@ -1,0 +1,4 @@
+WO-6N start Mon Dec 21 00:16:18 MST 2026
+diagnosing: FRM-40102 on Tab suspected
+diagnosis: focus sits in INBOX list block (trailing blank record); Down/Tab -> FRM-40102; Ctrl+PgDn no move; testing more
+end WO-6N: not fixed. Keyboard focus stays in INBOX list block; Tab/Down/Ctrl+PgUp/PgDn/Shift+Tab/F2 never reach NAV bean; Down -> FRM-40102. Proposal: native menu keyboard fallback test or explicit GO_ITEM key trigger. Scratch: /var/folders/d0/rrrgzlc17vq7mmy70mbxfy0r0000gn/T/tmp.qKQYxuX9WS. NOTE jf-wave6-interactive.json was overwritten by my scratch runs; rerun test.

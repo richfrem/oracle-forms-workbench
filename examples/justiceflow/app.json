@@ -1,0 +1,416 @@
+{
+  "_provenance": "Authored in Wave 1 from the JusticeFlow requirements baseline (START_HERE.md, MASTER_PROMPT.md, specs/01-06, reference/DOMAIN_SOURCES.md). Pending owner review and sign-off; no fabricated approval.",
+  "identity": {
+    "code": "jflow",
+    "title": "JusticeFlow: Integrated Justice Case Management",
+    "purpose": "Fictional Canadian provincial justice case-management reference application exercising Oracle Forms 14c, PL/SQL package-only data access, named-user row/field security, parallel bounded-context lifecycles, reusable Java PJCs, and scoped reporting.",
+    "regions": [
+      "NORTH",
+      "CENTRAL",
+      "COAST"
+    ]
+  },
+  "roles": [
+    {
+      "code": "POLICE",
+      "name": "Police Officer",
+      "can": "Drafts and submits own/unit Report to Crown Counsel (RCC), manages investigation status, and responds to released information requests.",
+      "accounts": [
+        "JF_N_POL_A",
+        "JF_N_POL_B",
+        "JF_C_POL_A"
+      ]
+    },
+    {
+      "code": "POLICE_SUP",
+      "name": "Police Supervisor",
+      "can": "Reviews unit RCC submissions, certifies submission, closes/reopens own-unit investigations, and authorizes unit reassignment.",
+      "accounts": [
+        "JF_N_POL_SUP",
+        "JF_C_POL_SUP"
+      ]
+    },
+    {
+      "code": "INTAKE",
+      "name": "Crown Intake Clerk",
+      "can": "Performs regional intake triage, verifies completeness, accepts or returns incoming RCCs with reason, and routes accepted files.",
+      "accounts": [
+        "JF_N_INTAKE",
+        "JF_C_INTAKE"
+      ]
+    },
+    {
+      "code": "COUNSEL",
+      "name": "Crown Counsel",
+      "can": "Assesses assigned cases, records per-allegation decisions and reasons, requests supplementary info, conducts ongoing prosecution work, and proposes releases.",
+      "accounts": [
+        "JF_N_CROWN_A",
+        "JF_N_CROWN_B",
+        "JF_C_CROWN_A",
+        "JF_N_SEALED_COUNSEL"
+      ]
+    },
+    {
+      "code": "CROWN_SUP",
+      "name": "Crown Supervisor",
+      "can": "Assigns/reassigns Crown work, approves or returns review-required decisions (never own), approves reopens, and grants/revokes scoped case access.",
+      "accounts": [
+        "JF_N_CROWN_SUP",
+        "JF_C_CROWN_SUP"
+      ]
+    },
+    {
+      "code": "REGISTRY",
+      "name": "Registry Clerk",
+      "can": "Acknowledges released referrals, requests clarification without mutating Crown sources, and idempotently registers court files with confirmed synthetic instruments.",
+      "accounts": [
+        "JF_N_REGISTRY",
+        "JF_C_REGISTRY"
+      ]
+    },
+    {
+      "code": "SCHEDULER",
+      "name": "Scheduler",
+      "can": "Schedules, reschedules, and cancels hearings within assigned venues using conflict-checked half-open resource intervals.",
+      "accounts": [
+        "JF_N_SCHED_A",
+        "JF_N_SCHED_B",
+        "JF_C_SCHED_A"
+      ]
+    },
+    {
+      "code": "COURT_CLERK",
+      "name": "Court Clerk",
+      "can": "Manages assigned court files and hearings, records source-backed synthetic outcomes/dispositions, records adjournments, and closes administration when prerequisites hold.",
+      "accounts": [
+        "JF_N_COURT_CLERK",
+        "JF_C_COURT_CLERK"
+      ]
+    },
+    {
+      "code": "RECORDS",
+      "name": "Records Officer",
+      "can": "Manages legal holds, submits hold release requests, and runs 365-day retention eligibility dry-run workflows (mutually exclusive with RECORDS_APPROVER).",
+      "accounts": [
+        "JF_N_RECORDS"
+      ]
+    },
+    {
+      "code": "RECORDS_APPROVER",
+      "name": "Records Approver",
+      "can": "Distinct database role JFR_RECORDS_APPROVER (mutually exclusive with JFR_RECORDS) granted EXECUTE only on hold-release approval/rejection, retention dry-run approval, and read-only review queries; enforces requested_by != approved_by.",
+      "accounts": [
+        "JF_N_RECORDS_SUP"
+      ]
+    },
+    {
+      "code": "AUDITOR",
+      "name": "Auditor",
+      "can": "Reads scoped, redacted business/access audit metadata and workflow event history; read-only with no universal document access.",
+      "accounts": [
+        "JF_N_AUDITOR"
+      ]
+    },
+    {
+      "code": "ACCESS_ADMIN",
+      "name": "Access Administrator",
+      "can": "Maintains approved memberships and access requests via restricted APIs; no case content by role alone and no self-grants.",
+      "accounts": [
+        "JF_N_ACCESS_ADMIN_A",
+        "JF_N_ACCESS_ADMIN_B"
+      ]
+    },
+    {
+      "code": "DEPLOY_OP",
+      "name": "Deployment Operator",
+      "can": "Deploys signed-off migrations and verifies health via a separate privileged operator account never used by Forms, Reports, or normal runtime tests.",
+      "accounts": [
+        "JF_BUILD"
+      ]
+    }
+  ],
+  "entities": [
+    {
+      "name": "jf_region",
+      "fields": ["region_id", "region_code", "region_name", "active_flag"]
+    },
+    {
+      "name": "jf_org_unit",
+      "fields": ["org_unit_id", "region_id", "unit_code", "unit_type", "parent_unit_id", "active_flag"]
+    },
+    {
+      "name": "jf_court_location",
+      "fields": ["location_id", "region_id", "location_code", "location_name", "time_zone", "active_flag"]
+    },
+    {
+      "name": "jf_app_principal",
+      "fields": ["principal_id", "db_username", "display_name", "active_flag"]
+    },
+    {
+      "name": "jf_membership",
+      "fields": ["membership_id", "principal_id", "role_code", "region_id", "org_unit_id", "location_id", "effective_from", "effective_to", "active_flag"]
+    },
+    {
+      "name": "jf_case_access_grant",
+      "fields": ["grant_id", "principal_id", "correlation_id", "scope_class", "sensitivity_tier", "approved_by", "valid_until", "revoked_at"]
+    },
+    {
+      "name": "jf_police_investigation",
+      "fields": ["investigation_id", "correlation_id", "org_unit_id", "external_ref", "status", "row_version"]
+    },
+    {
+      "name": "jf_police_report",
+      "fields": ["report_id", "investigation_id", "org_unit_id", "agency_ref", "current_version", "status", "row_version"]
+    },
+    {
+      "name": "jf_prosecution_case",
+      "fields": ["case_id", "correlation_id", "origin_report_id", "region_id", "sensitivity_tier", "assessment_status", "prosecution_status", "row_version"]
+    },
+    {
+      "name": "jf_allegation_decision",
+      "fields": ["decision_id", "allegation_id", "assessment_version_id", "decision_status", "reason_code", "reason_text", "review_required_flag"]
+    },
+    {
+      "name": "jf_charging_release",
+      "fields": ["release_id", "case_id", "release_version", "instrument_ref", "instrument_confirmed_flag", "status", "payload_checksum"]
+    },
+    {
+      "name": "jf_registry_receipt",
+      "fields": ["receipt_id", "release_id", "location_id", "status", "received_version", "payload_checksum"]
+    },
+    {
+      "name": "jf_court_file",
+      "fields": ["court_file_id", "correlation_id", "location_id", "court_file_ref", "receipt_id", "status", "row_version"]
+    },
+    {
+      "name": "jf_hearing",
+      "fields": ["hearing_id", "court_file_id", "predecessor_hearing_id", "hearing_type", "duration_minutes", "status", "row_version"]
+    },
+    {
+      "name": "jf_hearing_booking",
+      "fields": ["booking_id", "hearing_id", "start_utc", "end_utc", "display_tz", "booking_status", "row_version"]
+    },
+    {
+      "name": "jf_document",
+      "fields": ["document_id", "correlation_id", "owner_context", "category", "sensitivity_tier", "active_version_no"]
+    },
+    {
+      "name": "jf_record_hold",
+      "fields": ["hold_id", "correlation_id", "domain_entity_ref", "hold_reason", "status", "requested_by", "approved_by"]
+    },
+    {
+      "name": "jf_outbox_event",
+      "fields": ["event_id", "event_type", "schema_version", "correlation_id", "entity_id", "entity_version", "producer_context", "recipient_context", "payload_hash", "idempotency_key"]
+    },
+    {
+      "name": "jf_business_audit_event",
+      "fields": ["audit_id", "correlation_id", "actor_principal_id", "operation_code", "outcome_code", "rule_id", "created_at"]
+    }
+  ],
+  "lifecycle": {
+    "description": "Primary end-to-end milestone projection for validate_app.py schema compatibility ONLY. Authoritative runtime state lives in 10 independent bounded-context aggregates and 4 auxiliary lifecycles (no global CASE.status) per docs/LIFECYCLES.md and specs/02-workflow-contracts.json.",
+    "statuses": [
+      "INVESTIGATION_OPEN",
+      "RCC_SUBMITTED",
+      "INTAKE_ACCEPTED",
+      "ASSESSMENT_FINALIZED",
+      "REFERRAL_RELEASED",
+      "COURT_REGISTERED",
+      "HEARING_SCHEDULED",
+      "DISPOSITION_RECORDED",
+      "DOMAIN_CLOSED"
+    ],
+    "transitions": [
+      {
+        "from": null,
+        "to": "INVESTIGATION_OPEN",
+        "action": "Open police investigation",
+        "actor": "POLICE"
+      },
+      {
+        "from": "INVESTIGATION_OPEN",
+        "to": "RCC_SUBMITTED",
+        "action": "Certify and submit RCC version",
+        "actor": "POLICE_SUP"
+      },
+      {
+        "from": "RCC_SUBMITTED",
+        "to": "INTAKE_ACCEPTED",
+        "action": "Accept and route RCC at Crown intake",
+        "actor": "INTAKE"
+      },
+      {
+        "from": "INTAKE_ACCEPTED",
+        "to": "ASSESSMENT_FINALIZED",
+        "action": "Finalize per-allegation assessment",
+        "actor": "COUNSEL"
+      },
+      {
+        "from": "ASSESSMENT_FINALIZED",
+        "to": "REFERRAL_RELEASED",
+        "action": "Confirm synthetic instrument and release referral",
+        "actor": "CROWN_SUP"
+      },
+      {
+        "from": "REFERRAL_RELEASED",
+        "to": "COURT_REGISTERED",
+        "action": "Idempotently register court file from released snapshot",
+        "actor": "REGISTRY"
+      },
+      {
+        "from": "COURT_REGISTERED",
+        "to": "HEARING_SCHEDULED",
+        "action": "Reserve conflict-free hearing slot",
+        "actor": "SCHEDULER"
+      },
+      {
+        "from": "HEARING_SCHEDULED",
+        "to": "DISPOSITION_RECORDED",
+        "action": "Record source-backed synthetic outcome/disposition",
+        "actor": "COURT_CLERK"
+      },
+      {
+        "from": "DISPOSITION_RECORDED",
+        "to": "DOMAIN_CLOSED",
+        "action": "Close domain file when prerequisites satisfied",
+        "actor": "COURT_CLERK"
+      }
+    ]
+  },
+  "rules": {
+    "catalogue": "examples/justiceflow/rules/justiceflow-rules.json"
+  },
+  "screens": [
+    {
+      "code": "JF_HOME",
+      "title": "Role Home & Dashboard",
+      "roles": ["POLICE", "POLICE_SUP", "INTAKE", "COUNSEL", "CROWN_SUP", "REGISTRY", "SCHEDULER", "COURT_CLERK", "RECORDS", "AUDITOR", "ACCESS_ADMIN"],
+      "purpose": "Role-appropriate landing page with authorized queue metrics, overdue indicators, recent activity, and scoped navigation."
+    },
+    {
+      "code": "JF_QUEUE",
+      "title": "Work Queue & Search",
+      "roles": ["POLICE", "POLICE_SUP", "INTAKE", "COUNSEL", "CROWN_SUP", "REGISTRY", "SCHEDULER", "COURT_CLERK", "RECORDS"],
+      "purpose": "Paged, sortable, scope-enforced work queue and search across authorized domain items."
+    },
+    {
+      "code": "JF_POLICE_REPORT",
+      "title": "Police Investigation & RCC",
+      "roles": ["POLICE", "POLICE_SUP"],
+      "purpose": "Draft/revise RCC versions, attach documents, add allegations, certify submission, manage investigation follow-up, and view released acknowledgements."
+    },
+    {
+      "code": "JF_INTAKE",
+      "title": "Crown Intake Triage",
+      "roles": ["INTAKE", "CROWN_SUP"],
+      "purpose": "Inspect incoming RCCs, completeness checklist, duplicate indicators, accept/return with reason, and route to Crown counsel."
+    },
+    {
+      "code": "JF_CASE",
+      "title": "Case Workspace & Shared Journey",
+      "roles": ["POLICE", "POLICE_SUP", "INTAKE", "COUNSEL", "CROWN_SUP", "REGISTRY", "COURT_CLERK", "RECORDS"],
+      "purpose": "Contextual workspace with derived Shared Case Journey projection (released milestones only), parties, documents, tasks, notes, and ActivityTimeline PJC."
+    },
+    {
+      "code": "JF_ASSESSMENT",
+      "title": "Crown Charge Assessment",
+      "roles": ["COUNSEL", "CROWN_SUP"],
+      "purpose": "Multi-allegation versioned assessment, per-allegation human decision/reason, information requests/responses, and supervisory escalation."
+    },
+    {
+      "code": "JF_REVIEW",
+      "title": "Supervisory Review & Release",
+      "roles": ["CROWN_SUP"],
+      "purpose": "Independent supervisor review queue, version comparison, approve/return exact version, charging instrument confirmation, and referral release."
+    },
+    {
+      "code": "JF_REGISTRY",
+      "title": "Court Registry Inbox",
+      "roles": ["REGISTRY"],
+      "purpose": "View released referral projection only, request clarification, and idempotently register court file and charges."
+    },
+    {
+      "code": "JF_CALENDAR",
+      "title": "Hearing Calendar & Scheduling",
+      "roles": ["SCHEDULER", "COURT_CLERK", "COUNSEL"],
+      "purpose": "Day/week venue calendar via SchedulerCalendar PJC (plus native fallback), availability/closure checks, conflict-free reserve, reschedule, and cancel."
+    },
+    {
+      "code": "JF_HEARING",
+      "title": "Hearing Detail & Outcomes",
+      "roles": ["SCHEDULER", "COURT_CLERK", "COUNSEL"],
+      "purpose": "Hearing history, participants, source-backed synthetic outcome/disposition recording, and linked adjournment creation."
+    },
+    {
+      "code": "JF_DOCUMENTS",
+      "title": "Document Register & Versions",
+      "roles": ["POLICE", "POLICE_SUP", "INTAKE", "COUNSEL", "CROWN_SUP", "REGISTRY", "COURT_CLERK", "RECORDS"],
+      "purpose": "Immutable versioned document metadata, hash verification, allowlisted types, scoped release, and authorized download."
+    },
+    {
+      "code": "JF_RECORDS",
+      "title": "Records, Holds & Retention",
+      "roles": ["RECORDS", "RECORDS_APPROVER"],
+      "purpose": "Manage active holds, two-person hold release requests/approvals (JFR_RECORDS vs JFR_RECORDS_APPROVER), synthetic 365-day retention eligibility dry-run review, and authorized reopen tracking."
+    },
+    {
+      "code": "JF_REPORTS",
+      "title": "Scoped Reports Launcher",
+      "roles": ["POLICE", "POLICE_SUP", "INTAKE", "COUNSEL", "CROWN_SUP", "REGISTRY", "SCHEDULER", "COURT_CLERK", "RECORDS", "AUDITOR"],
+      "purpose": "Request typed scoped reports (6 definitions), inspect job status, and retrieve authorized outputs under job-scoped identity."
+    },
+    {
+      "code": "JF_ACCESS_ADMIN",
+      "title": "Access Administration",
+      "roles": ["ACCESS_ADMIN", "CROWN_SUP"],
+      "purpose": "Maintain approved memberships, access requests, and scoped case grants with separation-of-duties enforcement and no case-content access."
+    },
+    {
+      "code": "JF_AUDIT",
+      "title": "Scoped Audit Browser",
+      "roles": ["AUDITOR"],
+      "purpose": "Read-only scoped query of redacted business audit, access audit, and workflow events."
+    },
+    {
+      "code": "JF_MENU",
+      "title": "Global Navigation Menu",
+      "roles": ["POLICE", "POLICE_SUP", "INTAKE", "COUNSEL", "CROWN_SUP", "REGISTRY", "SCHEDULER", "COURT_CLERK", "RECORDS", "AUDITOR", "ACCESS_ADMIN"],
+      "purpose": "Role-aware Forms menu (.mmb) providing keyboard-accessible navigation across authorized workspaces."
+    }
+  ],
+  "architecture": {
+    "design": "applying-bc-design-system (navy #17354D, teal #276F72, neutral #F2F5F7)",
+    "navigation": "role_workspaces_with_chevron_and_menu",
+    "security_model": "multi_schema_package_only_rls_plus_vpd: JF_DATA/JF_SEC/JF_API/JF_REPORT_SVC/JF_BUILD; named SESSION_USER personas; no direct base-table DML/SELECT; DBMS_RLS defense-in-depth; transactional outbox/inbox handoffs",
+    "components": [
+      "oracle.forms.ofw.ProcessBar (reused with waiting/unknown states)",
+      "oracle.forms.ofw.ActivityTimeline (new generic PJC)",
+      "oracle.forms.ofw.SchedulerCalendar (new generic PJC + native fallback)"
+    ]
+  },
+  "data": {
+    "source": "synthetic",
+    "sensitive": true,
+    "volume": "smoke (20 curated cases, 3 regions, 4 police units, 5 courts, 8+ rooms, 18-24 accounts), demo (120 reports, 80 cases, 35 court files, 100 hearings), optional load profile",
+    "statuses_seeded": [
+      "INVESTIGATION_OPEN",
+      "RCC_SUBMITTED",
+      "INTAKE_ACCEPTED",
+      "ASSESSMENT_FINALIZED",
+      "REFERRAL_RELEASED",
+      "COURT_REGISTERED",
+      "HEARING_SCHEDULED",
+      "DISPOSITION_RECORDED",
+      "DOMAIN_CLOSED"
+    ]
+  },
+  "acceptance_criteria": [
+    "All 54 rules (45 master + 9 bounded-context) enforced in PL/SQL/DB with unique ORA-20101..ORA-20154 errors and tested as named accounts",
+    "No global writable CASE.status; all 10 aggregates transition independently via versioned, authorized commands",
+    "Zero runtime accounts hold direct base-table SELECT/INSERT/UPDATE/DELETE privileges",
+    "Independent 35-vector access oracle (AO-001..AO-035) passes and catches deliberate entitlement mutation (SC-019)",
+    "Concurrent scheduling race (SC-010) passes >= 10 iterations with zero overlapping active bookings",
+    "Real Oracle Forms 14c FSAL sessions run Police, Crown, and Court Administration workspaces with reused process-bar plus ActivityTimeline and SchedulerCalendar PJCs",
+    "Owner completes rules sign-off prior to build and separate UAT sign-off after live acceptance"
+  ]
+}

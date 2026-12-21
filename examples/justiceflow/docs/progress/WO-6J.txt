@@ -1,0 +1,4 @@
+WO-6J start Mon Dec 21 00:00:49 MST 2026: diagnosing db_tests/wave6 failures
+WO-6J diag: sql/17_nav_targets.sql re-creates full bodies (JF_POLICE_API certify_submit lacks replay_check/Crown case from sql/14)
+WO-6J cause: 17 had stale 07 tail (sections 6-9) appended, clobbering sql/14 police/review bodies; truncated 17 to session_api only
+WO-6J done: redeployed 14,16,17; db_tests 31/31, wave6_handoff 11/11

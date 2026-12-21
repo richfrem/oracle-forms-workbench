@@ -1,0 +1,344 @@
+{
+  "spec_version": "1.1",
+  "status": "PROPOSED_OWNER_REVIEW",
+  "note": "Conceptual contracts; map to native workbench rules. All transitions require scope, correct version, authorized actor and atomic invariants. States derive separately; no universal case status.",
+  "authority_definitions": {
+    "RECORDS_APPROVER": {
+      "db_role": "JFR_RECORDS_APPROVER",
+      "personas": ["N_RECORDS_SUP"],
+      "mutually_exclusive_with": ["JFR_RECORDS"],
+      "execute_grants": [
+        "JF_RECORDS_API.APPROVE_HOLD_RELEASE",
+        "JF_RECORDS_API.REJECT_HOLD_RELEASE",
+        "JF_RECORDS_API.APPROVE_RETENTION_DRY_RUN"
+      ],
+      "read_scope": "read-only review queries",
+      "separation_of_duties": "requested_by != approved_by"
+    },
+    "CROWN_AUTHORIZED": {
+      "mode": "policy_gated_split",
+      "non_restricted_non_review_finalized": {
+        "db_role": "JFR_COUNSEL",
+        "condition": "assigned counsel on non-restricted / non-review-required finalized cases"
+      },
+      "restricted_or_review_required": {
+        "db_role": "JFR_CROWN_SUP",
+        "condition": "distinct supervisor (supervisor_id != proposed_by), plus explicit time-limited P4 JF_CASE_ACCESS_GRANT if sealed"
+      },
+      "counsel_restriction": "JFR_COUNSEL may request_amendment but never self-approve release/supersession when review is required"
+    },
+    "TRUSTED_HANDOFF": {
+      "human_runtime_grants": "NEVER granted to any human runtime role/user (JFR_*/JF_*)",
+      "implementation": "internal package JF_HANDOFF_INTERNAL inside JF_API",
+      "accessible_by_whitelist": [
+        "JF_CROWN_API",
+        "JF_REVIEW_API",
+        "JF_REGISTRY_API",
+        "JF_HEARING_API",
+        "JF_RECORDS_API"
+      ],
+      "call_contract": "callable only inside validated producer transactions with signed 13-field envelopes"
+    }
+  },
+  "aggregates": [
+    {
+      "aggregate": "police_investigation",
+      "owner": "POLICE",
+      "initial": "OPEN",
+      "transitions": [
+        { "from": "OPEN", "command": "start_investigation", "to": "INVESTIGATING", "authority": "POLICE" },
+        { "from": "INVESTIGATING", "command": "prepare_report", "to": "REPORT_PREPARATION", "authority": "POLICE" },
+        { "from": "REPORT_PREPARATION", "command": "resume_investigation", "to": "INVESTIGATING", "authority": "POLICE" },
+        { "from": "REPORT_PREPARATION", "command": "request_follow_up", "to": "FOLLOW_UP", "authority": "POLICE" },
+        { "from": "INVESTIGATING", "command": "acknowledge_follow_up", "to": "FOLLOW_UP", "authority": "POLICE" },
+        { "from": "FOLLOW_UP", "command": "complete_follow_up", "to": "INVESTIGATING", "authority": "POLICE" },
+        { "from": "INVESTIGATING", "command": "close_investigation", "to": "CLOSED", "authority": "POLICE_SUPERVISOR" },
+        { "from": "CLOSED", "command": "reopen_investigation", "to": "INVESTIGATING", "authority": "POLICE_SUPERVISOR" }
+      ]
+    },
+    {
+      "aggregate": "rcc_submission",
+      "owner": "POLICE",
+      "initial": "DRAFT",
+      "transitions": [
+        { "from": "DRAFT", "command": "submit_unit_review", "to": "UNIT_REVIEW", "authority": "POLICE" },
+        { "from": "UNIT_REVIEW", "command": "return_draft", "to": "DRAFT", "authority": "POLICE_SUPERVISOR" },
+        { "from": "UNIT_REVIEW", "command": "certify_submit", "to": "SUBMITTED", "authority": "POLICE_SUPERVISOR" },
+        { "from": "SUBMITTED", "command": "apply_validated_receipt", "to": "ACKNOWLEDGED", "authority": "TRUSTED_HANDOFF" },
+        { "from": "ACKNOWLEDGED", "command": "apply_validated_return", "to": "RETURNED", "authority": "TRUSTED_HANDOFF" },
+        { "from": "SUBMITTED", "command": "apply_validated_return", "to": "RETURNED", "authority": "TRUSTED_HANDOFF" },
+        { "from": "RETURNED", "command": "supersede_with_new_revision", "to": "SUPERSEDED", "authority": "POLICE" },
+        { "from": "ACKNOWLEDGED", "command": "supersede_with_new_revision", "to": "SUPERSEDED", "authority": "POLICE" }
+      ]
+    },
+    {
+      "aggregate": "crown_intake",
+      "owner": "CROWN",
+      "initial": "RECEIVED",
+      "transitions": [
+        { "from": "RECEIVED", "command": "begin_triage", "to": "TRIAGE", "authority": "CROWN_INTAKE" },
+        { "from": "TRIAGE", "command": "return_for_correction", "to": "RETURNED", "authority": "CROWN_INTAKE" },
+        { "from": "TRIAGE", "command": "accept", "to": "ACCEPTED", "authority": "CROWN_INTAKE" },
+        { "from": "ACCEPTED", "command": "route_assign", "to": "ROUTED", "authority": "CROWN_INTAKE" }
+      ]
+    },
+    {
+      "aggregate": "crown_assessment",
+      "owner": "CROWN",
+      "initial": "ASSIGNED",
+      "transitions": [
+        { "from": "ASSIGNED", "command": "start_assessment", "to": "ASSESSING", "authority": "CROWN_COUNSEL" },
+        { "from": "ASSESSING", "command": "request_information", "to": "WAITING_INFORMATION", "authority": "CROWN_COUNSEL" },
+        { "from": "WAITING_INFORMATION", "command": "review_received_information", "to": "ASSESSING", "authority": "CROWN_COUNSEL" },
+        { "from": "ASSESSING", "command": "submit_review", "to": "REVIEW_REQUIRED", "authority": "CROWN_COUNSEL" },
+        { "from": "REVIEW_REQUIRED", "command": "return_for_revision", "to": "REVISION_REQUIRED", "authority": "CROWN_SUPERVISOR" },
+        { "from": "REVISION_REQUIRED", "command": "start_revision", "to": "ASSESSING", "authority": "CROWN_COUNSEL" },
+        { "from": "REVIEW_REQUIRED", "command": "approve_exact_version", "to": "FINALIZED", "authority": "CROWN_SUPERVISOR" },
+        { "from": "ASSESSING", "command": "finalize_if_no_review_required", "to": "FINALIZED", "authority": "CROWN_COUNSEL" }
+      ]
+    },
+    {
+      "aggregate": "crown_prosecution",
+      "owner": "CROWN",
+      "initial": "OPEN",
+      "transitions": [
+        { "from": "OPEN", "command": "begin_preparation", "to": "PREPARATION", "authority": "CROWN_COUNSEL" },
+        { "from": "PREPARATION", "command": "start_prosecution_work", "to": "ACTIVE_PROSECUTION", "authority": "CROWN_COUNSEL" },
+        { "from": "ACTIVE_PROSECUTION", "command": "initiate_reassessment", "to": "REVIEW_PENDING", "authority": "CROWN_COUNSEL" },
+        { "from": "REVIEW_PENDING", "command": "record_review_continue", "to": "ACTIVE_PROSECUTION", "authority": "CROWN_COUNSEL" },
+        { "from": "REVIEW_PENDING", "command": "record_review_conclude", "to": "CONCLUDING", "authority": "CROWN_COUNSEL" },
+        { "from": "ACTIVE_PROSECUTION", "command": "review_dispositions", "to": "CONCLUDING", "authority": "CROWN_COUNSEL" },
+        { "from": "CONCLUDING", "command": "close_after_required_work", "to": "CLOSED", "authority": "CROWN_COUNSEL" },
+        { "from": "CLOSED", "command": "approve_reopen", "to": "REOPENED", "authority": "CROWN_SUPERVISOR" },
+        { "from": "REOPENED", "command": "resume_work", "to": "ACTIVE_PROSECUTION", "authority": "CROWN_COUNSEL" }
+      ]
+    },
+    {
+      "aggregate": "charging_release",
+      "owner": "CROWN",
+      "initial": "DRAFT",
+      "transitions": [
+        { "from": "DRAFT", "command": "approve_exact_snapshot", "to": "APPROVED", "authority": "CROWN_AUTHORIZED" },
+        { "from": "APPROVED", "command": "confirm_instrument_and_release", "to": "RELEASED", "authority": "CROWN_AUTHORIZED" },
+        { "from": "RELEASED", "command": "request_amendment", "to": "AMENDMENT_PENDING", "authority": "CROWN_AUTHORIZED" },
+        { "from": "AMENDMENT_PENDING", "command": "supersede_with_approved_release", "to": "SUPERSEDED", "authority": "CROWN_AUTHORIZED" }
+      ]
+    },
+    {
+      "aggregate": "registry_receipt",
+      "owner": "COURT_REGISTRY",
+      "initial": "PENDING",
+      "transitions": [
+        { "from": "PENDING", "command": "acknowledge", "to": "RECEIVED", "authority": "REGISTRY_CLERK" },
+        { "from": "RECEIVED", "command": "request_clarification", "to": "CLARIFICATION_REQUESTED", "authority": "REGISTRY_CLERK" },
+        { "from": "RECEIVED", "command": "register_valid_referral", "to": "REGISTERED", "authority": "REGISTRY_CLERK" },
+        { "from": "CLARIFICATION_REQUESTED", "command": "apply_clarification_response", "to": "CLARIFICATION_RESOLVED", "authority": "TRUSTED_HANDOFF" },
+        { "from": "CLARIFICATION_RESOLVED", "command": "register_valid_referral", "to": "REGISTERED", "authority": "REGISTRY_CLERK" },
+        { "from": "CLARIFICATION_RESOLVED", "command": "request_clarification", "to": "CLARIFICATION_REQUESTED", "authority": "REGISTRY_CLERK" },
+        { "from": "CLARIFICATION_REQUESTED", "command": "supersede_with_amendment", "to": "SUPERSEDED", "authority": "TRUSTED_HANDOFF" }
+      ]
+    },
+    {
+      "aggregate": "court_file",
+      "owner": "COURT_ADMIN",
+      "initial": "REGISTERED",
+      "transitions": [
+        { "from": "REGISTERED", "command": "begin_pre_hearing", "to": "PRE_HEARING", "authority": "COURT_CLERK" },
+        { "from": "PRE_HEARING", "command": "activate_file", "to": "ACTIVE", "authority": "COURT_CLERK" },
+        { "from": "ACTIVE", "command": "record_all_required_dispositions", "to": "DISPOSITION_RECORDED", "authority": "COURT_CLERK" },
+        { "from": "DISPOSITION_RECORDED", "command": "close_administration", "to": "ADMIN_CLOSED", "authority": "COURT_CLERK" },
+        { "from": "REGISTERED", "command": "apply_amended_referral", "to": "REGISTERED", "authority": "REGISTRY_CLERK", "guard": "predecessor_release_version = court_file.current_release_version; stale releases rejected; duplicate identical (idempotency_key, payload_hash) replays; duplicate (court_file_id, release_version) with different idempotency_key rejected; historical JF_COURT_CASE_CHARGE rows immutable (undisposed prior rows marked SUPERSEDED_BY_AMENDMENT, disposed untouched)" },
+        { "from": "PRE_HEARING", "command": "apply_amended_referral", "to": "PRE_HEARING", "authority": "REGISTRY_CLERK", "guard": "predecessor_release_version = court_file.current_release_version; stale releases rejected; duplicate identical (idempotency_key, payload_hash) replays; duplicate (court_file_id, release_version) with different idempotency_key rejected; historical JF_COURT_CASE_CHARGE rows immutable (undisposed prior rows marked SUPERSEDED_BY_AMENDMENT, disposed untouched)" },
+        { "from": "ACTIVE", "command": "apply_amended_referral", "to": "ACTIVE", "authority": "REGISTRY_CLERK", "guard": "predecessor_release_version = court_file.current_release_version; stale releases rejected; duplicate identical (idempotency_key, payload_hash) replays; duplicate (court_file_id, release_version) with different idempotency_key rejected; historical JF_COURT_CASE_CHARGE rows immutable (undisposed prior rows marked SUPERSEDED_BY_AMENDMENT, disposed untouched)" }
+      ]
+    },
+    {
+      "aggregate": "hearing",
+      "owner": "COURT_ADMIN",
+      "initial": "REQUESTED",
+      "transitions": [
+        { "from": "REQUESTED", "command": "reserve_slot", "to": "SCHEDULED", "authority": "SCHEDULER" },
+        { "from": "SCHEDULED", "command": "reschedule", "to": "SCHEDULED", "authority": "SCHEDULER" },
+        { "from": "SCHEDULED", "command": "cancel", "to": "CANCELLED", "authority": "SCHEDULER" },
+        { "from": "SCHEDULED", "command": "record_completion", "to": "COMPLETED", "authority": "COURT_CLERK" },
+        { "from": "SCHEDULED", "command": "record_adjournment", "to": "ADJOURNED", "authority": "COURT_CLERK" }
+      ]
+    },
+    {
+      "aggregate": "record_hold",
+      "owner": "RECORDS",
+      "initial": "HOLD_ACTIVE",
+      "transitions": [
+        { "from": "HOLD_ACTIVE", "command": "request_hold_release", "to": "HOLD_RELEASE_PENDING", "authority": "RECORDS" },
+        { "from": "HOLD_RELEASE_PENDING", "command": "approve_independent_release", "to": "HOLD_RELEASED", "authority": "RECORDS_APPROVER" },
+        { "from": "HOLD_RELEASE_PENDING", "command": "reject_release", "to": "HOLD_ACTIVE", "authority": "RECORDS_APPROVER" }
+      ]
+    }
+  ],
+  "auxiliary_lifecycles": {
+    "allegation_decision": {
+      "owner": "CROWN",
+      "states": [
+        "PENDING",
+        "PROPOSED_APPROVE",
+        "PROPOSED_DECLINE",
+        "PROPOSED_ALTERNATIVE",
+        "DEFERRED",
+        "FINAL_APPROVE",
+        "FINAL_DECLINE",
+        "FINAL_ALTERNATIVE"
+      ],
+      "transitions": [
+        { "from": "PENDING", "command": "propose_approve", "to": "PROPOSED_APPROVE", "authority": "CROWN_COUNSEL", "guard": "assigned counsel in ASSESSING state; valid allegation version" },
+        { "from": "PENDING", "command": "propose_decline", "to": "PROPOSED_DECLINE", "authority": "CROWN_COUNSEL", "guard": "assigned counsel in ASSESSING state; reason recorded" },
+        { "from": "PENDING", "command": "propose_alternative", "to": "PROPOSED_ALTERNATIVE", "authority": "CROWN_COUNSEL", "guard": "assigned counsel in ASSESSING state; alternative-measures rationale recorded" },
+        { "from": "PENDING", "command": "defer_decision", "to": "DEFERRED", "authority": "CROWN_COUNSEL", "guard": "assigned counsel; open dependency or info request linked" },
+        { "from": "DEFERRED", "command": "resume_decision", "to": "PENDING", "authority": "CROWN_COUNSEL", "guard": "deferral condition cleared" },
+        { "from": "PROPOSED_APPROVE", "command": "finalize_approve", "to": "FINAL_APPROVE", "authority": "CROWN_AUTHORIZED", "guard": "exact version reviewed if review required; eligible for charging release" },
+        { "from": "PROPOSED_DECLINE", "command": "finalize_decline", "to": "FINAL_DECLINE", "authority": "CROWN_AUTHORIZED", "guard": "exact version reviewed if review required; excluded from referral" },
+        { "from": "PROPOSED_ALTERNATIVE", "command": "finalize_alternative", "to": "FINAL_ALTERNATIVE", "authority": "CROWN_AUTHORIZED", "guard": "recorded human decision; creates alternative-measures follow-up task; no court referral created" },
+        { "from": "FINAL_ALTERNATIVE", "command": "complete_alternative_task", "to": "FINAL_ALTERNATIVE", "authority": "CROWN_COUNSEL", "guard": "task completed and audited; still no referral unless later authorized and versioned" }
+      ]
+    },
+    "court_charge": {
+      "owner": "COURT_ADMIN",
+      "states": [
+        "FILED",
+        "ACTIVE",
+        "DISPOSITION_RECORDED"
+      ],
+      "transitions": [
+        { "from": "FILED", "command": "activate_charge", "to": "ACTIVE", "authority": "COURT_CLERK", "guard": "linked court_file registered and confirmed" },
+        { "from": "ACTIVE", "command": "record_disposition", "to": "DISPOSITION_RECORDED", "authority": "COURT_CLERK", "guard": "authorized source-backed outcome recorded; partial disposition leaves remaining charges ACTIVE and blocks court_file closure" }
+      ]
+    },
+    "information_request": {
+      "owner": "CROWN",
+      "states": [
+        "OPEN",
+        "ANSWER_RECEIVED",
+        "REVIEWED",
+        "CLOSED"
+      ],
+      "transitions": [
+        { "from": "OPEN", "command": "apply_information_response", "to": "ANSWER_RECEIVED", "authority": "TRUSTED_HANDOFF", "guard": "validated POLICE INFORMATION_RESPONSE envelope; police cannot close Crown request" },
+        { "from": "ANSWER_RECEIVED", "command": "mark_reviewed", "to": "REVIEWED", "authority": "CROWN_COUNSEL", "guard": "assigned Crown counsel reviews response" },
+        { "from": "REVIEWED", "command": "close_request", "to": "CLOSED", "authority": "CROWN_COUNSEL", "guard": "assigned Crown counsel only; police denied closure" }
+      ]
+    },
+    "retention_review": {
+      "owner": "RECORDS",
+      "states": [
+        "NOT_ELIGIBLE",
+        "ELIGIBILITY_REVIEW",
+        "DRY_RUN_APPROVED"
+      ],
+      "transitions": [
+        { "from": "NOT_ELIGIBLE", "command": "begin_eligibility_review", "to": "ELIGIBILITY_REVIEW", "authority": "RECORDS", "guard": "file closed and no active HOLD_ACTIVE record hold" },
+        { "from": "ELIGIBILITY_REVIEW", "command": "approve_retention_dry_run", "to": "DRY_RUN_APPROVED", "authority": "RECORDS_APPROVER", "guard": "independent approver (requested_by != approved_by); no active hold; dry-run only, no purge" },
+        { "from": "ELIGIBILITY_REVIEW", "command": "return_not_eligible", "to": "NOT_ELIGIBLE", "authority": "RECORDS_APPROVER", "guard": "active hold detected or retention prerequisite unmet" }
+      ]
+    },
+    "record_version_immutability": "submitted RCC, released instrument/referral, final decision and hearing history immutable; replacements linked"
+  },
+  "event_envelope_required": [
+    "event_id",
+    "event_type",
+    "schema_version",
+    "correlation_id",
+    "entity_id",
+    "entity_version",
+    "producer_context",
+    "recipient_context",
+    "authenticated_actor_id",
+    "created_at",
+    "idempotency_key",
+    "payload_hash",
+    "release_class"
+  ],
+  "handoffs": [
+    {
+      "event": "RCC_SUBMITTED",
+      "producer": "POLICE",
+      "recipient": "CROWN",
+      "projection": "certified report version, released allegation/party/evidence manifest, routing",
+      "exclude": "internal investigative work notes not explicitly released",
+      "receipt_rule": "deduplicate by sender and version; create independent intake record"
+    },
+    {
+      "event": "RCC_RECEIPT_OR_RETURN",
+      "producer": "CROWN",
+      "recipient": "POLICE",
+      "projection": "report/version reference, acknowledged/returned, safe reason or request",
+      "exclude": "Crown assessment notes",
+      "receipt_rule": "validated system applies acknowledgement/return on own submission; no mutation of certified content"
+    },
+    {
+      "event": "INFORMATION_REQUEST",
+      "producer": "CROWN",
+      "recipient": "POLICE",
+      "projection": "request ID, RCC version, authorized prompt, due target",
+      "exclude": "privileged analysis",
+      "receipt_rule": "police work item, no forced investigation state"
+    },
+    {
+      "event": "INFORMATION_RESPONSE",
+      "producer": "POLICE",
+      "recipient": "CROWN",
+      "projection": "request ID, permitted response and released document versions",
+      "exclude": "unsent police work",
+      "receipt_rule": "Crown request answer recorded; assessment change remains explicit"
+    },
+    {
+      "event": "REFERRAL_RELEASED",
+      "producer": "CROWN",
+      "recipient": "COURT_REGISTRY",
+      "projection": "approved version, synthetic confirmed charging instrument reference, approved charge/party subset",
+      "exclude": "drafts, declined allegations, privileged notes, unreleased evidence",
+      "receipt_rule": "validate exact release version, no registry file until explicit register"
+    },
+    {
+      "event": "REGISTRY_RECEIPT",
+      "producer": "COURT_REGISTRY",
+      "recipient": "CROWN",
+      "projection": "release reference, registered court ref or safe clarification request",
+      "exclude": "unrelated court files",
+      "receipt_rule": "Crown receives status only; does not auto-close assessment/prosecution"
+    },
+    {
+      "event": "REFERRAL_AMENDMENT_RELEASED",
+      "producer": "CROWN",
+      "recipient": "COURT_REGISTRY",
+      "projection": "version, predecessor version, permitted amended data",
+      "exclude": "internal reasoning",
+      "receipt_rule": "never overwrite earlier release, reject duplicate mismatch, require predecessor"
+    },
+    {
+      "event": "COURT_DISPOSITION_RECORDED",
+      "producer": "COURT_ADMIN",
+      "recipient": "CROWN",
+      "projection": "court file/charge/hearing reference, authorized recorded outcome metadata",
+      "exclude": "other court matters or nonreleased notes",
+      "receipt_rule": "Crown reviews; no automatic prosecution closure"
+    },
+    {
+      "event": "RELEASED_MILESTONE",
+      "producer": "AUTHORIZED_CONTEXT",
+      "recipient": "AUTHORIZED_CONTEXT",
+      "projection": "minimal permitted progress notice",
+      "exclude": "all private statuses and unrelated identifiers",
+      "receipt_rule": "projection-only; cannot mutate authoritative other domain state"
+    }
+  ],
+  "additional_rules": [
+    { "id": "JF-XCTX-001", "rule": "No global writable case status; distinct aggregate versions." },
+    { "id": "JF-XCTX-002", "rule": "One domain may close without closing another." },
+    { "id": "JF-XCTX-003", "rule": "Only authorized release snapshot with confirmed synthetic charging instrument enables court registration." },
+    { "id": "JF-XCTX-004", "rule": "Crown active prosecution continues independently after charge assessment." },
+    { "id": "JF-XCTX-005", "rule": "Receiver cannot alter private source, forge trusted events, or read hidden fields via correlation." },
+    { "id": "JF-XCTX-006", "rule": "Duplicate, out-of-order or stale handoff cannot duplicate or overwrite prior registered state." },
+    { "id": "JF-XCTX-007", "rule": "Individual charge and hearing outcomes independent; all required dispositions and work before appropriate domain closure." },
+    { "id": "JF-XCTX-008", "rule": "Authorized shared UI journey derives only from released milestones; unknown distinct from not started." },
+    { "id": "JF-XCTX-009", "rule": "Alternative-measures branch follows recorded human decision, no referral unless later authorized and versioned." }
+  ]
+}

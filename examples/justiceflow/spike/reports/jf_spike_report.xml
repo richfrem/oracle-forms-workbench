@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<report DTDVersion="9.0.4.0.0" name="JF_SPIKE_REPORT" title="JusticeFlow Wave 2 Scoped Report" unitOfMeasurement="inch">
+  <data>
+    <userParameter name="P_JOB_ID" datatype="character" width="20" initialValue="0"/>
+    <userParameter name="P_CLAIM_TOKEN" datatype="character" width="128" initialValue="NONE"/>
+    <dataSource name="Q_CASES">
+      <select><![CDATA[SELECT job_id, seq_no, case_id, case_ref, title, region_code, status_code
+  FROM TABLE(jf_api.jf_report_api.get_claimed_rows(TO_NUMBER(:P_JOB_ID), :P_CLAIM_TOKEN))
+ ORDER BY seq_no]]></select>
+      <group name="G_CASES">
+        <dataItem name="JOB_ID" datatype="number" width="12"/>
+        <dataItem name="SEQ_NO" datatype="number" width="8"/>
+        <dataItem name="CASE_ID" datatype="number" width="12"/>
+        <dataItem name="CASE_REF" datatype="character" width="40"/>
+        <dataItem name="TITLE" datatype="character" width="200"/>
+        <dataItem name="REGION_CODE" datatype="character" width="20"/>
+        <dataItem name="STATUS_CODE" datatype="character" width="30"/>
+      </group>
+    </dataSource>
+    <summary name="CS_ROWS" source="CASE_ID" function="count" width="10" reset="report" compute="report"/>
+  </data>
+  <layout>
+    <section name="main" width="11" height="8.5" orientation="landscape">
+      <body width="10" height="6.8">
+        <frame name="M_CASES">
+          <geometryInfo x="0.00" y="0.00" width="10.00" height="6.40"/>
+          <text name="H_SEQ_NO">
+            <geometryInfo x="0.00" y="0.00" width="0.50" height="0.22"/>
+            <textSegment><font face="Helvetica" size="9" bold="yes"/><string><![CDATA[Seq]]></string></textSegment>
+          </text>
+          <text name="H_CASE_ID">
+            <geometryInfo x="0.55" y="0.00" width="0.80" height="0.22"/>
+            <textSegment><font face="Helvetica" size="9" bold="yes"/><string><![CDATA[Case ID]]></string></textSegment>
+          </text>
+          <text name="H_CASE_REF">
+            <geometryInfo x="1.40" y="0.00" width="1.40" height="0.22"/>
+            <textSegment><font face="Helvetica" size="9" bold="yes"/><string><![CDATA[Case Ref]]></string></textSegment>
+          </text>
+          <text name="H_TITLE">
+            <geometryInfo x="2.85" y="0.00" width="4.45" height="0.22"/>
+            <textSegment><font face="Helvetica" size="9" bold="yes"/><string><![CDATA[Title]]></string></textSegment>
+          </text>
+          <text name="H_REGION">
+            <geometryInfo x="7.35" y="0.00" width="1.10" height="0.22"/>
+            <textSegment><font face="Helvetica" size="9" bold="yes"/><string><![CDATA[Region]]></string></textSegment>
+          </text>
+          <text name="H_STATUS">
+            <geometryInfo x="8.50" y="0.00" width="1.45" height="0.22"/>
+            <textSegment><font face="Helvetica" size="9" bold="yes"/><string><![CDATA[Status]]></string></textSegment>
+          </text>
+          <repeatingFrame name="R_CASES" source="G_CASES" printDirection="down">
+            <geometryInfo x="0.00" y="0.26" width="10.00" height="0.24"/>
+            <field name="F_SEQ_NO" source="SEQ_NO" alignment="start">
+              <font face="Helvetica" size="9"/>
+              <geometryInfo x="0.00" y="0.26" width="0.50" height="0.20"/>
+            </field>
+            <field name="F_CASE_ID" source="CASE_ID" alignment="start">
+              <font face="Helvetica" size="9"/>
+              <geometryInfo x="0.55" y="0.26" width="0.80" height="0.20"/>
+            </field>
+            <field name="F_CASE_REF" source="CASE_REF" alignment="start">
+              <font face="Helvetica" size="9"/>
+              <geometryInfo x="1.40" y="0.26" width="1.40" height="0.20"/>
+            </field>
+            <field name="F_TITLE" source="TITLE" alignment="start">
+              <font face="Helvetica" size="9"/>
+              <geometryInfo x="2.85" y="0.26" width="4.45" height="0.20"/>
+            </field>
+            <field name="F_REGION" source="REGION_CODE" alignment="start">
+              <font face="Helvetica" size="9"/>
+              <geometryInfo x="7.35" y="0.26" width="1.10" height="0.20"/>
+            </field>
+            <field name="F_STATUS" source="STATUS_CODE" alignment="start">
+              <font face="Helvetica" size="9"/>
+              <geometryInfo x="8.50" y="0.26" width="1.45" height="0.20"/>
+            </field>
+          </repeatingFrame>
+          <text name="T_ROW_COUNT_LBL">
+            <geometryInfo x="0.00" y="0.62" width="1.40" height="0.22"/>
+            <textSegment><font face="Helvetica" size="9" bold="yes"/><string><![CDATA[Total rows:]]></string></textSegment>
+          </text>
+          <field name="F_ROW_COUNT" source="CS_ROWS" alignment="start">
+            <font face="Helvetica" size="9" bold="yes"/>
+            <geometryInfo x="1.45" y="0.62" width="0.80" height="0.22"/>
+          </field>
+        </frame>
+      </body>
+      <margin>
+        <text name="B_TITLE">
+          <geometryInfo x="0.50" y="0.30" width="9.50" height="0.30"/>
+          <textSegment><font face="Helvetica" size="14" bold="yes"/><string><![CDATA[SYNTHETIC DEMO — JusticeFlow Wave 2 Scoped Report (Job &P_JOB_ID)]]></string></textSegment>
+        </text>
+        <text name="B_FOOTER">
+          <geometryInfo x="0.50" y="8.00" width="9.50" height="0.24"/>
+          <textSegment><font face="Helvetica" size="8"/><string><![CDATA[SYNTHETIC DEMO — Authorized scoped snapshot via trusted job claim]]></string></textSegment>
+        </text>
+      </margin>
+    </section>
+  </layout>
+</report>

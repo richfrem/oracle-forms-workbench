@@ -1,0 +1,2722 @@
+{
+  "app": "justiceflow",
+  "title": "JusticeFlow: Integrated Justice Case Management \u2014 business rules",
+  "prefix": "JF-",
+  "sql": [
+    "examples/justiceflow/sql"
+  ],
+  "rules": [
+    {
+      "id": "JF-SEC-001",
+      "title": "No direct base-table privileges for runtime accounts",
+      "statement": "Every runtime account has no direct app-table SELECT/INSERT/UPDATE/DELETE; authorized public procedures still work.",
+      "stages": "all",
+      "database": {
+        "enforced_in": [
+          "JF_DATA schema lockdown (no direct grants to runtime roles/accounts)",
+          "JF_API definer-rights public packages"
+        ],
+        "error": "ORA-20101"
+      },
+      "ui": "Forms blocks bind to PL/SQL API procedures/control blocks; no base-table DML.",
+      "source": "MASTER_PROMPT.md \u00a711; specs/03-security-policy.md; specs/04-access-oracle.csv",
+      "acceptance": [
+        {
+          "id": "JF-SEC-001.AC1",
+          "as": "a North police officer (JF_N_POL_A)",
+          "given": "runtime accounts are provisioned without direct table grants",
+          "when": "they attempt a direct SELECT or DML on any JF_DATA base table",
+          "then": "the database denies access (ORA-00942/ORA-01031) with zero rows returned",
+          "tests": [
+            "AO-028",
+            "SC-022",
+            "db_no_direct_table_grants"
+          ],
+          "uat": {
+            "check": true,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        },
+        {
+          "id": "JF-SEC-001.AC2",
+          "as": "an auditor (JF_N_AUDITOR)",
+          "given": "audit tables are owned by JF_DATA",
+          "when": "they attempt a direct UPDATE on audit tables",
+          "then": "the database denies modification while JF_AUDIT_QUERY_API succeeds for scoped reads",
+          "tests": [
+            "AO-024",
+            "db_audit_table_lockdown"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-SEC-002",
+      "title": "Trusted authenticated session identity",
+      "statement": "Session identity is authenticated, cannot be replaced by UI/global/event/client identifier or arbitrary parameters; inactive identities fail closed.",
+      "stages": "all",
+      "database": {
+        "enforced_in": [
+          "JF_SEC.LOAD_CALLER (SYS_CONTEXT('USERENV','SESSION_USER'))",
+          "JF_SESSION_API.INIT_SESSION"
+        ],
+        "error": "ORA-20102"
+      },
+      "ui": "Session header displays server-returned identity only; never sends acting username as authority.",
+      "source": "MASTER_PROMPT.md \u00a77.2, \u00a711; specs/03-security-policy.md",
+      "acceptance": [
+        {
+          "id": "JF-SEC-002.AC1",
+          "as": "any authenticated runtime account",
+          "given": "the caller attempts to spoof CLIENT_IDENTIFIER or pass an alternate user parameter",
+          "when": "they invoke any JF_API procedure",
+          "then": "authorization uses SESSION_USER mapped to active APP_PRINCIPAL and rejects spoofing with JF-SEC-002",
+          "tests": [
+            "db_session_identity_trusted",
+            "db_inactive_principal_fails_closed"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-SEC-003",
+      "title": "Region and unit scope isolation",
+      "statement": "Scope isolates unrelated regions/units, including same-role users; list, count, detail, LOV, report, export and direct API match independent oracle. Public API returns uniform ORA-20100 while internal JF_ACCESS_AUDIT_EVENT records JF-SEC-003 (ORA-20103).",
+      "stages": "all",
+      "database": {
+        "enforced_in": [
+          "JF_SEC.REQUIRE_SCOPE (uniform public ORA-20100; internal audit JF-SEC-003/ORA-20103)",
+          "DBMS_RLS VPD predicates on scoped tables",
+          "JF_QUEUE_API / JF_POLICE_API / JF_CROWN_API"
+        ],
+        "error": "ORA-20103"
+      },
+      "ui": "Queues, counts, LOVs, and search filters show only authorized regional/unit rows; denied probes show uniform not-found/not-authorized message.",
+      "source": "MASTER_PROMPT.md \u00a711; specs/04-access-oracle.csv",
+      "acceptance": [
+        {
+          "id": "JF-SEC-003.AC1",
+          "as": "a North police officer (JF_N_POL_B)",
+          "given": "draft RCC N-001 belongs to unit N_POL_A",
+          "when": "they attempt to edit RCC N-001",
+          "then": "public API returns uniform ORA-20100 (internal audit logs JF-SEC-003/ORA-20103) and no row is changed",
+          "tests": [
+            "AO-001",
+            "AO-002",
+            "db_unit_scope_isolation"
+          ],
+          "uat": {
+            "check": true,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        },
+        {
+          "id": "JF-SEC-003.AC2",
+          "as": "Coast Crown counsel (JF_C_CROWN_A)",
+          "given": "case N-001 belongs to North region",
+          "when": "they search cases or request queue counts",
+          "then": "case N-001 is absent from both rows and aggregate counts",
+          "tests": [
+            "AO-009",
+            "AO-031",
+            "db_region_scope_isolation"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        },
+        {
+          "id": "JF-SEC-003.AC3",
+          "as": "an unauthorized or cross-region caller",
+          "given": "one nonexistent case ID and one existing cross-region/unauthorized/sealed case ID",
+          "when": "they probe both via detail, child, or list APIs",
+          "then": "public error is byte-for-byte identical ORA-20100 ('JF-ACCESS-DENIED: Resource not found or access not authorized') while JF_ACCESS_AUDIT_EVENT logs the exact internal rule ID",
+          "tests": [
+            "AO-043",
+            "SC-027",
+            "db_uniform_public_denial"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-SEC-004",
+      "title": "Same-region non-assigned case isolation",
+      "statement": "Same-region non-assigned user denied case data unless a valid explicit grant permits it. CROWN_SUP gets regional P2 queue/assignment metadata only and workflow-routed P3 review \u2014 NO blanket regional P3/P4 access; ad-hoc P3 outside routed review and cross-region require explicit time-limited JF_CASE_ACCESS_GRANT. Public API returns uniform ORA-20100; internal audit records JF-SEC-004 (ORA-20104).",
+      "stages": "all",
+      "database": {
+        "enforced_in": [
+          "JF_SEC.HAS_CASE_ASSIGNMENT (uniform public ORA-20100; internal audit JF-SEC-004/ORA-20104)",
+          "JF_CROWN_API.GET_ASSESSMENT",
+          "JF_REVIEW_API workflow-routed P3 check for CROWN_SUP"
+        ],
+        "error": "ORA-20104"
+      },
+      "ui": "Unassigned same-region cases return uniform ORA-20100 not-available message without existence leak.",
+      "source": "MASTER_PROMPT.md \u00a711; specs/04-access-oracle.csv",
+      "acceptance": [
+        {
+          "id": "JF-SEC-004.AC1",
+          "as": "North Crown counsel B (JF_N_CROWN_B)",
+          "given": "case N-001 is in North region and assigned only to JF_N_CROWN_A",
+          "when": "they attempt to read assessment N-001 without an explicit grant",
+          "then": "zero rows and fields are returned with uniform public ORA-20100 (internal audit logs JF-SEC-004/ORA-20104)",
+          "tests": [
+            "AO-008",
+            "db_same_region_unassigned_denied"
+          ],
+          "uat": {
+            "check": true,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        },
+        {
+          "id": "JF-SEC-004.AC2",
+          "as": "North Crown supervisor (JF_N_CROWN_SUP)",
+          "given": "case N-002 is in North region and is NOT in REVIEW_REQUIRED or routed reopen",
+          "when": "they perform ad-hoc P3 assessment inspection without an explicit JF_CASE_ACCESS_GRANT",
+          "then": "P2 queue/assignment metadata is allowed while ad-hoc P3 inspection returns uniform ORA-20100 (internal audit logs JF-SEC-004/ORA-20104)",
+          "tests": [
+            "AO-013",
+            "db_crown_sup_no_blanket_p3"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-SEC-005",
+      "title": "Sealed documents and privileged notes protection",
+      "statement": "Sealed/restricted documents (P4) and internal notes remain invisible in all projections without an explicit time-limited JF_CASE_ACCESS_GRANT (approved_by != grantee_id); broader role/region (including CROWN_SUP) alone is insufficient. Public API returns uniform ORA-20100; internal audit records JF-SEC-005 (ORA-20105).",
+      "stages": "all",
+      "database": {
+        "enforced_in": [
+          "JF_SEC.CHECK_SENSITIVITY_TIER (uniform public ORA-20100; internal audit JF-SEC-005/ORA-20105)",
+          "JF_DOCUMENT_API.DOWNLOAD_VERSION",
+          "JF_CROWN_API projections"
+        ],
+        "error": "ORA-20105"
+      },
+      "ui": "No sealed metadata, hashes, notes, or counts appear unless an explicit active P4 grant exists.",
+      "source": "MASTER_PROMPT.md \u00a711; specs/03-security-policy.md; specs/04-access-oracle.csv",
+      "acceptance": [
+        {
+          "id": "JF-SEC-005.AC1",
+          "as": "North Crown counsel A (JF_N_CROWN_A)",
+          "given": "case N-005 holds a P4 sealed document and A lacks a sealed grant",
+          "when": "they attempt to download or inspect its metadata/hash",
+          "then": "denied with uniform public ORA-20100 (internal audit logs JF-SEC-005/ORA-20105); no content, hash, or metadata leaks",
+          "tests": [
+            "AO-010",
+            "AO-011",
+            "SC-005"
+          ],
+          "uat": {
+            "check": true,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        },
+        {
+          "id": "JF-SEC-005.AC2",
+          "as": "police (JF_N_POL_A) or scheduler (JF_N_SCHED_A)",
+          "given": "privileged Crown assessment notes exist on N-001",
+          "when": "they view RCC receipts or the hearing calendar",
+          "then": "Crown notes are absent from projections and direct lookup returns uniform ORA-20100 (internal audit logs JF-SEC-005/ORA-20105)",
+          "tests": [
+            "AO-003",
+            "AO-019",
+            "db_privileged_notes_isolated"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        },
+        {
+          "id": "JF-SEC-005.AC3",
+          "as": "North Crown supervisor (JF_N_CROWN_SUP)",
+          "given": "case N-005 is P4 sealed and CROWN_SUP lacks an active explicit JF_CASE_ACCESS_GRANT",
+          "when": "they attempt to read or review the sealed case or document",
+          "then": "denied with uniform public ORA-20100 (internal audit logs JF-SEC-005/ORA-20105); regional supervision does not confer P4 access",
+          "tests": [
+            "AO-013",
+            "AO-043",
+            "SC-027",
+            "db_crown_sup_p4_requires_grant"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-SEC-006",
+      "title": "Immediate revocation and grant expiry enforcement",
+      "statement": "Revoked/expired memberships and case assignments denied in existing sessions at next authorization boundary under lock-then-authorize linearization (JF_APP_PRINCIPAL -> target aggregate row FOR UPDATE WAIT 5). Public API returns uniform ORA-20100; internal audit records JF-SEC-006 (ORA-20106).",
+      "stages": "all",
+      "database": {
+        "enforced_in": [
+          "JF_SEC.LOAD_CALLER (per-call revalidation, no stale session cache; uniform public ORA-20100; internal audit JF-SEC-006/ORA-20106)",
+          "Deterministic lock order: JF_APP_PRINCIPAL -> target aggregate row FOR UPDATE WAIT 5",
+          "JF_CASE_ACCESS_GRANT.VALID_UNTIL / REVOKED_AT check"
+        ],
+        "error": "ORA-20106"
+      },
+      "ui": "Next navigation or action refreshes capabilities and clears inaccessible workspace state.",
+      "source": "MASTER_PROMPT.md \u00a711; specs/04-access-oracle.csv; specs/05-scenario-acceptance.json",
+      "acceptance": [
+        {
+          "id": "JF-SEC-006.AC1",
+          "as": "reassigned Crown counsel (JF_N_CROWN_A)",
+          "given": "an active session exists and supervisor reassigns N-001 to another counsel",
+          "when": "the old session invokes any case read or write API",
+          "then": "access is denied immediately with uniform public ORA-20100 (internal audit logs JF-SEC-006/ORA-20106)",
+          "tests": [
+            "AO-027",
+            "SC-015",
+            "db_revocation_in_existing_session"
+          ],
+          "uat": {
+            "check": true,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        },
+        {
+          "id": "JF-SEC-006.AC2",
+          "as": "sealed counsel (JF_N_SEALED_COUNSEL)",
+          "given": "their explicit P4 grant on N-005 has expired",
+          "when": "they attempt to read or download the sealed document",
+          "then": "denied with uniform public ORA-20100 (internal audit logs JF-SEC-006/ORA-20106) and zero metadata returned",
+          "tests": [
+            "AO-033",
+            "db_expired_grant_denied"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        },
+        {
+          "id": "JF-SEC-006.AC3",
+          "as": "two concurrent sessions racing revocation/reassignment against a mutation",
+          "given": "session 1 holds the lock-then-authorize barrier during revocation/reassignment while session 2 waits to mutate",
+          "when": "session 1 commits first (or session 2 commits first)",
+          "then": "if revocation commits first, session 2 unblocks and fails closed with uniform ORA-20100 (internal audit JF-SEC-006); if mutation commits first, waiting revocation commits next and blocks all subsequent calls in the old session",
+          "tests": [
+            "SC-024",
+            "db_concurrent_revocation_barrier"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-SEC-007",
+      "title": "Scoped access administration and no self-grant",
+      "statement": "Role grants and admin approval are individually authenticated/scoped; no self-grant or business-content access simply from admin role.",
+      "stages": "all",
+      "database": {
+        "enforced_in": [
+          "JF_ACCESS_ADMIN_API.REQUEST_GRANT / APPROVE_GRANT",
+          "JF_SEC separation-of-duties check"
+        ],
+        "error": "ORA-20107"
+      },
+      "ui": "JF_ACCESS_ADMIN hides case content and prevents approving own access requests.",
+      "source": "MASTER_PROMPT.md \u00a711; specs/04-access-oracle.csv",
+      "acceptance": [
+        {
+          "id": "JF-SEC-007.AC1",
+          "as": "an access administrator (JF_N_ACCESS_ADMIN_A)",
+          "given": "they hold ACCESS_ADMIN role only",
+          "when": "they attempt to self-grant case access or read a case document",
+          "then": "both operations are denied with JF-SEC-007 and no membership or content leaks",
+          "tests": [
+            "AO-025",
+            "AO-026",
+            "db_admin_no_self_grant_or_content"
+          ],
+          "uat": {
+            "check": true,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-SEC-008",
+      "title": "Child and linked object ID scope validation",
+      "statement": "Unauthorized object/child IDs rejected; no read/write via unrelated parent, case relation, LOV, report job or document metadata. Public API returns uniform ORA-20100; internal audit records JF-SEC-008 (ORA-20108).",
+      "stages": "all",
+      "database": {
+        "enforced_in": [
+          "Composite parent-child FK constraints in JF_DATA",
+          "JF_DOCUMENT_API / JF_QUEUE_API / JF_CROWN_API parent verification (uniform public ORA-20100; internal audit JF-SEC-008/ORA-20108)"
+        ],
+        "error": "ORA-20108"
+      },
+      "ui": "Dialogs and LOVs pass validated parent context; tampered IDs return uniform denial.",
+      "source": "MASTER_PROMPT.md \u00a711; specs/05-scenario-acceptance.json",
+      "acceptance": [
+        {
+          "id": "JF-SEC-008.AC1",
+          "as": "an authenticated case user",
+          "given": "a document or party belongs to another unauthorized case",
+          "when": "they try to attach or query that child ID under their authorized case",
+          "then": "rejected with uniform public ORA-20100 (internal audit logs JF-SEC-008/ORA-20108) and no metadata leaks",
+          "tests": [
+            "SC-017",
+            "AO-043",
+            "SC-027",
+            "db_cross_case_child_id_rejected"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-SEC-009",
+      "title": "No self-approval of review-required decisions",
+      "statement": "No self-approval of review-required decision, including users with alternate UI paths.",
+      "stages": "crown_review",
+      "database": {
+        "enforced_in": [
+          "JF_REVIEW_API.APPROVE_DECISION_VERSION",
+          "CHK_REVIEWER_DISTINCT check / package guard"
+        ],
+        "error": "ORA-20109"
+      },
+      "ui": "Approve button disabled when proposer matches current user; server rejects direct calls.",
+      "source": "MASTER_PROMPT.md \u00a711; specs/04-access-oracle.csv; specs/05-scenario-acceptance.json",
+      "acceptance": [
+        {
+          "id": "JF-SEC-009.AC1",
+          "as": "Crown counsel (JF_N_CROWN_A)",
+          "given": "they proposed a decision requiring supervisory review on N-001",
+          "when": "they attempt to approve their own decision via API or UI",
+          "then": "denied with JF-SEC-009 and decision remains REVIEW_REQUIRED",
+          "tests": [
+            "AO-012",
+            "SC-005",
+            "db_no_self_approval"
+          ],
+          "uat": {
+            "check": true,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-SEC-010",
+      "title": "Direct PL/SQL call resistance and grant audit",
+      "statement": "Direct function/package calls with valid SQL but forged/invalid state or actors cannot bypass restrictions. Public execution grants and effective privileges audited.",
+      "stages": "all",
+      "database": {
+        "enforced_in": [
+          "Minimal EXECUTE grants per role",
+          "No PUBLIC/ANY grants audit query",
+          "State/actor guards in every JF_API procedure"
+        ],
+        "error": "ORA-20110"
+      },
+      "ui": "N/A (enforced at DB grant and package boundary).",
+      "source": "MASTER_PROMPT.md \u00a77.1, \u00a711",
+      "acceptance": [
+        {
+          "id": "JF-SEC-010.AC1",
+          "as": "a runtime user calling PL/SQL directly from SQL*Plus",
+          "given": "they bypass the Forms UI and supply out-of-state or unauthorized calls",
+          "when": "they execute public package routines directly",
+          "then": "unauthorized routines lack EXECUTE and authorized routines fail closed with JF-SEC-010",
+          "tests": [
+            "db_effective_privileges_audit",
+            "db_direct_plsql_guard"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-SEC-011",
+      "title": "Report job identity, worker, expiry, and scope revalidation",
+      "statement": "Report/job IDs never confer access. CREATE_JOB binds requester_principal_id (from SESSION_USER), assigned_worker_id = 'JF_REPORT_SVC', expires_at (e.g. 15 min TTL), and status PENDING. FETCH_JOB_DATASET verifies worker identity, PENDING status, non-expiry, and revalidates requester scope via JF_SEC.REVALIDATE_PRINCIPAL_SCOPE (revoked -> mark REVOKED, zero rows); worker cannot mint/list arbitrary jobs. GET_OUTPUT verifies bound requester (or named authorized recipient), non-expiry, and active scope; expired/revoked jobs return uniform ORA-20100 (internal audit JF-SEC-011/ORA-20111) and invalidate temporary snapshot.",
+      "stages": "reports",
+      "database": {
+        "enforced_in": [
+          "JF_REPORT_API.CREATE_JOB / FETCH_JOB_DATASET / GET_OUTPUT (uniform public ORA-20100; internal audit JF-SEC-011/ORA-20111)",
+          "JF_SEC.REVALIDATE_PRINCIPAL_SCOPE",
+          "JF_REPORT_SVC job-scoped worker identity check (no mint/list)"
+        ],
+        "error": "ORA-20111"
+      },
+      "ui": "JF_REPORTS shows only jobs owned by the current principal and displays uniform denial on expired/revoked/foreign fetch.",
+      "source": "MASTER_PROMPT.md \u00a77.5, \u00a711; specs/04-access-oracle.csv; specs/05-scenario-acceptance.json",
+      "acceptance": [
+        {
+          "id": "JF-SEC-011.AC1",
+          "as": "an authorized requester and JF_REPORT_SVC",
+          "given": "an active requester creates a typed report job with TTL and status PENDING",
+          "when": "JF_REPORT_SVC fetches the dataset and the requester retrieves output before expiry",
+          "then": "execution and retrieval succeed with authorized rows and exact count parity against list queries",
+          "tests": [
+            "AO-041",
+            "db_report_job_authorized_parity"
+          ],
+          "uat": {
+            "check": true,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        },
+        {
+          "id": "JF-SEC-011.AC2",
+          "as": "a wrong user (JF_N_REGISTRY) or worker (JF_REPORT_SVC)",
+          "given": "a report job belongs to another requester or worker attempts arbitrary access",
+          "when": "wrong user probes the job ID or JF_REPORT_SVC attempts to mint or list arbitrary jobs",
+          "then": "denied with uniform public ORA-20100 (internal audit logs JF-SEC-011/ORA-20111) and zero bytes returned",
+          "tests": [
+            "AO-029",
+            "AO-043",
+            "SC-027",
+            "db_report_job_worker_bounds"
+          ],
+          "uat": {
+            "check": true,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        },
+        {
+          "id": "JF-SEC-011.AC3",
+          "as": "a requester whose scope is revoked after CREATE_JOB",
+          "given": "a PENDING or generated report job exists for that principal",
+          "when": "membership/grant revocation commits before execution or before retrieval",
+          "then": "FETCH_JOB_DATASET marks the job REVOKED with zero rows and GET_OUTPUT returns uniform ORA-20100 and invalidates snapshot",
+          "tests": [
+            "SC-016",
+            "db_report_revocation_exec_and_fetch"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        },
+        {
+          "id": "JF-SEC-011.AC4",
+          "as": "JF_REPORT_SVC or the bound requester",
+          "given": "a report job has expires_at <= SYSTIMESTAMP",
+          "when": "execution or output retrieval is attempted after TTL expiry",
+          "then": "both execution and retrieval return uniform ORA-20100 (internal audit JF-SEC-011/ORA-20111) and invalidate the temporary snapshot",
+          "tests": [
+            "AO-042",
+            "db_report_job_expiry_denied"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-SEC-012",
+      "title": "Idempotency replay authorization and payload hash check",
+      "statement": "Idempotency replay revalidates permission; duplicate with different payload rejected.",
+      "stages": "all",
+      "database": {
+        "enforced_in": [
+          "JF_REQUEST_IDEMPOTENCY table",
+          "JF_API idempotency helper (auth before replay + SHA-256 hash match)"
+        ],
+        "error": "ORA-20112"
+      },
+      "ui": "Replays show original committed reference; mismatched reuse shows safe conflict message.",
+      "source": "MASTER_PROMPT.md \u00a77.3, \u00a711",
+      "acceptance": [
+        {
+          "id": "JF-SEC-012.AC1",
+          "as": "a revoked or unauthorized caller",
+          "given": "a valid previous idempotency key exists for a command",
+          "when": "they replay that key after losing permission or with a modified payload",
+          "then": "rejected with JF-SEC-012 and no cached result is disclosed",
+          "tests": [
+            "db_idempotency_auth_before_replay",
+            "db_idempotency_payload_mismatch"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-SEC-013",
+      "title": "Java event and direct module launch fail closed",
+      "statement": "Java events, UI navigation and direct module launch cannot bypass access; unknown action/parameters fail closed.",
+      "stages": "ui",
+      "database": {
+        "enforced_in": [
+          "JF_SESSION_API.CHECK_MODULE_ACCESS",
+          "Allowlisted event validation in JF_QUEUE_API"
+        ],
+        "error": "ORA-20113"
+      },
+      "ui": "WHEN-CUSTOM-ITEM-EVENT allowlists actions and validates server-side; direct launch with bad params exits safely.",
+      "source": "MASTER_PROMPT.md \u00a78, \u00a711; specs/06-ui-workspaces.md",
+      "acceptance": [
+        {
+          "id": "JF-SEC-013.AC1",
+          "as": "a user opening a restricted form module or firing an unknown PJC event",
+          "given": "the user lacks role/scope for the target module or sends a malformed action key",
+          "when": "the form launches directly or receives the custom event",
+          "then": "the action fails closed with JF-SEC-013 and no data loads",
+          "tests": [
+            "ui_direct_module_launch_denied",
+            "ui_malformed_pjc_event_rejected"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-SEC-014",
+      "title": "Immutable scoped business and access audit trail",
+      "statement": "Required access and business audit retained according to documented transaction policy; no normal user can alter audit/history.",
+      "stages": "all",
+      "database": {
+        "enforced_in": [
+          "JF_BUSINESS_AUDIT_EVENT / JF_ACCESS_AUDIT_EVENT append-only guard trigger",
+          "JF_AUDIT_QUERY_API (read-only scoped queries)"
+        ],
+        "error": "ORA-20114"
+      },
+      "ui": "JF_AUDIT provides read-only redacted metadata browser; no edit or delete buttons exist.",
+      "source": "MASTER_PROMPT.md \u00a77.4, \u00a711; specs/04-access-oracle.csv",
+      "acceptance": [
+        {
+          "id": "JF-SEC-014.AC1",
+          "as": "a North auditor (JF_N_AUDITOR)",
+          "given": "business and access audit events exist in North",
+          "when": "they query audit metadata and attempt any update/delete",
+          "then": "scoped redacted metadata is returned, while modification is denied with JF-SEC-014",
+          "tests": [
+            "AO-023",
+            "AO-024",
+            "db_audit_append_only"
+          ],
+          "uat": {
+            "check": true,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-SEC-015",
+      "title": "No secrets or document content leak in logs or URLs",
+      "statement": "No credentials or synthetic attachment content leak to logs, config source, or report URLs.",
+      "stages": "all",
+      "database": {
+        "enforced_in": [
+          "JF_AUDIT redaction (metadata only, no BLOBs/narratives/credentials)",
+          "JF_REPORT_API (no bearer tokens in URLs)"
+        ],
+        "error": "ORA-20115"
+      },
+      "ui": "Launch URLs and error messages omit passwords, bearer secrets, and raw document bytes.",
+      "source": "MASTER_PROMPT.md \u00a77.5, \u00a711",
+      "acceptance": [
+        {
+          "id": "JF-SEC-015.AC1",
+          "as": "a security reviewer inspecting repo, logs, and report URLs",
+          "given": "the app runs full smoke and report tests",
+          "when": "config, source, audit logs, and report URLs are scanned",
+          "then": "zero credentials, bearer secrets, or raw document BLOBs are present",
+          "tests": [
+            "static_no_secrets_scan",
+            "db_audit_no_content_leak"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-SEC-016",
+      "title": "Independent policy oracle catches entitlement mutations",
+      "statement": "Deliberate wrong membership/grant mutation detected by independent intended-vs-configured-vs-enforced test. Restore fixture safely.",
+      "stages": "all",
+      "database": {
+        "enforced_in": [
+          "Independent AO-001..AO-035 test harness comparing intended policy vs DB enforcement"
+        ],
+        "error": "ORA-20116"
+      },
+      "ui": "N/A (automated security regression gate).",
+      "source": "MASTER_PROMPT.md \u00a77.2, \u00a711; specs/05-scenario-acceptance.json",
+      "acceptance": [
+        {
+          "id": "JF-SEC-016.AC1",
+          "as": "a test runner executing SC-019",
+          "given": "baseline policy matches AO-001..AO-035",
+          "when": "an isolated fixture deliberately misconfigures a membership/grant",
+          "then": "the independent oracle detects and fails on the discrepancy, then passes after restore",
+          "tests": [
+            "SC-019",
+            "db_oracle_mutation_detected"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-POL-001",
+      "title": "RCC mandatory fields and duplicate reference handling",
+      "statement": "Required fields before submission; duplicate agency report reference handled.",
+      "stages": "police",
+      "database": {
+        "enforced_in": [
+          "JF_POLICE_API.SUBMIT_RCC",
+          "UQ_POL_REPORT_AGENCY_REF unique constraint / duplicate flag"
+        ],
+        "error": "ORA-20117"
+      },
+      "ui": "JF_POLICE_REPORT highlights missing required fields and flags duplicate agency references.",
+      "source": "MASTER_PROMPT.md \u00a74.A, \u00a711; specs/04-access-oracle.csv",
+      "acceptance": [
+        {
+          "id": "JF-POL-001.AC1",
+          "as": "a police officer (JF_N_POL_A)",
+          "given": "a draft RCC lacks mandatory narrative/allegation or duplicates an agency reference",
+          "when": "they submit the RCC",
+          "then": "rejected with JF-POL-001 and draft remains editable",
+          "tests": [
+            "AO-001",
+            "db_rcc_required_fields_and_dup"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-POL-002",
+      "title": "Submitted RCC and evidence version immutability",
+      "statement": "Submitted version and evidence version immutable; correction creates new audited version.",
+      "stages": "police",
+      "database": {
+        "enforced_in": [
+          "JF_POLICE_API.CREATE_RCC_REVISION",
+          "Immutable guard trigger on JF_POLICE_REPORT_VERSION (SUBMITTED+)"
+        ],
+        "error": "ORA-20118"
+      },
+      "ui": "Submitted RCC versions open read-only; Revise creates a new DRAFT version linked to predecessor.",
+      "source": "MASTER_PROMPT.md \u00a74.A, \u00a711; specs/04-access-oracle.csv; specs/05-scenario-acceptance.json",
+      "acceptance": [
+        {
+          "id": "JF-POL-002.AC1",
+          "as": "police or intake clerk (JF_N_INTAKE)",
+          "given": "RCC v1 is certified and SUBMITTED",
+          "when": "they attempt to edit v1 or submit a correction",
+          "then": "direct edit of v1 fails with JF-POL-002 while correction creates an immutable-linked v2",
+          "tests": [
+            "AO-006",
+            "SC-003",
+            "db_rcc_version_immutable"
+          ],
+          "uat": {
+            "check": true,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-INT-001",
+      "title": "Regional Crown intake acceptance, return, and routing",
+      "statement": "Only permitted regional intake accepts/returns; reason required and assignment targeted to authorized principal.",
+      "stages": "intake",
+      "database": {
+        "enforced_in": [
+          "JF_CROWN_API.ACCEPT_INTAKE / RETURN_INTAKE / ROUTE_ASSIGN"
+        ],
+        "error": "ORA-20119"
+      },
+      "ui": "JF_INTAKE requires return reason text and scopes assignee LOV to authorized regional Crown counsel.",
+      "source": "MASTER_PROMPT.md \u00a74.B, \u00a711; specs/04-access-oracle.csv",
+      "acceptance": [
+        {
+          "id": "JF-INT-001.AC1",
+          "as": "North intake clerk (JF_N_INTAKE)",
+          "given": "submitted RCC N-001 is in North intake triage",
+          "when": "they accept/route to an authorized North counsel or return without a reason",
+          "then": "accept/route succeeds with an intake event; return without reason fails with JF-INT-001",
+          "tests": [
+            "AO-005",
+            "db_intake_accept_return_reason"
+          ],
+          "uat": {
+            "check": true,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-CWN-001",
+      "title": "Assigned counsel per-allegation decision and reason",
+      "statement": "Only permitted assignee can assess; each allegation gets explicit decision/reason and version.",
+      "stages": "crown_assessment",
+      "database": {
+        "enforced_in": [
+          "JF_CROWN_API.SAVE_ASSESSMENT / PROPOSE_ALLEGATION_DECISION"
+        ],
+        "error": "ORA-20120"
+      },
+      "ui": "JF_ASSESSMENT lists each allegation with mandatory decision code, reason text, and version badge.",
+      "source": "MASTER_PROMPT.md \u00a74.B, \u00a711; specs/04-access-oracle.csv",
+      "acceptance": [
+        {
+          "id": "JF-CWN-001.AC1",
+          "as": "assigned Crown counsel (JF_N_CROWN_A)",
+          "given": "case N-001 is assigned to A in ASSESSING status",
+          "when": "they record per-allegation decisions with reason codes and text",
+          "then": "versioned decisions are saved; omitting reason text fails with JF-CWN-001",
+          "tests": [
+            "AO-007",
+            "db_assessment_per_allegation_reason"
+          ],
+          "uat": {
+            "check": true,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-CWN-002",
+      "title": "Waiting-information workflow preserves assessment history",
+      "statement": "Waiting-information workflow preserves history; responses visible only to intended scope, no silent assessment replacement. Only Crown closes an information request (OPEN -> ANSWER_RECEIVED -> REVIEWED -> CLOSED).",
+      "stages": "crown_assessment",
+      "database": {
+        "enforced_in": [
+          "JF_CROWN_API.REQUEST_INFORMATION / MARK_RESPONSE_REVIEWED / CLOSE_INFORMATION_REQUEST",
+          "JF_POLICE_API.RESPOND_INFORMATION_REQUEST"
+        ],
+        "error": "ORA-20121"
+      },
+      "ui": "Information request/response thread shows alongside assessment without overwriting draft decisions; Close action enabled for Crown only.",
+      "source": "MASTER_PROMPT.md \u00a74.B, \u00a711; specs/02-workflow-contracts.json",
+      "acceptance": [
+        {
+          "id": "JF-CWN-002.AC1",
+          "as": "assigned Crown counsel and police officer",
+          "given": "Crown places assessment in WAITING_INFORMATION and sends a scoped prompt",
+          "when": "police posts a response",
+          "then": "assigned counsel is notified, response is scoped, and prior assessment versions remain intact",
+          "tests": [
+            "SC-002",
+            "db_waiting_info_preserves_history"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        },
+        {
+          "id": "JF-CWN-002.AC2",
+          "as": "assigned Crown counsel vs police officer",
+          "given": "an information request progresses OPEN -> ANSWER_RECEIVED",
+          "when": "police attempts to close the Crown request vs Crown marking REVIEWED -> CLOSED",
+          "then": "police close attempt is denied (AO-044), while Crown closes the request and assessment history remains preserved",
+          "tests": [
+            "AO-044",
+            "SC-026",
+            "db_info_request_crown_only_close"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-CWN-003",
+      "title": "Independent supervisory review of exact decision version",
+      "statement": "Restricted/review-required case must receive distinct authorized supervisor review of exact decision version; JF_CHARGING_RELEASE binds assessment_version_id, supervisory_review_id, and immutable snapshot_hash; stale approval invalid.",
+      "stages": "crown_review",
+      "database": {
+        "enforced_in": [
+          "JF_REVIEW_API.APPROVE_DECISION_VERSION",
+          "JF_CHARGING_RELEASE (assessment_version_id + supervisory_review_id + snapshot_hash)",
+          "Expected assessment_version_id lock check"
+        ],
+        "error": "ORA-20122"
+      },
+      "ui": "JF_REVIEW displays version identifier and comparison; stale approval prompts refresh.",
+      "source": "MASTER_PROMPT.md \u00a74.B, \u00a711; specs/04-access-oracle.csv; specs/05-scenario-acceptance.json",
+      "acceptance": [
+        {
+          "id": "JF-CWN-003.AC1",
+          "as": "North Crown supervisor (JF_N_CROWN_SUP)",
+          "given": "a review-required decision version is submitted by JF_N_CROWN_A",
+          "when": "the supervisor approves the exact current version (or attempts a stale version)",
+          "then": "exact current version succeeds with provenance; stale version fails with JF-CWN-003",
+          "tests": [
+            "AO-013",
+            "SC-005",
+            "db_supervisor_exact_version"
+          ],
+          "uat": {
+            "check": true,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        },
+        {
+          "id": "JF-CWN-003.AC2",
+          "as": "Crown supervisor or counsel attempting confirmation",
+          "given": "a newer assessment version exists after supervisory approval of an older version",
+          "when": "confirm_instrument_and_release is called against the stale approved release",
+          "then": "rejected with JF-CWN-003 because release.assessment_version_id != assessment.current_version_id",
+          "tests": [
+            "SC-025",
+            "db_release_stale_approval_rejected"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-CWN-004",
+      "title": "Release projection includes only approved resolved allegations",
+      "statement": "Final release includes only approved resolved allegation subset/allowed fields bound by canonical SHA-256 snapshot_hash; no draft/internal note; post-approval substitution rejected; amendments versioned against predecessor_release_version.",
+      "stages": "crown_review",
+      "database": {
+        "enforced_in": [
+          "JF_REVIEW_API.RELEASE_REFERRAL / CONFIRM_INSTRUMENT_AND_RELEASE (snapshot_hash recomputation)",
+          "JF_REFERRAL_ALLEGATION projection builder"
+        ],
+        "error": "ORA-20123"
+      },
+      "ui": "Release preview shows exact outbound fields only; declined allegations and notes excluded.",
+      "source": "MASTER_PROMPT.md \u00a74.B, \u00a711; specs/04-access-oracle.csv; specs/05-scenario-acceptance.json",
+      "acceptance": [
+        {
+          "id": "JF-CWN-004.AC1",
+          "as": "North registry clerk (JF_N_REGISTRY)",
+          "given": "a case has 2 approved and 1 declined allegation released in referral v1",
+          "when": "they query the released referral projection",
+          "then": "only the 2 approved allegations appear; the declined allegation and internal notes are absent",
+          "tests": [
+            "AO-014",
+            "AO-034",
+            "SC-004"
+          ],
+          "uat": {
+            "check": true,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        },
+        {
+          "id": "JF-CWN-004.AC2",
+          "as": "Crown releasing an approved snapshot or versioned amendment",
+          "given": "an approved release exists with snapshot_hash H",
+          "when": "confirm_instrument_and_release is called with mismatched allegations or substituted post-approval rows",
+          "then": "recomputed canonical SHA-256 hash mismatch rejects the release with JF-CWN-004; valid amendments require predecessor_release_version",
+          "tests": [
+            "SC-023",
+            "SC-025",
+            "db_release_snapshot_hash_tamper"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-CWN-005",
+      "title": "No approved allegation means no court referral",
+      "statement": "No approved allegation -> no court referral; court file impossible without valid release.",
+      "stages": "crown_review",
+      "database": {
+        "enforced_in": [
+          "JF_REVIEW_API.RELEASE_REFERRAL",
+          "JF_REGISTRY_API.REGISTER_COURT_FILE"
+        ],
+        "error": "ORA-20124"
+      },
+      "ui": "No-referral cases route to Crown closure; Release to Court button unavailable.",
+      "source": "MASTER_PROMPT.md \u00a74.B, \u00a711; specs/05-scenario-acceptance.json",
+      "acceptance": [
+        {
+          "id": "JF-CWN-005.AC1",
+          "as": "Crown or registry clerk",
+          "given": "all allegations on a case are finalized as DECLINE",
+          "when": "anyone attempts to release a referral or register a court file",
+          "then": "denied with JF-CWN-005 and zero registry records are created",
+          "tests": [
+            "SC-007",
+            "db_no_referral_when_none_approved"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-REG-001",
+      "title": "Idempotent court file registration from valid release",
+      "statement": "Authorized registry registers only released valid referral and exact version; idempotent duplicate creates no new court file. Versioned amendments on registered court_file require predecessor_release_version = current_release_version and preserve historical JF_COURT_CASE_CHARGE rows.",
+      "stages": "registry",
+      "database": {
+        "enforced_in": [
+          "JF_REGISTRY_API.REGISTER_COURT_FILE / APPLY_AMENDED_REFERRAL",
+          "UQ_COURT_FILE_RECEIPT and unique (court_file_id, release_version) constraints"
+        ],
+        "error": "ORA-20125"
+      },
+      "ui": "JF_REGISTRY shows received referral version/checksum and returns existing court file on idempotent retry.",
+      "source": "MASTER_PROMPT.md \u00a74.C, \u00a711; specs/04-access-oracle.csv",
+      "acceptance": [
+        {
+          "id": "JF-REG-001.AC1",
+          "as": "North registry clerk (JF_N_REGISTRY)",
+          "given": "a valid released referral with confirmed synthetic instrument exists",
+          "when": "they register it twice with the same idempotency key",
+          "then": "exactly one court file is created and the second call returns the same reference",
+          "tests": [
+            "AO-017",
+            "AO-035",
+            "db_registry_idempotent"
+          ],
+          "uat": {
+            "check": true,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        },
+        {
+          "id": "JF-REG-001.AC2",
+          "as": "North registry clerk (JF_N_REGISTRY)",
+          "given": "a court file is already REGISTERED/PRE_HEARING/ACTIVE at release_version v1",
+          "when": "apply_amended_referral runs with matching predecessor v1 (and historical charges exist)",
+          "then": "v2 applies atomically, undisposed prior charges become SUPERSEDED_BY_AMENDMENT, disposed charges stay untouched, and duplicate v2 with a different idempotency key is rejected",
+          "tests": [
+            "SC-023",
+            "db_registry_amended_referral"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-REG-002",
+      "title": "Registry clarification return cannot mutate Crown source",
+      "statement": "Registry return for clarification cannot mutate Crown source; messages explicit. Clarification resolves via TRUSTED_HANDOFF (CLARIFICATION_REQUESTED -> CLARIFICATION_RESOLVED -> REGISTERED or back to CLARIFICATION_REQUESTED) or supersedes with an amended release.",
+      "stages": "registry",
+      "database": {
+        "enforced_in": [
+          "JF_REGISTRY_API.REQUEST_CLARIFICATION",
+          "JF_HANDOFF_INTERNAL apply_clarification_response / supersede_with_amendment"
+        ],
+        "error": "ORA-20126"
+      },
+      "ui": "Clarification dialog captures explicit message and leaves Crown release read-only.",
+      "source": "MASTER_PROMPT.md \u00a74.C, \u00a711",
+      "acceptance": [
+        {
+          "id": "JF-REG-002.AC1",
+          "as": "North registry clerk (JF_N_REGISTRY)",
+          "given": "a received referral has an ambiguity",
+          "when": "they return it for clarification with a message",
+          "then": "receipt status becomes CLARIFICATION_REQUESTED, Crown source is unchanged, and Crown receives an inbox item",
+          "tests": [
+            "db_registry_clarification_immutable_source"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        },
+        {
+          "id": "JF-REG-002.AC2",
+          "as": "trusted handoff and registry clerk",
+          "given": "receipt is in CLARIFICATION_REQUESTED",
+          "when": "apply_clarification_response runs (or supersede_with_amendment runs)",
+          "then": "receipt moves to CLARIFICATION_RESOLVED enabling registration or another clarification round (or SUPERSEDED on amendment) without mutating Crown source",
+          "tests": [
+            "SC-023",
+            "db_registry_clarification_resolution"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-SCH-001",
+      "title": "Conflict-free half-open resource scheduling",
+      "statement": "Room/official/counsel interval overlaps rejected including two simultaneous sessions; adjacent slots accepted.",
+      "stages": "scheduling",
+      "database": {
+        "enforced_in": [
+          "JF_SCHEDULE_API.RESERVE_SLOT (sorted resource row locking + [start,end) overlap check)"
+        ],
+        "error": "ORA-20127"
+      },
+      "ui": "JF_CALENDAR displays room/resource lanes and shows conflict error without dropping draft inputs.",
+      "source": "MASTER_PROMPT.md \u00a74.D, \u00a711; specs/04-access-oracle.csv; specs/05-scenario-acceptance.json",
+      "acceptance": [
+        {
+          "id": "JF-SCH-001.AC1",
+          "as": "two schedulers (JF_N_SCHED_A and JF_N_SCHED_B)",
+          "given": "an initially empty room/official slot",
+          "when": "both concurrently attempt to reserve overlapping intervals (10+ iterations)",
+          "then": "exactly one succeeds and the other fails with JF-SCH-001; zero overlapping active bookings exist",
+          "tests": [
+            "AO-018",
+            "SC-010",
+            "db_schedule_concurrent_race"
+          ],
+          "uat": {
+            "check": true,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-SCH-002",
+      "title": "Availability, closures, time zones, and location scope",
+      "statement": "Availability/closures, date validity/time zones and location scope enforced.",
+      "stages": "scheduling",
+      "database": {
+        "enforced_in": [
+          "JF_SCHEDULE_API.VALIDATE_SLOT (UTC storage, display TZ, DST check, holiday/closure windows)"
+        ],
+        "error": "ORA-20128"
+      },
+      "ui": "Calendar displays venue time zone explicitly and rejects invalid DST or closure slots.",
+      "source": "MASTER_PROMPT.md \u00a74.D, \u00a711; specs/05-scenario-acceptance.json",
+      "acceptance": [
+        {
+          "id": "JF-SCH-002.AC1",
+          "as": "a North scheduler (JF_N_SCHED_A)",
+          "given": "venue closure windows, adjacent slots, and a DST spring-forward nonexistent local time",
+          "when": "they book adjacent slots, a closure slot, and the nonexistent local time",
+          "then": "adjacent slots succeed while closure and invalid DST slots are rejected with JF-SCH-002",
+          "tests": [
+            "SC-020",
+            "db_schedule_dst_and_closures"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-SCH-003",
+      "title": "Atomic reschedule and booking cancellation history",
+      "statement": "Failed reschedule preserves old slot; cancellation releases active resource with history.",
+      "stages": "scheduling",
+      "database": {
+        "enforced_in": [
+          "JF_SCHEDULE_API.RESCHEDULE_HEARING (savepoint atomic swap)",
+          "JF_SCHEDULE_API.CANCEL_HEARING"
+        ],
+        "error": "ORA-20129"
+      },
+      "ui": "Reschedule failure refreshes the unchanged old slot; cancelled hearings stay visible in history.",
+      "source": "MASTER_PROMPT.md \u00a74.D, \u00a711; specs/05-scenario-acceptance.json",
+      "acceptance": [
+        {
+          "id": "JF-SCH-003.AC1",
+          "as": "a North scheduler (JF_N_SCHED_A)",
+          "given": "an active booking exists on Hearing A",
+          "when": "reschedule targets a conflicting slot",
+          "then": "failed reschedule rejects with JF-SCH-003 and the original booking remains active and intact",
+          "tests": [
+            "SC-011",
+            "db_reschedule_atomic_rollback"
+          ],
+          "uat": {
+            "check": true,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-SCH-004",
+      "title": "Adjournment creates linked new hearing",
+      "statement": "Adjournment creates a linked new hearing; completed history retained.",
+      "stages": "scheduling",
+      "database": {
+        "enforced_in": [
+          "JF_HEARING_API.RECORD_ADJOURNMENT (inserts predecessor_hearing_id linked row)"
+        ],
+        "error": "ORA-20130"
+      },
+      "ui": "JF_HEARING shows predecessor/successor hearing link; court file remains ACTIVE.",
+      "source": "MASTER_PROMPT.md \u00a74.D, \u00a711; specs/05-scenario-acceptance.json",
+      "acceptance": [
+        {
+          "id": "JF-SCH-004.AC1",
+          "as": "a court clerk (JF_N_COURT_CLERK)",
+          "given": "a scheduled hearing is adjourned from an authorized source",
+          "when": "they record the adjournment",
+          "then": "prior hearing is ADJOURNED immutably, a linked REQUESTED hearing is created, and court file stays ACTIVE",
+          "tests": [
+            "SC-012",
+            "db_adjournment_linked_hearing"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-CRT-001",
+      "title": "Source-backed synthetic outcome recording by court clerk",
+      "statement": "Only assigned clerk/location can record synthetic authorized outcome reference; no assessment mutation.",
+      "stages": "court",
+      "database": {
+        "enforced_in": [
+          "JF_HEARING_API.RECORD_OUTCOME",
+          "JF_COURT_CASE_CHARGE disposition guard"
+        ],
+        "error": "ORA-20131"
+      },
+      "ui": "JF_HEARING requires source reference and reason; no Crown assessment fields are editable.",
+      "source": "MASTER_PROMPT.md \u00a74.D, \u00a711; specs/04-access-oracle.csv",
+      "acceptance": [
+        {
+          "id": "JF-CRT-001.AC1",
+          "as": "North court clerk (JF_N_COURT_CLERK)",
+          "given": "an active hearing at their assigned venue",
+          "when": "they record an outcome with source reference (or attempt to alter Crown assessment)",
+          "then": "outcome records with provenance; Crown assessment mutation is denied with JF-CRT-001",
+          "tests": [
+            "AO-020",
+            "AO-021",
+            "db_clerk_outcome_no_crown_mutation"
+          ],
+          "uat": {
+            "check": true,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-REC-001",
+      "title": "Domain closure prerequisites and audited reopen",
+      "statement": "Closure requires appropriate terminal conditions and no outstanding required work; reopen explicit audit and authority.",
+      "stages": "records",
+      "database": {
+        "enforced_in": [
+          "JF_HEARING_API.CLOSE_COURT_FILE",
+          "JF_CROWN_API.CLOSE_PROSECUTION / APPROVE_REOPEN"
+        ],
+        "error": "ORA-20132"
+      },
+      "ui": "Close action lists unmet prerequisites when refused; reopen requires reason and authority.",
+      "source": "MASTER_PROMPT.md \u00a74.E, \u00a711; specs/05-scenario-acceptance.json",
+      "acceptance": [
+        {
+          "id": "JF-REC-001.AC1",
+          "as": "North court clerk (JF_N_COURT_CLERK)",
+          "given": "a court file has an active hearing or unresolved charge",
+          "when": "they attempt to close administration",
+          "then": "rejected with JF-REC-001 until all charges and hearings reach terminal states",
+          "tests": [
+            "SC-013",
+            "db_closure_prerequisites"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-REC-002",
+      "title": "Active hold blocks disposal eligibility and no hard purge",
+      "statement": "Active hold blocks disposition eligibility; no hard purge in demo.",
+      "stages": "records",
+      "database": {
+        "enforced_in": [
+          "JF_RECORDS_API.REQUEST_HOLD_RELEASE / APPROVE_HOLD_RELEASE",
+          "JF_RECORDS_API.RUN_RETENTION_DRY_RUN"
+        ],
+        "error": "ORA-20133"
+      },
+      "ui": "JF_RECORDS clearly marks DRY-RUN ONLY and blocks self-approval of hold releases.",
+      "source": "MASTER_PROMPT.md \u00a74.E, \u00a711; specs/04-access-oracle.csv; specs/05-scenario-acceptance.json",
+      "acceptance": [
+        {
+          "id": "JF-REC-002.AC1",
+          "as": "records officer (JF_N_RECORDS)",
+          "given": "a closed file has an active legal hold",
+          "when": "they attempt to approve disposal eligibility or self-approve hold release",
+          "then": "denied with JF-REC-002; hold remains active and zero rows are purged",
+          "tests": [
+            "AO-022",
+            "SC-014",
+            "db_hold_blocks_disposal"
+          ],
+          "uat": {
+            "check": true,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-TXN-001",
+      "title": "Atomic state, event, and outbox writes",
+      "statement": "Failure between state/event/outbox writes leaves no half transaction; rollback/disconnect tested. Mutating commands lock-then-authorize (JF_APP_PRINCIPAL -> target aggregate row FOR UPDATE WAIT 5) inside savepoint-backed transactions.",
+      "stages": "all",
+      "database": {
+        "enforced_in": [
+          "Savepoint-backed commands with caller transaction ownership (no COMMIT/ROLLBACK in packages)",
+          "Lock-then-authorize linearization (JF_APP_PRINCIPAL -> target aggregate row FOR UPDATE WAIT 5)"
+        ],
+        "error": "ORA-20134"
+      },
+      "ui": "Shows success only after DB commit succeeds; refreshes actual state on error.",
+      "source": "MASTER_PROMPT.md \u00a77.4, \u00a711; specs/05-scenario-acceptance.json",
+      "acceptance": [
+        {
+          "id": "JF-TXN-001.AC1",
+          "as": "test harness executing SC-018",
+          "given": "a fault is injected between domain mutation and outbox event insert",
+          "when": "the command executes and raises an exception",
+          "then": "the entire command rolls back with zero partial state, event, or outbox rows",
+          "tests": [
+            "SC-018",
+            "SC-024",
+            "db_atomic_fault_rollback"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-TXN-002",
+      "title": "Optimistic concurrency rejects stale mutable versions",
+      "statement": "Concurrent stale mutable version rejected, no lost update; expected_version evaluated after acquiring JF_APP_PRINCIPAL -> target aggregate row lock; UI refresh path works.",
+      "stages": "all",
+      "database": {
+        "enforced_in": [
+          "expected_version check evaluated AFTER lock acquisition (JF_APP_PRINCIPAL -> target aggregate row FOR UPDATE WAIT 5)"
+        ],
+        "error": "ORA-20135"
+      },
+      "ui": "Stale-version error offers one-click Refresh to reload latest committed version.",
+      "source": "MASTER_PROMPT.md \u00a77.4, \u00a711; specs/05-scenario-acceptance.json",
+      "acceptance": [
+        {
+          "id": "JF-TXN-002.AC1",
+          "as": "two concurrent editors holding version N",
+          "given": "editor 1 commits an update advancing the aggregate to version N+1",
+          "when": "editor 2 submits a command with expected_version = N",
+          "then": "rejected with JF-TXN-002 and editor 1's update is preserved",
+          "tests": [
+            "SC-018",
+            "SC-024",
+            "db_stale_version_rejected"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-TXN-003",
+      "title": "Idempotent submission, release, register, and schedule commands",
+      "statement": "Repeated submission/release/register/schedule command creates one committed effect; mismatched repeat rejects.",
+      "stages": "all",
+      "database": {
+        "enforced_in": [
+          "JF_REQUEST_IDEMPOTENCY (principal + operation + target + key + payload_hash)"
+        ],
+        "error": "ORA-20136"
+      },
+      "ui": "Double-click/retry returns original reference without duplicate records or events.",
+      "source": "MASTER_PROMPT.md \u00a77.3, \u00a711; specs/04-access-oracle.csv",
+      "acceptance": [
+        {
+          "id": "JF-TXN-003.AC1",
+          "as": "a registry clerk or police officer",
+          "given": "a command succeeds with idempotency key K and payload P",
+          "when": "it is repeated with (K, P) vs (K, P2)",
+          "then": "(K, P) returns the single committed effect; (K, P2) rejects with JF-TXN-003",
+          "tests": [
+            "AO-035",
+            "db_idempotency_single_effect"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-TXN-004",
+      "title": "Deterministic lock order and no orphan bookings",
+      "statement": "Competing lock order bounded and safe under case/resource and revocation/mutation operations (JF_APP_PRINCIPAL -> target aggregate row FOR UPDATE WAIT 5, then sorted resources); failed transaction leaves no orphan booking.",
+      "stages": "scheduling",
+      "database": {
+        "enforced_in": [
+          "Deterministic lock order: JF_APP_PRINCIPAL -> target aggregate row (FOR UPDATE WAIT 5) -> sorted resource IDs (ORDER BY resource_id)"
+        ],
+        "error": "ORA-20137"
+      },
+      "ui": "Lock timeout produces retryable busy message; no half-created booking remains.",
+      "source": "MASTER_PROMPT.md \u00a77.4, \u00a711; specs/05-scenario-acceptance.json",
+      "acceptance": [
+        {
+          "id": "JF-TXN-004.AC1",
+          "as": "two concurrent schedulers reserving overlapping sets of resources",
+          "given": "scheduler A locks (room, official) and scheduler B locks (official, room)",
+          "when": "both run simultaneously",
+          "then": "consistent lock order prevents deadlocks and failed transactions leave zero orphan bookings",
+          "tests": [
+            "SC-010",
+            "db_ordered_resource_locking"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        },
+        {
+          "id": "JF-TXN-004.AC2",
+          "as": "a revocation/reassignment session racing a concurrent mutating session",
+          "given": "both sessions acquire JF_APP_PRINCIPAL -> target aggregate row FOR UPDATE WAIT 5 before evaluating auth and version",
+          "when": "they execute concurrently across a synchronization barrier",
+          "then": "zero deadlocks occur; winning commit strictly linearizes access and losing session fails closed with uniform ORA-20100 (or JF-TXN-002 for stale version)",
+          "tests": [
+            "SC-024",
+            "db_lock_then_authorize_linearization"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-DOC-001",
+      "title": "Immutable hashed bounded documents with scoped access",
+      "statement": "Document version immutable, hash verifies, size/type bounded, wrong-scope metadata/download rejected.",
+      "stages": "documents",
+      "database": {
+        "enforced_in": [
+          "JF_DOCUMENT_API.ADD_VERSION / DOWNLOAD_VERSION",
+          "Allowlisted MIME types, max byte limit, SHA-256 hash check"
+        ],
+        "error": "ORA-20138"
+      },
+      "ui": "JF_DOCUMENTS displays sanitized filename, MIME, size, version, and hash verification badge.",
+      "source": "MASTER_PROMPT.md \u00a77.5, \u00a711",
+      "acceptance": [
+        {
+          "id": "JF-DOC-001.AC1",
+          "as": "an authorized uploader vs unauthorized reader",
+          "given": "a synthetic PDF is uploaded within size/type bounds",
+          "when": "an invalid type/oversize upload, version mutation, or cross-scope download is attempted",
+          "then": "each is rejected with JF-DOC-001 while authorized download matches SHA-256 hash",
+          "tests": [
+            "db_document_immutability_and_hash",
+            "db_document_scope_denied"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-UI-001",
+      "title": "Role-appropriate workspace reflects authorized DB data",
+      "statement": "Role landing, menu, search, filters, queue, case detail and chevron reflect true authorized DB data.",
+      "stages": "ui",
+      "database": {
+        "enforced_in": [
+          "JF_QUEUE_API / JF_SESSION_API capability projections"
+        ],
+        "error": "ORA-20139"
+      },
+      "ui": "Police, Crown, and Court Administration see distinct contextual workspaces with accurate counts and states.",
+      "source": "MASTER_PROMPT.md \u00a78, \u00a711; specs/05-scenario-acceptance.json; specs/06-ui-workspaces.md",
+      "acceptance": [
+        {
+          "id": "JF-UI-001.AC1",
+          "as": "Police, Crown, and Court personas in separate FSAL sessions",
+          "given": "curated fixtures span multiple regions and parallel states",
+          "when": "each logs into JF_HOME and navigates to JF_QUEUE and JF_CASE",
+          "then": "counts, queues, menus, and chevrons match authorized SQL results exactly",
+          "tests": [
+            "SC-021",
+            "ui_role_workspace_projection"
+          ],
+          "uat": {
+            "check": true,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-UI-002",
+      "title": "API-only Forms data binding and commit/rollback",
+      "statement": "Forms can use API-only list/detail and commit/rollback with no table grants; user-friendly validation and direct launch negatives.",
+      "stages": "ui",
+      "database": {
+        "enforced_in": [
+          "JF_API package-only bindings with zero table privileges"
+        ],
+        "error": "ORA-20140"
+      },
+      "ui": "Control/procedure blocks populate via paged package calls; Save commits and Discard rolls back cleanly.",
+      "source": "MASTER_PROMPT.md \u00a78, \u00a711; specs/05-scenario-acceptance.json",
+      "acceptance": [
+        {
+          "id": "JF-UI-002.AC1",
+          "as": "a named runtime user in FSAL",
+          "given": "the account holds zero direct base-table grants",
+          "when": "they list, open, edit, save, and rollback a record in Forms",
+          "then": "persisted changes appear only after commit; rollback leaves database unchanged",
+          "tests": [
+            "SC-022",
+            "ui_api_only_commit_rollback"
+          ],
+          "uat": {
+            "check": true,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-UI-003",
+      "title": "FSAL PJC Timeline, Calendar, and native fallback",
+      "statement": "Real FSAL Timeline and Calendar data/events, resize/keyboard paths and native fallback tested.",
+      "stages": "ui",
+      "database": {
+        "enforced_in": [
+          "Server-projected bounded payloads for Timeline/Calendar; click events revalidated"
+        ],
+        "error": "ORA-20141"
+      },
+      "ui": "ProcessBar, ActivityTimeline, and SchedulerCalendar PJCs render cleanly at 1440x900 and 1280x800 with keyboard/fallback support.",
+      "source": "MASTER_PROMPT.md \u00a78, \u00a711; specs/05-scenario-acceptance.json; specs/06-ui-workspaces.md",
+      "acceptance": [
+        {
+          "id": "JF-UI-003.AC1",
+          "as": "Crown counsel and Court scheduler in live FSAL",
+          "given": "authorized timeline events and calendar bookings exist",
+          "when": "they resize, focus via keyboard, select items, and switch to the native fallback list",
+          "then": "PJCs render accurate data, emit allowlisted typed events, and fallback supports equivalent selection",
+          "tests": [
+            "SC-021",
+            "ui_pjc_timeline_and_calendar_fsal"
+          ],
+          "uat": {
+            "check": true,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-UI-004",
+      "title": "Dirty-state protection and session isolation",
+      "statement": "Unsaved edits warning, cancel, refresh, logout and session isolation; no stale data after role/session changes.",
+      "stages": "ui",
+      "database": {
+        "enforced_in": [
+          "JF_SESSION_API.END_SESSION clears context on logout"
+        ],
+        "error": "ORA-20142"
+      },
+      "ui": "Navigating away with unsaved edits prompts Save/Discard/Cancel; logout clears all cached block/PJC state.",
+      "source": "MASTER_PROMPT.md \u00a78, \u00a711",
+      "acceptance": [
+        {
+          "id": "JF-UI-004.AC1",
+          "as": "a user switching records or logging out with unsaved edits",
+          "given": "fields have been modified without saving",
+          "when": "they navigate away or logout and a second user logs in",
+          "then": "Save/Discard/Cancel appears; after logout, zero stale rows or PJC items remain",
+          "tests": [
+            "ui_dirty_state_and_logout_clear"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-RPT-001",
+      "title": "Six scoped reports with exact authorized datasets",
+      "statement": "Five or more reports produce exact authorized rows/aggregates under actual dataset tests; real Reports runtime proven when available.",
+      "stages": "reports",
+      "database": {
+        "enforced_in": [
+          "JF_REPORT_API dataset procedures for 6 report definitions"
+        ],
+        "error": "ORA-20143"
+      },
+      "ui": "JF_REPORTS launches typed reports with synthetic watermark, run timestamp, and scope notice.",
+      "source": "MASTER_PROMPT.md \u00a79, \u00a711",
+      "acceptance": [
+        {
+          "id": "JF-RPT-001.AC1",
+          "as": "authorized users across Police, Crown, Court, Records, and Audit roles",
+          "given": "6 report definitions exist (queue aging, Crown pipeline, docket, utilization, audit, retention)",
+          "when": "each dataset executes against seeded fixtures",
+          "then": "exact rows and aggregate counts match expected authorized outputs with zero forbidden fields",
+          "tests": [
+            "db_reports_six_exact_datasets",
+            "rpt_runtime_if_available"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-OPS-001",
+      "title": "Reproducible isolated install, seed, build, and regression",
+      "statement": "Clean isolated install + seed + build + deploy + smoke is reproducible, existing examples pass regression.",
+      "stages": "ops",
+      "database": {
+        "enforced_in": [
+          "Versioned migrations executed via JF_BUILD; isolated JF_* schemas"
+        ],
+        "error": "ORA-20144"
+      },
+      "ui": "Runbook reproduces Forms compilation, PJC jar deployment, and FSAL smoke launch without manual Builder edits.",
+      "source": "MASTER_PROMPT.md \u00a711, \u00a712",
+      "acceptance": [
+        {
+          "id": "JF-OPS-001.AC1",
+          "as": "the deployment operator",
+          "given": "an isolated target schema space alongside existing examples",
+          "when": "the install, seed, build, and smoke scripts run",
+          "then": "all objects compile valid, smoke tests pass, and FEL/CSC examples remain unaffected",
+          "tests": [
+            "ops_clean_isolated_install",
+            "ops_existing_examples_regression"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-OPS-002",
+      "title": "Backup, isolated reset, and idempotent migration tracking",
+      "statement": "Backup/restore or controlled isolated reset demonstrated, versioned migration/re-run behavior documented; no unrelated state affected.",
+      "stages": "ops",
+      "database": {
+        "enforced_in": [
+          "JF_MIGRATION_HISTORY table and re-runnable migration runner"
+        ],
+        "error": "ORA-20145"
+      },
+      "ui": "N/A (operational script & migration history).",
+      "source": "MASTER_PROMPT.md \u00a711, \u00a712",
+      "acceptance": [
+        {
+          "id": "JF-OPS-002.AC1",
+          "as": "the deployment operator",
+          "given": "migrations v1..N are already applied",
+          "when": "the runner re-executes or performs a controlled isolated reset/restore",
+          "then": "re-run is idempotent and reset restores baseline fixtures without touching unrelated schemas",
+          "tests": [
+            "ops_migration_rerun_idempotent",
+            "ops_isolated_reset_verified"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-XCTX-001",
+      "title": "No global writable case status; distinct aggregate versions",
+      "statement": "No global writable case status; distinct aggregate versions.",
+      "stages": "all",
+      "database": {
+        "enforced_in": [
+          "Separate tables/statuses for 10 aggregates (no CASE.status column)",
+          "Named transition commands per aggregate"
+        ],
+        "error": "ORA-20146"
+      },
+      "ui": "No UI control displays or edits a single universal case status; each workspace displays its owned aggregate.",
+      "source": "specs/01-bounded-contexts.md; specs/02-workflow-contracts.json",
+      "acceptance": [
+        {
+          "id": "JF-XCTX-001.AC1",
+          "as": "an architecture reviewer and runtime user",
+          "given": "the JusticeFlow schema and APIs are deployed",
+          "when": "schema metadata and APIs are inspected during SC-001",
+          "then": "each of the 10 aggregates maintains its own status and row_version with no global CASE.status",
+          "tests": [
+            "SC-001",
+            "db_no_global_case_status"
+          ],
+          "uat": {
+            "check": true,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-XCTX-002",
+      "title": "Independent domain closure",
+      "statement": "One domain may close without closing another.",
+      "stages": "all",
+      "database": {
+        "enforced_in": [
+          "Independent close commands in JF_POLICE_API, JF_CROWN_API, JF_HEARING_API"
+        ],
+        "error": "ORA-20147"
+      },
+      "ui": "Closing Police investigation leaves Crown and Court workspaces visibly active.",
+      "source": "specs/01-bounded-contexts.md; specs/02-workflow-contracts.json",
+      "acceptance": [
+        {
+          "id": "JF-XCTX-002.AC1",
+          "as": "Police supervisor, Crown counsel, and Court clerk",
+          "given": "a matter is active in Police, Crown, and Court simultaneously",
+          "when": "Police closes its investigation",
+          "then": "Crown prosecution and Court file remain ACTIVE and independent",
+          "tests": [
+            "SC-001",
+            "SC-002",
+            "db_independent_domain_closure"
+          ],
+          "uat": {
+            "check": true,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-XCTX-003",
+      "title": "Confirmed synthetic charging instrument gates registration",
+      "statement": "Only authorized release snapshot with confirmed synthetic charging instrument and matching SHA-256 snapshot_hash enables court registration.",
+      "stages": "registry",
+      "database": {
+        "enforced_in": [
+          "JF_REVIEW_API.CONFIRM_INSTRUMENT_AND_RELEASE (verifies APPROVED, current assessment_version_id, snapshot_hash)",
+          "JF_REGISTRY_API.REGISTER_COURT_FILE (verifies payload_hash = snapshot_hash and confirmed instrument_ref)"
+        ],
+        "error": "ORA-20148"
+      },
+      "ui": "Registry cannot enable Register until release carries a confirmed synthetic instrument reference and matching snapshot hash.",
+      "source": "specs/01-bounded-contexts.md; specs/02-workflow-contracts.json; specs/04-access-oracle.csv",
+      "acceptance": [
+        {
+          "id": "JF-XCTX-003.AC1",
+          "as": "North registry clerk (JF_N_REGISTRY)",
+          "given": "an assessment is approved without a confirmed synthetic charging instrument",
+          "when": "they attempt to register a court file",
+          "then": "denied with JF-XCTX-003 and zero court files are created",
+          "tests": [
+            "AO-016",
+            "AO-017",
+            "SC-008"
+          ],
+          "uat": {
+            "check": true,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        },
+        {
+          "id": "JF-XCTX-003.AC2",
+          "as": "North registry clerk (JF_N_REGISTRY)",
+          "given": "an envelope payload_hash differs from charging_release.snapshot_hash or references a stale/substituted allegation set",
+          "when": "REGISTER_COURT_FILE executes",
+          "then": "denied with JF-XCTX-003 and zero court files are created",
+          "tests": [
+            "SC-025",
+            "db_register_snapshot_hash_mismatch"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-XCTX-004",
+      "title": "Crown prosecution continues independently after assessment",
+      "statement": "Crown active prosecution continues independently after charge assessment.",
+      "stages": "crown_prosecution",
+      "database": {
+        "enforced_in": [
+          "Separate crown_assessment and crown_prosecution status columns/commands"
+        ],
+        "error": "ORA-20149"
+      },
+      "ui": "Crown workspace renders separate chevrons for Charge Assessment and Active Prosecution.",
+      "source": "specs/01-bounded-contexts.md; specs/02-workflow-contracts.json",
+      "acceptance": [
+        {
+          "id": "JF-XCTX-004.AC1",
+          "as": "assigned Crown counsel (JF_N_CROWN_A)",
+          "given": "assessment is FINALIZED and court file is REGISTERED",
+          "when": "they initiate reassessment or prosecution tasks",
+          "then": "prosecution transitions independently without rewriting historical assessment or court file state",
+          "tests": [
+            "SC-001",
+            "SC-002",
+            "db_crown_prosecution_independent"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-XCTX-005",
+      "title": "No cross-context mutation, event forgery, or correlation leak",
+      "statement": "Receiver cannot alter private source, forge trusted events, or read hidden fields via correlation. Public API returns uniform ORA-20100; internal audit records JF-XCTX-005 (ORA-20150).",
+      "stages": "all",
+      "database": {
+        "enforced_in": [
+          "JF_OUTBOX_EVENT / JF_INBOX_RECEIPT producer validation via JF_HANDOFF_INTERNAL (ACCESSIBLE BY whitelist)",
+          "Correlation ID never grants entitlement in JF_SEC (uniform public ORA-20100; internal audit JF-XCTX-005/ORA-20150)"
+        ],
+        "error": "ORA-20150"
+      },
+      "ui": "Shared correlation ID never exposes another context's private rows, notes, or existence.",
+      "source": "specs/01-bounded-contexts.md; specs/02-workflow-contracts.json; specs/04-access-oracle.csv",
+      "acceptance": [
+        {
+          "id": "JF-XCTX-005.AC1",
+          "as": "Police officer (JF_N_POL_A) or unassigned Crown (JF_N_CROWN_B)",
+          "given": "a valid correlation ID connects Police, Crown, and Court records",
+          "when": "Police attempts to forge a REGISTRY_RECEIPT event or B queries by correlation ID",
+          "then": "both return uniform public ORA-20100 (internal audit logs JF-XCTX-005/ORA-20150) and zero state or existence leaks",
+          "tests": [
+            "AO-030",
+            "AO-032",
+            "AO-043",
+            "SC-017",
+            "SC-027"
+          ],
+          "uat": {
+            "check": true,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-XCTX-006",
+      "title": "Duplicate, out-of-order, or stale handoff protection",
+      "statement": "Duplicate, out-of-order or stale handoff cannot duplicate or overwrite prior registered state. Duplicate amendment with a different idempotency key is rejected by unique (court_file_id, release_version).",
+      "stages": "all",
+      "database": {
+        "enforced_in": [
+          "JF_INBOX_RECEIPT deduplication and predecessor_version ordering check",
+          "Unique (court_file_id, release_version) constraint on court amendments"
+        ],
+        "error": "ORA-20151"
+      },
+      "ui": "Out-of-order amendments show awaiting-predecessor status instead of overwriting current version.",
+      "source": "specs/01-bounded-contexts.md; specs/02-workflow-contracts.json; specs/05-scenario-acceptance.json",
+      "acceptance": [
+        {
+          "id": "JF-XCTX-006.AC1",
+          "as": "trusted handoff delivery running SC-009",
+          "given": "amendment v2 arrives before v1, then v1 arrives twice, then v2 arrives",
+          "when": "inbox processing applies each event",
+          "then": "v2 waits for v1, duplicate v1 is deduplicated, and exactly one active lineage results",
+          "tests": [
+            "AO-035",
+            "SC-009",
+            "db_handoff_ordering_and_dedup"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        },
+        {
+          "id": "JF-XCTX-006.AC2",
+          "as": "trusted handoff delivery applying duplicate amendment with new idempotency key",
+          "given": "court_file is already at release_version v2",
+          "when": "a duplicate v2 amendment arrives with a different idempotency key",
+          "then": "rejected by unique (court_file_id, release_version) constraint with JF-XCTX-006 and prior charges remain immutable",
+          "tests": [
+            "SC-023",
+            "db_amendment_diff_key_rejected"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-XCTX-007",
+      "title": "Independent charge and hearing outcomes before closure",
+      "statement": "Individual charge and hearing outcomes independent; all required dispositions and work before appropriate domain closure.",
+      "stages": "court",
+      "database": {
+        "enforced_in": [
+          "JF_COURT_CASE_CHARGE individual status tracking",
+          "JF_HEARING_API.CLOSE_COURT_FILE prerequisite check"
+        ],
+        "error": "ORA-20152"
+      },
+      "ui": "JF_CASE displays each charge's status separately from hearing statuses.",
+      "source": "specs/01-bounded-contexts.md; specs/02-workflow-contracts.json; specs/05-scenario-acceptance.json",
+      "acceptance": [
+        {
+          "id": "JF-XCTX-007.AC1",
+          "as": "North court clerk (JF_N_COURT_CLERK)",
+          "given": "a court file has two active charges",
+          "when": "they record disposition for charge 1 only and attempt to close the court file",
+          "then": "charge 1 is DISPOSITION_RECORDED, charge 2 remains ACTIVE, court file closure is denied with JF-XCTX-007, and Crown receives notice without auto-closing prosecution",
+          "tests": [
+            "SC-012",
+            "SC-013",
+            "db_partial_disposition_blocks_close"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-XCTX-008",
+      "title": "Derived shared UI journey with unknown distinct from not started",
+      "statement": "Authorized shared UI journey derives only from released milestones; unknown distinct from not started.",
+      "stages": "ui",
+      "database": {
+        "enforced_in": [
+          "JF_QUEUE_API.GET_SHARED_JOURNEY (released milestones projection only)"
+        ],
+        "error": "ORA-20153"
+      },
+      "ui": "ProcessBar renders dashed border + 'Unknown / Not Authorized' distinctly from 'Not Started'.",
+      "source": "specs/01-bounded-contexts.md; specs/02-workflow-contracts.json; specs/06-ui-workspaces.md",
+      "acceptance": [
+        {
+          "id": "JF-XCTX-008.AC1",
+          "as": "a Police officer viewing a case with active Crown/Court work",
+          "given": "Crown has unreleased internal states and Court has one released milestone",
+          "when": "they view the Shared Case Journey widget",
+          "then": "only released milestones appear; unpermitted domains render 'Unknown' rather than 'Not Started'",
+          "tests": [
+            "SC-002",
+            "SC-021",
+            "ui_shared_journey_unknown_state"
+          ],
+          "uat": {
+            "check": true,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    },
+    {
+      "id": "JF-XCTX-009",
+      "title": "Alternative-measures branch requires human decision and no auto-referral",
+      "statement": "Alternative-measures branch follows recorded human decision, no referral unless later authorized and versioned.",
+      "stages": "crown_assessment",
+      "database": {
+        "enforced_in": [
+          "JF_CROWN_API.RECORD_ALTERNATIVE_TASK",
+          "JF_REVIEW_API.RELEASE_REFERRAL excludes FINAL_ALTERNATIVE"
+        ],
+        "error": "ORA-20154"
+      },
+      "ui": "Alternative-measures decision opens a separate follow-up task and disables court referral release.",
+      "source": "specs/01-bounded-contexts.md; specs/02-workflow-contracts.json; specs/05-scenario-acceptance.json",
+      "acceptance": [
+        {
+          "id": "JF-XCTX-009.AC1",
+          "as": "assigned Crown counsel (JF_N_CROWN_A)",
+          "given": "an allegation is recorded as FINAL_ALTERNATIVE by an authorized human",
+          "when": "a follow-up task is created and referral release is attempted",
+          "then": "a separate alternative task exists and no court file or released referral is produced for that allegation",
+          "tests": [
+            "SC-006",
+            "db_alternative_measures_no_referral"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        },
+        {
+          "id": "JF-XCTX-009.AC2",
+          "as": "assigned Crown counsel (JF_N_CROWN_A)",
+          "given": "a FINAL_ALTERNATIVE decision has a linked alternative-measures follow-up task",
+          "when": "the counsel completes the alternative-measures task with completion notes",
+          "then": "decision remains immutable FINAL_ALTERNATIVE, task is COMPLETED, and no referral occurs unless a later versioned reassessment is authorized",
+          "tests": [
+            "SC-026",
+            "db_alternative_task_completion_no_referral"
+          ],
+          "uat": {
+            "check": false,
+            "result": null,
+            "note": "",
+            "by": "",
+            "at": ""
+          }
+        }
+      ],
+      "review": {
+        "decision": "approve",
+        "note": "RULES: approve - Wave 1 approved by owner",
+        "by": "richard",
+        "at": "2026-12-20 19:59",
+        "actor": "human",
+        "bulk": true
+      }
+    }
+  ],
+  "signoff": {
+    "by": "richard",
+    "at": "2026-12-20 19:59",
+    "fingerprint": "41a5b640988f7158",
+    "rule_count": 54,
+    "note": "Wave 1 rules baseline approved for development",
+    "actor": "human"
+  }
+}

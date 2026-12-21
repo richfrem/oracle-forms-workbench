@@ -1,0 +1,9 @@
+WO-6R start 00:47:56
+00:47:59 diagnosis: validate-only dirty; fix = confirm_unsaved checks SYSTEM.FORM_STATUS/BLOCK_STATUS + textarea trigger
+00:48:28 edits done (confirm_unsaved RECORD_STATUS probe, multiline dirty trigger, test dirty_typed_no_tab); building
+00:55:27 run1: 6/7 pass, no_tab fails: RECORD_STATUS probe not enough; investigating
+00:56:21 diagnosis: probe shows rec=INSERT (control block); accept CHANGED/INSERT; rebuilding
+01:01:57 run2: false positives on clean forms (nav_*, signout_clears) with INSERT status; adding non-null cursor value condition; rebuild
+01:08:11 run3: clean form probe item=INBOX.REF_NO rec=INSERT val=1 (list block) -> exclude RECORDS_DISPLAYED>1; rebuild
+01:12:55 run3 8/8 PASS; running 2nd pass
+01:16:57 END: suite 8/8 PASS twice (incl dirty_typed_no_tab: NAV_PROMPT->NAV_CANCEL, no NAV_SWITCH). Fix: jf_common.confirm_unsaved probes SYSTEM.RECORD_STATUS in (CHANGED,INSERT) + non-null cursor value, single-row block, non-filter item; w6_finalize multiline textarea gets dirty trigger without Prompt. Known risk: forms whose first cursor item is a single-row block item with default value may false-prompt on immediate nav (only registry checked); textarea variant not live-tested. Decision: stop.

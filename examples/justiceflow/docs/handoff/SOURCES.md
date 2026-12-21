@@ -1,0 +1,16 @@
+# Public sources and epistemic boundaries
+Reviewed via public web search, 2026-12-20. No internal RCC schema, proprietary police training manuals, actual case data or training-corpus documents retrieved. This is a synthetic application design, not BC legal advice, official requirements or a compliance certification. For any material change, read current full official documents and consult owner/domain expert. Record policy revision/effective date and retrieval date. Do not assume a search excerpt is the full rule.
+
+| Source ID | Public source | Supported concept |
+|---|---|---|
+| BC-EDU-RCC | https://pressbooks.bccampus.ca/communicationinlawenforcement/chapter/preparing-an-operational-report-from-written-notes/ | Educational background: factual police narratives, investigation documentation, occurrences, RCC, links to evidence; not official RCC field specification. |
+| BC-CHA1 | https://www2.gov.bc.ca/assets/gov/law-crime-and-justice/criminal-justice/prosecution-service/crown-counsel-policy-manual/cha-1.pdf | Two-part assessment; exceptional threshold consultation; incomplete RCC return; review/reassessment; police recommendation differences. |
+| BC-CHA11 | https://www2.gov.bc.ca/assets/gov/law-crime-and-justice/criminal-justice/prosecution-service/crown-counsel-policy-manual/cha-1-1.pdf | Escalation routes for police disagreement with Crown; distinct from routine approval. |
+| BC-DIS1 | https://www2.gov.bc.ca/assets/gov/law-crime-and-justice/criminal-justice/prosecution-service/crown-counsel-policy-manual/dis-1.pdf | Continuing disclosure obligations including relevant inculpatory and exculpatory material, lawful privilege and restrictions. |
+| BC-ALT1 | https://www2.gov.bc.ca/assets/gov/law-crime-and-justice/criminal-justice/prosecution-service/crown-counsel-policy-manual/alt-1.pdf | Alternatives to adult prosecutions, referrals, outcome and reassessment. |
+| BC-BAI1 | https://www2.gov.bc.ca/assets/gov/law-crime-and-justice/criminal-justice/prosecution-service/crown-counsel-policy-manual/bai-1.pdf | Bail considerations, conditions and variations, alternatives to prosecution of alleged breaches. |
+| BC-COURT | https://provincialcourt.bc.ca/about-court/media/basics/criminallaw | Broad possible procedural stages and distinct judicial decisions. |
+| BC-COURT-ARR | https://provincialcourt.bc.ca/navigating-court-case/criminal-adult-and-youth/steps-criminal-case/arraignment-hearing | Plea, election, disclosure, duration and interpreter considerations. |
+| BC-COURT-INIT | https://provincialcourt.bc.ca/navigating-court-case/criminal-adult-and-youth/steps-criminal-case/initial-appearance | Initial appearance and court attendance instruments. |
+
+Additional research candidates (verify full versions before encoding): VIC 1, IPV 1, VUL 1, youth policies and applicable Criminal Code/Charter provisions; current statute text via https://laws-lois.justice.gc.ca/. Never copy lengthy third-party documents or combine sources into a purported official RCC. Store links, paraphrased concepts and fictional requirements IDs. Reference data may use invented provision codes labeled DEMO; if real provisions are used, verify wording, jurisdiction, date, amendments, legal classification, and obtain domain validation. No invented statutes presented as law.

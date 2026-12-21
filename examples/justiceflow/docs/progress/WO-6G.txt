@@ -1,0 +1,2 @@
+WO-6G start Sun Dec 20 23:51:43 MST 2026
+WO-6G done Sun Dec 20 23:52:12 MST 2026: sql/17_nav_targets.sql installed, tests/wave6_nav_tests.py 5/5 pass

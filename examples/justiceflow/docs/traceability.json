@@ -1,0 +1,1075 @@
+{
+  "app": "justiceflow",
+  "rules_signoff": "41a5b640988f7158",
+  "rules_signoff_by": "richard",
+  "rules_signoff_at": "2026-12-20 19:59",
+  "rule_count": 54,
+  "rules": [
+    {
+      "id": "JF-SEC-001",
+      "title": "No direct base-table privileges for runtime accounts",
+      "error": "ORA-20101",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [
+        "AO-024",
+        "AO-028"
+      ],
+      "scenarios": [
+        "SC-022"
+      ],
+      "artifacts": [
+        "sql/packages/jf_sec.sql",
+        "sql/packages/jf_sec_admin_api.sql",
+        "tests/db_security_tests.py"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-SEC-002",
+      "title": "Trusted authenticated session identity",
+      "error": "ORA-20102",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [],
+      "scenarios": [],
+      "artifacts": [
+        "sql/packages/jf_sec.sql",
+        "sql/packages/jf_sec_admin_api.sql",
+        "tests/db_security_tests.py"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-SEC-003",
+      "title": "Region and unit scope isolation",
+      "error": "ORA-20103",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [
+        "AO-001",
+        "AO-002",
+        "AO-009",
+        "AO-031",
+        "AO-038"
+      ],
+      "scenarios": [
+        "SC-027"
+      ],
+      "artifacts": [
+        "sql/packages/jf_sec.sql",
+        "sql/packages/jf_sec_admin_api.sql",
+        "tests/db_security_tests.py"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-SEC-004",
+      "title": "Same-region non-assigned case isolation",
+      "error": "ORA-20104",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [
+        "AO-008",
+        "AO-036"
+      ],
+      "scenarios": [
+        "SC-027"
+      ],
+      "artifacts": [
+        "sql/packages/jf_sec.sql",
+        "sql/packages/jf_sec_admin_api.sql",
+        "tests/db_security_tests.py"
+      ],
+      "evidence": "ISS-015 fixed: GET_ASSESSMENT_VIEW blanket CROWN_SUP P3 removed; policy_oracle_tests.py 45/45 PASS"
+    },
+    {
+      "id": "JF-SEC-005",
+      "title": "Sealed documents and privileged notes protection",
+      "error": "ORA-20105",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [
+        "AO-003",
+        "AO-010",
+        "AO-011",
+        "AO-019",
+        "AO-036",
+        "AO-037",
+        "AO-043"
+      ],
+      "scenarios": [
+        "SC-005",
+        "SC-027"
+      ],
+      "artifacts": [
+        "sql/packages/jf_sec.sql",
+        "sql/packages/jf_sec_admin_api.sql",
+        "tests/db_security_tests.py"
+      ],
+      "evidence": "ISS-016 fixed: RELEASE_DOCUMENT_VERSION fails closed ORA-20100; policy_oracle_tests.py 45/45 PASS"
+    },
+    {
+      "id": "JF-SEC-006",
+      "title": "Immediate revocation and grant expiry enforcement",
+      "error": "ORA-20106",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [
+        "AO-027",
+        "AO-033",
+        "AO-038"
+      ],
+      "scenarios": [
+        "SC-015",
+        "SC-024"
+      ],
+      "artifacts": [
+        "sql/packages/jf_sec.sql",
+        "sql/packages/jf_sec_admin_api.sql",
+        "tests/db_security_tests.py"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-SEC-007",
+      "title": "Scoped access administration and no self-grant",
+      "error": "ORA-20107",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [
+        "AO-025",
+        "AO-026"
+      ],
+      "scenarios": [],
+      "artifacts": [
+        "sql/packages/jf_sec.sql",
+        "sql/packages/jf_sec_admin_api.sql",
+        "tests/db_security_tests.py"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-SEC-008",
+      "title": "Child and linked object ID scope validation",
+      "error": "ORA-20108",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [
+        "AO-043"
+      ],
+      "scenarios": [
+        "SC-017",
+        "SC-027"
+      ],
+      "artifacts": [
+        "sql/packages/jf_sec.sql",
+        "sql/packages/jf_sec_admin_api.sql",
+        "tests/db_security_tests.py"
+      ],
+      "evidence": "ISS-016 fixed: RELEASE_DOCUMENT_VERSION fails closed ORA-20100; policy_oracle_tests.py 45/45 PASS"
+    },
+    {
+      "id": "JF-SEC-009",
+      "title": "No self-approval of review-required decisions",
+      "error": "ORA-20109",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [
+        "AO-012"
+      ],
+      "scenarios": [
+        "SC-005"
+      ],
+      "artifacts": [
+        "sql/packages/jf_sec.sql",
+        "sql/packages/jf_sec_admin_api.sql",
+        "tests/db_security_tests.py"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-SEC-010",
+      "title": "Direct PL/SQL call resistance and grant audit",
+      "error": "ORA-20110",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [
+        "AO-040"
+      ],
+      "scenarios": [],
+      "artifacts": [
+        "sql/packages/jf_sec.sql",
+        "sql/packages/jf_sec_admin_api.sql",
+        "tests/db_security_tests.py"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-SEC-011",
+      "title": "Report job identity, worker, expiry, and scope revalidation",
+      "error": "ORA-20111",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [
+        "AO-029",
+        "AO-041",
+        "AO-042"
+      ],
+      "scenarios": [
+        "SC-016"
+      ],
+      "artifacts": [
+        "sql/packages/jf_sec.sql",
+        "sql/packages/jf_sec_admin_api.sql",
+        "tests/db_security_tests.py"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-SEC-012",
+      "title": "Idempotency replay authorization and payload hash check",
+      "error": "ORA-20112",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [],
+      "scenarios": [],
+      "artifacts": [
+        "sql/packages/jf_sec.sql",
+        "sql/packages/jf_sec_admin_api.sql",
+        "tests/db_security_tests.py"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-SEC-013",
+      "title": "Java event and direct module launch fail closed",
+      "error": "ORA-20113",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 5 Live FSAL)"
+      },
+      "ao_vectors": [],
+      "scenarios": [],
+      "artifacts": [
+        "sql/packages/jf_sec.sql",
+        "sql/packages/jf_sec_admin_api.sql",
+        "tests/db_security_tests.py"
+      ],
+      "evidence": "test_wave5_fsal.py 7/7 PASS + Wave 2 spike FORGED_CMD_DENIED ORA-20100"
+    },
+    {
+      "id": "JF-SEC-014",
+      "title": "Immutable scoped business and access audit trail",
+      "error": "ORA-20114",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [
+        "AO-023",
+        "AO-024"
+      ],
+      "scenarios": [
+        "SC-027"
+      ],
+      "artifacts": [
+        "sql/packages/jf_sec.sql",
+        "sql/packages/jf_sec_admin_api.sql",
+        "tests/db_security_tests.py"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-SEC-015",
+      "title": "No secrets or document content leak in logs or URLs",
+      "error": "ORA-20115",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 5 Live FSAL)"
+      },
+      "ao_vectors": [],
+      "scenarios": [],
+      "artifacts": [
+        "sql/packages/jf_sec.sql",
+        "sql/packages/jf_sec_admin_api.sql",
+        "tests/db_security_tests.py"
+      ],
+      "evidence": "test_wave5_fsal.py 7/7 PASS, zero secret leaks (rules report: 51 proven, 0 failing, 3 untested)"
+    },
+    {
+      "id": "JF-SEC-016",
+      "title": "Independent policy oracle catches entitlement mutations",
+      "error": "ORA-20116",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [],
+      "scenarios": [
+        "SC-019"
+      ],
+      "artifacts": [
+        "sql/packages/jf_sec.sql",
+        "sql/packages/jf_sec_admin_api.sql",
+        "tests/db_security_tests.py"
+      ],
+      "evidence": "policy_oracle_tests.py 45/45 PASS (AO-001..044 + deliberate entitlement mutation detected & restored)"
+    },
+    {
+      "id": "JF-POL-001",
+      "title": "RCC mandatory fields and duplicate reference handling",
+      "error": "ORA-20117",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [
+        "AO-001"
+      ],
+      "scenarios": [],
+      "artifacts": [
+        "sql/packages/jf_police_api.sql",
+        "forms/jf_police.fmb"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-POL-002",
+      "title": "Submitted RCC and evidence version immutability",
+      "error": "ORA-20118",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [
+        "AO-006"
+      ],
+      "scenarios": [
+        "SC-003"
+      ],
+      "artifacts": [
+        "sql/packages/jf_police_api.sql",
+        "forms/jf_police.fmb"
+      ],
+      "evidence": "ISS-017 fixed: TRG_PRPTV_IMMUTABLE allows one-time submitted_by on UNIT_REVIEW->SUBMITTED; db_tests.py 31/31 PASS"
+    },
+    {
+      "id": "JF-INT-001",
+      "title": "Regional Crown intake acceptance, return, and routing",
+      "error": "ORA-20119",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [
+        "AO-005"
+      ],
+      "scenarios": [],
+      "artifacts": [
+        "sql/packages/jf_intake_api.sql",
+        "forms/jf_intake.fmb"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-CWN-001",
+      "title": "Assigned counsel per-allegation decision and reason",
+      "error": "ORA-20120",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [
+        "AO-007"
+      ],
+      "scenarios": [],
+      "artifacts": [
+        "sql/packages/jf_crown_api.sql",
+        "sql/packages/jf_review_api.sql",
+        "forms/jf_crown.fmb"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-CWN-002",
+      "title": "Waiting-information workflow preserves assessment history",
+      "error": "ORA-20121",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [
+        "AO-044"
+      ],
+      "scenarios": [
+        "SC-026"
+      ],
+      "artifacts": [
+        "sql/packages/jf_crown_api.sql",
+        "sql/packages/jf_review_api.sql",
+        "forms/jf_crown.fmb"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-CWN-003",
+      "title": "Independent supervisory review of exact decision version",
+      "error": "ORA-20122",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [
+        "AO-013"
+      ],
+      "scenarios": [
+        "SC-005",
+        "SC-025"
+      ],
+      "artifacts": [
+        "sql/packages/jf_crown_api.sql",
+        "sql/packages/jf_review_api.sql",
+        "forms/jf_crown.fmb"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-CWN-004",
+      "title": "Release projection includes only approved resolved allegations",
+      "error": "ORA-20123",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [
+        "AO-014",
+        "AO-034"
+      ],
+      "scenarios": [
+        "SC-004",
+        "SC-023",
+        "SC-025"
+      ],
+      "artifacts": [
+        "sql/packages/jf_crown_api.sql",
+        "sql/packages/jf_review_api.sql",
+        "forms/jf_crown.fmb"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-CWN-005",
+      "title": "No approved allegation means no court referral",
+      "error": "ORA-20124",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [],
+      "scenarios": [
+        "SC-007"
+      ],
+      "artifacts": [
+        "sql/packages/jf_crown_api.sql",
+        "sql/packages/jf_review_api.sql",
+        "forms/jf_crown.fmb"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-REG-001",
+      "title": "Idempotent court file registration from valid release",
+      "error": "ORA-20125",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [
+        "AO-017"
+      ],
+      "scenarios": [
+        "SC-023"
+      ],
+      "artifacts": [
+        "sql/packages/jf_registry_api.sql",
+        "forms/jf_registry.fmb"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-REG-002",
+      "title": "Registry clarification return cannot mutate Crown source",
+      "error": "ORA-20126",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [],
+      "scenarios": [
+        "SC-023"
+      ],
+      "artifacts": [
+        "sql/packages/jf_registry_api.sql",
+        "forms/jf_registry.fmb"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-SCH-001",
+      "title": "Conflict-free half-open resource scheduling",
+      "error": "ORA-20127",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [
+        "AO-018"
+      ],
+      "scenarios": [
+        "SC-010"
+      ],
+      "artifacts": [
+        "sql/packages/jf_sched_api.sql",
+        "forms/jf_sched.fmb"
+      ],
+      "evidence": "concurrency_tests.py 4/4 PASS (10/10 scheduler races: exact 1 win + 1 conflict, 0 overlapping) + policy_oracle_tests.py"
+    },
+    {
+      "id": "JF-SCH-002",
+      "title": "Availability, closures, time zones, and location scope",
+      "error": "ORA-20128",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [],
+      "scenarios": [
+        "SC-020"
+      ],
+      "artifacts": [
+        "sql/packages/jf_sched_api.sql",
+        "forms/jf_sched.fmb"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-SCH-003",
+      "title": "Atomic reschedule and booking cancellation history",
+      "error": "ORA-20129",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [],
+      "scenarios": [
+        "SC-011"
+      ],
+      "artifacts": [
+        "sql/packages/jf_sched_api.sql",
+        "forms/jf_sched.fmb"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-SCH-004",
+      "title": "Adjournment creates linked new hearing",
+      "error": "ORA-20130",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [],
+      "scenarios": [
+        "SC-012"
+      ],
+      "artifacts": [
+        "sql/packages/jf_sched_api.sql",
+        "forms/jf_sched.fmb"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-CRT-001",
+      "title": "Source-backed synthetic outcome recording by court clerk",
+      "error": "ORA-20131",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [
+        "AO-020"
+      ],
+      "scenarios": [],
+      "artifacts": [
+        "sql/packages/jf_court_api.sql",
+        "forms/jf_court.fmb"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-REC-001",
+      "title": "Domain closure prerequisites and audited reopen",
+      "error": "ORA-20132",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [],
+      "scenarios": [
+        "SC-013"
+      ],
+      "artifacts": [
+        "sql/packages/jf_records_api.sql",
+        "forms/jf_records.fmb"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-REC-002",
+      "title": "Active hold blocks disposal eligibility and no hard purge",
+      "error": "ORA-20133",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [
+        "AO-022",
+        "AO-039"
+      ],
+      "scenarios": [
+        "SC-014"
+      ],
+      "artifacts": [
+        "sql/packages/jf_records_api.sql",
+        "forms/jf_records.fmb"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-TXN-001",
+      "title": "Atomic state, event, and outbox writes",
+      "error": "ORA-20134",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [],
+      "scenarios": [
+        "SC-018",
+        "SC-024"
+      ],
+      "artifacts": [
+        "sql/packages/jf_txn_util.sql",
+        "sql/packages/jf_outbox_api.sql"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-TXN-002",
+      "title": "Optimistic concurrency rejects stale mutable versions",
+      "error": "ORA-20135",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [],
+      "scenarios": [
+        "SC-018",
+        "SC-024"
+      ],
+      "artifacts": [
+        "sql/packages/jf_txn_util.sql",
+        "sql/packages/jf_outbox_api.sql"
+      ],
+      "evidence": "concurrency_tests.py 4/4 PASS (stale assessment ORA-20135) + db_tests.py 31/31"
+    },
+    {
+      "id": "JF-TXN-003",
+      "title": "Idempotent submission, release, register, and schedule commands",
+      "error": "ORA-20136",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [
+        "AO-035"
+      ],
+      "scenarios": [
+        "SC-023"
+      ],
+      "artifacts": [
+        "sql/packages/jf_txn_util.sql",
+        "sql/packages/jf_outbox_api.sql"
+      ],
+      "evidence": "concurrency_tests.py 4/4 PASS (idempotency collision outbox_events=1) + policy_oracle_tests.py AO-035"
+    },
+    {
+      "id": "JF-TXN-004",
+      "title": "Deterministic lock order and no orphan bookings",
+      "error": "ORA-20137",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [],
+      "scenarios": [
+        "SC-010",
+        "SC-024"
+      ],
+      "artifacts": [
+        "sql/packages/jf_txn_util.sql",
+        "sql/packages/jf_outbox_api.sql"
+      ],
+      "evidence": "concurrency_tests.py 4/4 PASS (2-session revocation-lock race 2.15s wait -> ORA-20100)"
+    },
+    {
+      "id": "JF-DOC-001",
+      "title": "Immutable hashed bounded documents with scoped access",
+      "error": "ORA-20138",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [],
+      "scenarios": [],
+      "artifacts": [
+        "sql/packages/jf_document_api.sql",
+        "forms/jf_docs.fmb"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-UI-001",
+      "title": "Role-appropriate workspace reflects authorized DB data",
+      "error": "ORA-20139",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 5 Live FSAL)"
+      },
+      "ao_vectors": [],
+      "scenarios": [
+        "SC-021"
+      ],
+      "artifacts": [
+        "forms/jf_shell.fmb",
+        "components/process_bar/jf_process_bar.jar",
+        "components/activity_timeline/jf_activity_timeline.jar"
+      ],
+      "evidence": "test_wave5_fsal.py 7/7 PASS, 0 FRM-40105 (JF_N_CROWN_A, JF_N_POL_A, JF_N_INTAKE, JF_N_CROWN_SUP, JF_C_CROWN_A)"
+    },
+    {
+      "id": "JF-UI-002",
+      "title": "API-only Forms data binding and commit/rollback",
+      "error": "ORA-20140",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 5 Live FSAL)"
+      },
+      "ao_vectors": [],
+      "scenarios": [
+        "SC-022"
+      ],
+      "artifacts": [
+        "forms/jf_shell.fmb",
+        "components/process_bar/jf_process_bar.jar",
+        "components/activity_timeline/jf_activity_timeline.jar"
+      ],
+      "evidence": "build_forms.sh 9/9 compiled, DatabaseBlock=false, FORMS_DDL only; test_wave5_fsal.py 7/7 PASS"
+    },
+    {
+      "id": "JF-UI-003",
+      "title": "FSAL PJC Timeline, Calendar, and native fallback",
+      "error": "ORA-20141",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "PARTIAL (Wave 5 Live FSAL)"
+      },
+      "ao_vectors": [],
+      "scenarios": [
+        "SC-021"
+      ],
+      "artifacts": [
+        "forms/jf_shell.fmb",
+        "components/process_bar/jf_process_bar.jar",
+        "components/activity_timeline/jf_activity_timeline.jar"
+      ],
+      "evidence": "5/6 PJCs live FSAL verified (1440x900/1280x800); JfSchedulerCalendar + native fallback + click/keyboard scenarios pending Wave 6"
+    },
+    {
+      "id": "JF-UI-004",
+      "title": "Dirty-state protection and session isolation",
+      "error": "ORA-20142",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "PROPOSED"
+      },
+      "ao_vectors": [],
+      "scenarios": [],
+      "artifacts": [
+        "forms/jf_shell.fmb",
+        "components/process_bar/jf_process_bar.jar",
+        "components/activity_timeline/jf_activity_timeline.jar"
+      ],
+      "evidence": "pending"
+    },
+    {
+      "id": "JF-RPT-001",
+      "title": "Six scoped reports with exact authorized datasets",
+      "error": "ORA-20143",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [],
+      "scenarios": [],
+      "artifacts": [
+        "sql/packages/jf_report_api.sql",
+        "reports/jf_reports.rdf"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-OPS-001",
+      "title": "Reproducible isolated install, seed, build, and regression",
+      "error": "ORA-20144",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 3 DB Foundation)"
+      },
+      "ao_vectors": [],
+      "scenarios": [],
+      "artifacts": [
+        "install.sh",
+        "tests/run_regression.py"
+      ],
+      "evidence": "bash install.sh idempotent 2nd run exit 0, 0 error lines, 0 invalid objects"
+    },
+    {
+      "id": "JF-OPS-002",
+      "title": "Backup, isolated reset, and idempotent migration tracking",
+      "error": "ORA-20145",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "PROPOSED"
+      },
+      "ao_vectors": [],
+      "scenarios": [],
+      "artifacts": [
+        "install.sh",
+        "tests/run_regression.py"
+      ],
+      "evidence": "pending"
+    },
+    {
+      "id": "JF-XCTX-001",
+      "title": "No global writable case status; distinct aggregate versions",
+      "error": "ORA-20146",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [],
+      "scenarios": [
+        "SC-001"
+      ],
+      "artifacts": [
+        "sql/packages/jf_handoff_api.sql",
+        "sql/packages/jf_queue_api.sql"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-XCTX-002",
+      "title": "Independent domain closure",
+      "error": "ORA-20147",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [],
+      "scenarios": [
+        "SC-001",
+        "SC-002"
+      ],
+      "artifacts": [
+        "sql/packages/jf_handoff_api.sql",
+        "sql/packages/jf_queue_api.sql"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-XCTX-003",
+      "title": "Confirmed synthetic charging instrument gates registration",
+      "error": "ORA-20148",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [
+        "AO-016",
+        "AO-017"
+      ],
+      "scenarios": [
+        "SC-001",
+        "SC-008",
+        "SC-025"
+      ],
+      "artifacts": [
+        "sql/packages/jf_handoff_api.sql",
+        "sql/packages/jf_queue_api.sql"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-XCTX-004",
+      "title": "Crown prosecution continues independently after assessment",
+      "error": "ORA-20149",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [],
+      "scenarios": [
+        "SC-001",
+        "SC-002"
+      ],
+      "artifacts": [
+        "sql/packages/jf_handoff_api.sql",
+        "sql/packages/jf_queue_api.sql"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-XCTX-005",
+      "title": "No cross-context mutation, event forgery, or correlation leak",
+      "error": "ORA-20150",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [
+        "AO-003",
+        "AO-004",
+        "AO-015",
+        "AO-021",
+        "AO-030",
+        "AO-032",
+        "AO-040",
+        "AO-044"
+      ],
+      "scenarios": [
+        "SC-004",
+        "SC-017"
+      ],
+      "artifacts": [
+        "sql/packages/jf_handoff_api.sql",
+        "sql/packages/jf_queue_api.sql"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-XCTX-006",
+      "title": "Duplicate, out-of-order, or stale handoff protection",
+      "error": "ORA-20151",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [
+        "AO-035"
+      ],
+      "scenarios": [
+        "SC-003",
+        "SC-009",
+        "SC-023"
+      ],
+      "artifacts": [
+        "sql/packages/jf_handoff_api.sql",
+        "sql/packages/jf_queue_api.sql"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-XCTX-007",
+      "title": "Independent charge and hearing outcomes before closure",
+      "error": "ORA-20152",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [],
+      "scenarios": [
+        "SC-012",
+        "SC-013"
+      ],
+      "artifacts": [
+        "sql/packages/jf_handoff_api.sql",
+        "sql/packages/jf_queue_api.sql"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-XCTX-008",
+      "title": "Derived shared UI journey with unknown distinct from not started",
+      "error": "ORA-20153",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [],
+      "scenarios": [
+        "SC-002",
+        "SC-021"
+      ],
+      "artifacts": [
+        "sql/packages/jf_handoff_api.sql",
+        "sql/packages/jf_queue_api.sql"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    },
+    {
+      "id": "JF-XCTX-009",
+      "title": "Alternative-measures branch requires human decision and no auto-referral",
+      "error": "ORA-20154",
+      "status": {
+        "rules": "OWNER_ACCEPTED",
+        "implementation": "VERIFIED (Wave 4 DB)"
+      },
+      "ao_vectors": [],
+      "scenarios": [
+        "SC-006",
+        "SC-026"
+      ],
+      "artifacts": [
+        "sql/packages/jf_handoff_api.sql",
+        "sql/packages/jf_queue_api.sql"
+      ],
+      "evidence": "Wave 4-DB: install.sh exit 0 (0 invalid); 98/98 PASS (foundation 18/18, db 31/31, oracle 45/45, concurrency 4/4)"
+    }
+  ]
+}

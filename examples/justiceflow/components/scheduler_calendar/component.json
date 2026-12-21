@@ -1,0 +1,92 @@
+{
+  "name": "JfSchedulerCalendar",
+  "package": "jf.components",
+  "class": "jf.components.JfSchedulerCalendar",
+  "kind": "scheduler-calendar",
+  "jar": "jf_scheduler_calendar.jar",
+  "preview_class": "jf.components.JfSchedulerCalendarPreview",
+  "java_release": 17,
+  "bean_area": {
+    "width": 960,
+    "height": 420
+  },
+  "properties": [
+    {
+      "name": "TITLE",
+      "direction": "set",
+      "example": "Courtroom & Hearing Schedule",
+      "meaning": "Header title shown in the navy top bar"
+    },
+    {
+      "name": "DATE_RANGE",
+      "direction": "set",
+      "example": "Mon 2026-12-21",
+      "meaning": "Date or date range label displayed in the header"
+    },
+    {
+      "name": "TIMEZONE",
+      "direction": "set",
+      "example": "PST (America/Vancouver)",
+      "meaning": "Timezone label displayed in the header"
+    },
+    {
+      "name": "LANES",
+      "direction": "set",
+      "example": "Room 101|Room 102|Room 204|Virtual A",
+      "meaning": "Lane/column names separated by |. Empty string shows 'No lanes configured'."
+    },
+    {
+      "name": "BOOKINGS",
+      "direction": "set",
+      "example": "BK-101~0~540~600~confirmed~R v. Mercer (Arraignment)|BK-102~1~600~660~conflict~Overlap Hearing",
+      "meaning": "Up to 100 booking items separated by |; each item is booking_id~lane_idx~start_min~end_min~status~label. Statuses: confirmed, adjourned, blocked, conflict, cancelled. Empty string clears all bookings."
+    },
+    {
+      "name": "SELECTED_ID",
+      "direction": "set",
+      "example": "BK-101",
+      "meaning": "Highlights the booking matching booking_id; empty string clears selection"
+    },
+    {
+      "name": "FONT_SIZE",
+      "direction": "set",
+      "example": "12",
+      "meaning": "Base text size in points (font: BC Sans, falls back to SansSerif)"
+    },
+    {
+      "name": "DESCRIPTION",
+      "direction": "get",
+      "example": "Courtroom & Hearing Schedule (Mon 2026-12-21, PST): 4 lanes, 5 bookings",
+      "meaning": "Plain-language summary of schedule state, for tests and assistive technology"
+    }
+  ],
+  "events": [
+    {
+      "name": "SLOT_SELECTED",
+      "parameters": [
+        "LANE",
+        "START_MIN",
+        "END_MIN",
+        "ACTION_CODE"
+      ],
+      "meaning": "The user clicked an empty 30-minute time slot in a lane"
+    },
+    {
+      "name": "BOOKING_SELECTED",
+      "parameters": [
+        "BOOKING_ID",
+        "ACTION_CODE"
+      ],
+      "meaning": "The user clicked an existing booking card (ACTION_CODE carries the booking status)"
+    }
+  ],
+  "preview": {
+    "width": 960,
+    "height": 420,
+    "cases": [
+      "Courtroom Schedule;;Mon 2026-12-21;;PST;;Room 101|Room 102|Room 204|Virtual A;;BK-101~0~540~630~confirmed~File 2026-00412 First Appearance|BK-102~0~690~750~adjourned~File 2026-00388 Adjourned|BK-103~1~570~660~conflict~File 2026-00420 Double-booked|BK-104~2~600~720~blocked~Maintenance Block|BK-105~3~780~840~cancelled~File 2026-00399 Vacated|BK-106~2~810~900~confirmed~Case Management Conference;;",
+      "Courtroom Schedule;;Mon 2026-12-21;;PST;;Room 101|Room 102|Room 204|Virtual A;;BK-101~0~540~630~confirmed~File 2026-00412 First Appearance|BK-103~1~570~660~conflict~File 2026-00420 Double-booked|BK-104~2~600~720~blocked~Maintenance Block;;BK-101",
+      "Courtroom Schedule;;Mon 2026-12-21;;PST;;;;;;"
+    ]
+  }
+}

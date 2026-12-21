@@ -1,0 +1,589 @@
+erDiagram
+  %% Organization & Reference
+  JF_REGION ||--o{ JF_ORG_UNIT : contains
+  JF_REGION ||--o{ JF_COURT_LOCATION : hosts
+  JF_COURT_LOCATION ||--o{ JF_COURTROOM : has
+  JF_COURTROOM ||--o| JF_RESOURCE : maps_to
+  JF_RESOURCE ||--o{ JF_RESOURCE_AVAILABILITY : defines
+  JF_COURT_LOCATION ||--o{ JF_HOLIDAY_CALENDAR : observes
+
+  JF_REGION {
+    number region_id PK
+    varchar region_code UK
+    varchar region_name
+    char active_flag
+  }
+  JF_ORG_UNIT {
+    number org_unit_id PK
+    number region_id FK
+    varchar unit_code UK
+    varchar unit_type
+    number parent_unit_id FK
+    char active_flag
+  }
+  JF_COURT_LOCATION {
+    number location_id PK
+    number region_id FK
+    varchar location_code UK
+    varchar location_name
+    varchar time_zone
+    char active_flag
+  }
+  JF_COURTROOM {
+    number courtroom_id PK
+    number location_id FK
+    varchar room_code
+    number capacity
+    char active_flag
+  }
+  JF_RESOURCE {
+    number resource_id PK
+    number location_id FK
+    varchar resource_type
+    varchar resource_code UK
+    number principal_id FK
+    number courtroom_id FK
+    char active_flag
+  }
+  JF_RESOURCE_AVAILABILITY {
+    number availability_id PK
+    number resource_id FK
+    timestamp start_utc
+    timestamp end_utc
+    varchar availability_type
+    varchar reason_text
+  }
+  JF_HOLIDAY_CALENDAR {
+    number holiday_id PK
+    number location_id FK
+    date holiday_date
+    varchar holiday_name
+  }
+  JF_CONFIG_LOOKUP {
+    varchar domain_code PK
+    varchar lookup_code PK
+    varchar display_label
+    number sort_order
+    char active_flag
+  }
+
+  %% Identity & Access
+  JF_APP_PRINCIPAL ||--o{ JF_MEMBERSHIP : holds
+  JF_APP_ROLE ||--o{ JF_MEMBERSHIP : grants
+  JF_APP_PRINCIPAL ||--o{ JF_ACCESS_REQUEST : requests
+  JF_APP_PRINCIPAL ||--o{ JF_CASE_ACCESS_GRANT : receives
+  JF_APP_PRINCIPAL ||--o{ JF_ROLE_CHANGE_EVENT : subject_of
+
+  JF_APP_PRINCIPAL {
+    number principal_id PK
+    varchar db_username UK
+    varchar display_name
+    char active_flag
+  }
+  JF_APP_ROLE {
+    varchar role_code PK
+    varchar role_name
+    varchar db_role_name
+    char active_flag
+  }
+  JF_MEMBERSHIP {
+    number membership_id PK
+    number principal_id FK
+    varchar role_code FK
+    number region_id FK
+    number org_unit_id FK
+    number location_id FK
+    timestamp effective_from
+    timestamp effective_to
+    char active_flag
+  }
+  JF_ACCESS_REQUEST {
+    number request_id PK
+    number principal_id FK
+    varchar role_code FK
+    varchar target_scope
+    varchar status
+    number requested_by FK
+    number decided_by FK
+    timestamp decided_at
+  }
+  JF_CASE_ACCESS_GRANT {
+    number grant_id PK
+    number principal_id FK
+    varchar correlation_id
+    varchar scope_class
+    varchar sensitivity_tier
+    number approved_by FK
+    timestamp valid_until
+    timestamp revoked_at
+  }
+  JF_ROLE_CHANGE_EVENT {
+    number role_event_id PK
+    number principal_id FK
+    varchar role_code
+    varchar action_code
+    number actor_principal_id FK
+    timestamp created_at
+  }
+
+  %% Parties (Restricted Contact Separated)
+  JF_PARTY ||--o{ JF_CASE_PARTY : participates
+  JF_PARTY ||--o| JF_PARTY_CONTACTS_RESTRICTED : protects
+
+  JF_PARTY {
+    number party_id PK
+    varchar party_ref UK
+    varchar display_name
+    varchar sensitivity_tier
+  }
+  JF_CASE_PARTY {
+    number case_party_id PK
+    varchar correlation_id
+    number party_id FK
+    varchar party_role_code
+    varchar owner_context
+  }
+  JF_PARTY_CONTACTS_RESTRICTED {
+    number party_id PK,FK
+    varchar contact_summary
+    varchar address_synthetic
+    varchar email_synthetic
+    varchar sensitivity_tier
+  }
+
+  %% Police Context
+  JF_POLICE_INVESTIGATION ||--o{ JF_POLICE_REPORT : produces
+  JF_POLICE_REPORT ||--o{ JF_POLICE_REPORT_VERSION : versions
+  JF_POLICE_REPORT_VERSION ||--o{ JF_REPORT_ALLEGATION : lists
+  JF_POLICE_REPORT_VERSION ||--o{ JF_REPORT_DOC_LINK : attaches
+  JF_DOCUMENT_VERSION ||--o{ JF_REPORT_DOC_LINK : linked_to
+
+  JF_POLICE_INVESTIGATION {
+    number investigation_id PK
+    varchar correlation_id
+    number org_unit_id FK
+    varchar external_ref UK
+    varchar status
+    number row_version
+  }
+  JF_POLICE_REPORT {
+    number report_id PK
+    number investigation_id FK
+    number org_unit_id FK
+    varchar agency_ref
+    number current_version
+    varchar status
+    number row_version
+  }
+  JF_POLICE_REPORT_VERSION {
+    number report_version_id PK
+    number report_id FK
+    number version_no
+    varchar version_status
+    number submitted_by FK
+    timestamp submitted_at
+    clob narrative_text
+    varchar payload_checksum
+  }
+  JF_REPORT_ALLEGATION {
+    number report_allegation_id PK
+    number report_version_id FK
+    number party_id FK
+    varchar allegation_code
+    varchar description_text
+  }
+  JF_REPORT_DOC_LINK {
+    number report_version_id PK,FK
+    number document_version_id PK,FK
+    varchar link_purpose
+  }
+
+  %% Crown Context
+  JF_POLICE_REPORT ||--o{ JF_PROSECUTION_CASE : originates
+  JF_PROSECUTION_CASE ||--o| JF_CROWN_INTAKE : triaged_by
+  JF_PROSECUTION_CASE ||--o{ JF_CASE_ASSIGNMENT : assigned_via
+  JF_PROSECUTION_CASE ||--o{ JF_ALLEGATION : tracks
+  JF_PROSECUTION_CASE ||--o{ JF_ASSESSMENT_VERSION : assessed_by
+  JF_ASSESSMENT_VERSION ||--o{ JF_ALLEGATION_DECISION : decides
+  JF_ALLEGATION ||--o{ JF_ALLEGATION_DECISION : subject_of
+  JF_ASSESSMENT_VERSION ||--o{ JF_SUPERVISORY_REVIEW : reviewed_by
+  JF_PROSECUTION_CASE ||--o{ JF_CHARGING_RELEASE : releases
+  JF_CHARGING_RELEASE ||--o{ JF_REFERRAL_ALLEGATION : projects
+  JF_PROSECUTION_CASE ||--o{ JF_CASE_RELATION : relates_to
+
+  JF_PROSECUTION_CASE {
+    number case_id PK
+    varchar correlation_id
+    number origin_report_id FK
+    number region_id FK
+    varchar sensitivity_tier
+    varchar assessment_status
+    varchar prosecution_status
+    number row_version
+  }
+  JF_CROWN_INTAKE {
+    number intake_id PK
+    number case_id FK
+    number report_version_id FK
+    varchar status
+    varchar duplicate_flag
+    varchar reason_text
+    number decided_by FK
+    number row_version
+  }
+  JF_CASE_ASSIGNMENT {
+    number assignment_id PK
+    number case_id FK
+    number assignee_id FK
+    number assigned_by FK
+    timestamp valid_from
+    timestamp valid_to
+    char active_flag
+  }
+  JF_ALLEGATION {
+    number allegation_id PK
+    number case_id FK
+    number party_id FK
+    varchar allegation_code
+    varchar summary_text
+    varchar latest_decision_status
+  }
+  JF_ASSESSMENT_VERSION {
+    number assessment_version_id PK
+    number case_id FK
+    number version_no
+    varchar status
+    varchar restricted_notes
+    number created_by FK
+    timestamp created_at
+  }
+  JF_ALLEGATION_DECISION {
+    number decision_id PK
+    number allegation_id FK
+    number assessment_version_id FK
+    varchar decision_status
+    varchar reason_code
+    varchar reason_text
+    char review_required_flag
+  }
+  JF_SUPERVISORY_REVIEW {
+    number review_id PK
+    number assessment_version_id FK
+    number proposed_by FK
+    number reviewer_id FK
+    varchar review_outcome
+    varchar review_comment
+    timestamp reviewed_at
+  }
+  JF_CHARGING_RELEASE {
+    number release_id PK
+    number case_id FK
+    number release_version
+    number predecessor_release_id FK
+    varchar instrument_ref
+    char instrument_confirmed_flag
+    varchar status
+    varchar payload_checksum
+  }
+  JF_REFERRAL_ALLEGATION {
+    number referral_allegation_id PK
+    number release_id FK
+    number allegation_id FK
+    number party_id FK
+    varchar approved_charge_code
+    varchar released_summary
+  }
+  JF_CASE_RELATION {
+    number relation_id PK
+    number source_case_id FK
+    number target_case_id FK
+    varchar relation_type
+    varchar release_class
+  }
+
+  %% Registry & Court File Context
+  JF_CHARGING_RELEASE ||--o{ JF_REGISTRY_RECEIPT : received_as
+  JF_REGISTRY_RECEIPT ||--o| JF_COURT_FILE : registers
+  JF_COURT_FILE ||--o{ JF_COURT_CASE_CHARGE : contains
+
+  JF_REGISTRY_RECEIPT {
+    number receipt_id PK
+    number release_id FK
+    number location_id FK
+    number received_version
+    varchar payload_checksum
+    varchar status
+    varchar clarification_note
+    number row_version
+  }
+  JF_COURT_FILE {
+    number court_file_id PK
+    varchar correlation_id
+    number location_id FK
+    number receipt_id FK,UK
+    varchar court_file_ref UK
+    varchar status
+    number row_version
+  }
+  JF_COURT_CASE_CHARGE {
+    number court_charge_id PK
+    number court_file_id FK
+    number referral_allegation_id FK
+    varchar charge_code
+    varchar status
+    varchar disposition_code
+    varchar source_ref
+  }
+
+  %% Scheduling & Hearing Context
+  JF_COURT_FILE ||--o{ JF_HEARING : schedules
+  JF_HEARING ||--o{ JF_HEARING_BOOKING : books
+  JF_HEARING_BOOKING ||--o{ JF_BOOKING_RESOURCE : reserves
+  JF_RESOURCE ||--o{ JF_BOOKING_RESOURCE : allocated_to
+  JF_HEARING ||--o{ JF_HEARING_SCHEDULE_HISTORY : logs
+  JF_HEARING ||--o{ JF_HEARING_OUTCOME : records
+  JF_COURT_FILE ||--o{ JF_CASE_DISPOSITION : resolves
+
+  JF_HEARING {
+    number hearing_id PK
+    number court_file_id FK
+    number predecessor_hearing_id FK
+    varchar hearing_type
+    number duration_minutes
+    varchar status
+    number row_version
+  }
+  JF_HEARING_BOOKING {
+    number booking_id PK
+    number hearing_id FK
+    timestamp start_utc
+    timestamp end_utc
+    varchar display_tz
+    varchar booking_status
+    number row_version
+  }
+  JF_BOOKING_RESOURCE {
+    number booking_id PK,FK
+    number resource_id PK,FK
+    varchar participation_role
+    char required_flag
+  }
+  JF_HEARING_SCHEDULE_HISTORY {
+    number sched_hist_id PK
+    number hearing_id FK
+    varchar action_code
+    timestamp old_start_utc
+    timestamp new_start_utc
+    number actor_principal_id FK
+    timestamp created_at
+  }
+  JF_HEARING_OUTCOME {
+    number outcome_id PK
+    number hearing_id FK
+    varchar outcome_code
+    varchar source_ref
+    varchar reason_text
+    number recorded_by FK
+    timestamp recorded_at
+  }
+  JF_CASE_DISPOSITION {
+    number disposition_id PK
+    number court_file_id FK
+    number court_charge_id FK
+    varchar disposition_code
+    varchar source_ref
+    number recorded_by FK
+    timestamp recorded_at
+  }
+
+  %% Documents
+  JF_DOCUMENT ||--o{ JF_DOCUMENT_VERSION : versions
+  JF_DOCUMENT_VERSION ||--o{ JF_DOCUMENT_RELEASE : releases
+
+  JF_DOCUMENT {
+    number document_id PK
+    varchar correlation_id
+    varchar owner_context
+    varchar category
+    varchar sensitivity_tier
+    number active_version_no
+  }
+  JF_DOCUMENT_VERSION {
+    number document_version_id PK
+    number document_id FK
+    number version_no
+    varchar sanitized_name
+    varchar mime_type
+    number byte_size
+    varchar sha256_hash
+    blob content_blob
+    number uploaded_by FK
+  }
+  JF_DOCUMENT_RELEASE {
+    number doc_release_id PK
+    number document_version_id FK
+    varchar recipient_context
+    varchar release_class
+    number released_by FK
+    timestamp released_at
+  }
+
+  %% Collaboration & Messaging
+  JF_INFO_REQUEST ||--o{ JF_INFO_RESPONSE : answered_by
+  JF_OUTBOX_EVENT ||--o{ JF_INBOX_RECEIPT : delivered_to
+
+  JF_CASE_TASK {
+    number task_id PK
+    varchar correlation_id
+    varchar owner_context
+    varchar task_type
+    number assignee_id FK
+    varchar status
+    timestamp due_at
+  }
+  JF_INFO_REQUEST {
+    number request_id PK
+    varchar correlation_id
+    number report_version_id FK
+    varchar prompt_text
+    varchar status
+    timestamp due_at
+    number requested_by FK
+  }
+  JF_INFO_RESPONSE {
+    number response_id PK
+    number request_id FK
+    varchar response_text
+    number document_version_id FK
+    number responded_by FK
+    timestamp responded_at
+  }
+  JF_OUTBOX_EVENT {
+    number event_id PK
+    varchar event_type
+    varchar schema_version
+    varchar correlation_id
+    number entity_id
+    number entity_version
+    varchar producer_context
+    varchar recipient_context
+    number authenticated_actor_id
+    timestamp created_at
+    varchar idempotency_key
+    varchar payload_hash
+    varchar release_class
+  }
+  JF_INBOX_RECEIPT {
+    number receipt_event_id PK
+    number event_id FK
+    varchar recipient_context
+    varchar status
+    timestamp processed_at
+  }
+  JF_NOTIFICATION {
+    number notification_id PK
+    number principal_id FK
+    varchar correlation_id
+    varchar notice_type
+    varchar safe_summary
+    char read_flag
+    timestamp created_at
+  }
+
+  %% Records, Holds & Retention
+  JF_RETENTION_POLICY ||--o{ JF_RETENTION_REVIEW : governs
+
+  JF_RECORD_HOLD {
+    number hold_id PK
+    varchar correlation_id
+    varchar domain_entity_ref
+    varchar hold_reason
+    varchar status
+    number requested_by FK
+    number approved_by FK
+  }
+  JF_RETENTION_POLICY {
+    number policy_id PK
+    varchar policy_code UK
+    number retention_days
+    varchar description
+    char active_flag
+  }
+  JF_RETENTION_REVIEW {
+    number retention_review_id PK
+    varchar correlation_id
+    number policy_id FK
+    varchar status
+    char dry_run_flag
+    date eligible_date
+    number reviewed_by FK
+  }
+  JF_CLOSURE_EVENT {
+    number closure_event_id PK
+    varchar correlation_id
+    varchar owner_context
+    varchar action_code
+    varchar reason_text
+    number actor_principal_id FK
+    timestamp created_at
+  }
+
+  %% Integrity, Audit, Reporting & Ops
+  JF_WORKFLOW_EVENT {
+    number wf_event_id PK
+    varchar correlation_id
+    varchar aggregate_name
+    number entity_id
+    varchar from_status
+    varchar to_status
+    varchar command_code
+    number entity_version
+    number actor_principal_id
+    timestamp created_at
+  }
+  JF_BUSINESS_AUDIT_EVENT {
+    number audit_id PK
+    varchar correlation_id
+    number actor_principal_id
+    varchar operation_code
+    varchar outcome_code
+    varchar rule_id
+    varchar safe_detail
+    timestamp created_at
+  }
+  JF_ACCESS_AUDIT_EVENT {
+    number access_audit_id PK
+    number actor_principal_id
+    varchar resource_type
+    varchar resource_ref
+    varchar action_code
+    varchar outcome_code
+    timestamp created_at
+  }
+  JF_REQUEST_IDEMPOTENCY {
+    number idem_id PK
+    number principal_id FK
+    varchar operation_code
+    varchar target_ref
+    varchar idempotency_key
+    varchar payload_hash
+    varchar result_code
+    varchar result_ref
+    timestamp created_at
+  }
+  JF_REPORT_JOB {
+    number job_id PK
+    varchar report_code
+    number requester_id FK
+    varchar scope_snapshot
+    varchar status
+    timestamp expires_at
+    blob output_blob
+  }
+  JF_MIGRATION_HISTORY {
+    varchar migration_id PK
+    varchar description
+    varchar checksum
+    varchar applied_by
+    timestamp applied_at
+  }

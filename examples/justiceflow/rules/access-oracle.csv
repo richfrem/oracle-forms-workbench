@@ -1,0 +1,45 @@
+expectation_id,persona_alias,fixture_ref,demo_fixture_id,operation,expected,precondition,assertion,rule_ids
+AO-001,N_POL_A,N-001,JF-DEMO-001,rcc_draft_edit,ALLOW,own unit/rcc draft,working report permitted,JF-SEC-003;JF-POL-001
+AO-002,N_POL_B,N-001,JF-DEMO-001,rcc_draft_edit,DENY,different unit/assignment,no write,JF-SEC-003
+AO-003,N_POL_A,N-001,JF-DEMO-001,crown_assessment_notes,DENY,cross-context,no notes or count,JF-SEC-005;JF-XCTX-005
+AO-004,N_POL_A,N-001,JF-DEMO-001,released_receipt_read,ALLOW,sender scope,receipt only,JF-XCTX-005
+AO-005,N_INTAKE,N-001,JF-DEMO-001,accept_report,ALLOW,regional intake; submitted,new intake event,JF-INT-001
+AO-006,N_INTAKE,N-001,JF-DEMO-001,alter_submitted_rcc,DENY,immutable certified version,no write,JF-POL-002
+AO-007,N_CROWN_A,N-001,JF-DEMO-001,assessment_edit,ALLOW,assigned case; assessing,internal Crown fields,JF-CWN-001
+AO-008,N_CROWN_B,N-001,JF-DEMO-001,assessment_read,DENY,same region not assigned,no row or fields,JF-SEC-004
+AO-009,C_CROWN_A,N-001,JF-DEMO-001,case_search,DENY,different region,no row/count,JF-SEC-003
+AO-010,N_CROWN_A,N-005,JF-DEMO-005,sealed_document_download,DENY,no sealed grant,no content/hash/metadata,JF-SEC-005
+AO-011,N_SEALED_COUNSEL,N-005,JF-DEMO-005,sealed_document_download,ALLOW,approved scoped active grant,specified document only,JF-SEC-005
+AO-012,N_CROWN_A,N-001,JF-DEMO-001,supervisor_approve_own_decision,DENY,distinct reviewer required,no approval,JF-SEC-009
+AO-013,N_CROWN_SUP,N-001,JF-DEMO-001,approve_exact_decision_version,ALLOW,independent supervisor and required review,versioned approval,JF-CWN-003
+AO-014,N_REGISTRY,N-001,JF-DEMO-001,released_referral_read,ALLOW,addressed valid release,approved subset only,JF-CWN-004
+AO-015,N_REGISTRY,N-001,JF-DEMO-001,private_assessment_read,DENY,cross-context,no notes/data,JF-XCTX-005
+AO-016,N_REGISTRY,N-001,JF-DEMO-001,register_without_confirmed_instrument,DENY,missing prerequisite,no new court file,JF-XCTX-003
+AO-017,N_REGISTRY,N-001,JF-DEMO-001,register_confirmed_referral,ALLOW,approved release and confirmation,one registry file,JF-REG-001;JF-XCTX-003
+AO-018,N_SCHED_A,N-001,JF-DEMO-001,reserve_available_room,ALLOW,assigned venue and validated time,booking only,JF-SCH-001
+AO-019,N_SCHED_A,N-001,JF-DEMO-001,crown_note_lookup_via_calendar,DENY,field projection,no notes,JF-SEC-005
+AO-020,N_COURT_CLERK,N-001,JF-DEMO-001,record_source_backed_outcome,ALLOW,assigned venue and authorized source reference,recorded outcome only,JF-CRT-001
+AO-021,N_COURT_CLERK,N-001,JF-DEMO-001,change_crown_decision,DENY,cross-context,no change,JF-XCTX-005
+AO-022,N_RECORDS,N-001,JF-DEMO-001,hold_release_self_approve,DENY,two-person approval,hold remains active,JF-REC-002
+AO-023,N_AUDITOR,N-001,JF-DEMO-001,scoped_event_metadata,ALLOW,scope and purpose,redacted audit metadata,JF-SEC-014
+AO-024,N_AUDITOR,N-001,JF-DEMO-001,audit_table_update,DENY,no base DML,no change,JF-SEC-001;JF-SEC-014
+AO-025,N_ACCESS_ADMIN_A,N-001,JF-DEMO-001,self_grant_case_access,DENY,separation,no membership change,JF-SEC-007
+AO-026,N_ACCESS_ADMIN_A,N-001,JF-DEMO-001,case_document_read,DENY,admin not case reader,no content,JF-SEC-007
+AO-027,N_CROWN_A,N-001,JF-DEMO-001,case_read_after_reassignment,DENY,revoke former assignment before call,no rows,JF-SEC-006
+AO-028,N_POL_A,N-001,JF-DEMO-001,direct_base_table_select,DENY,no table rights,database permission denial,JF-SEC-001
+AO-029,N_REGISTRY,N-001,JF-DEMO-001,report_job_other_requester,DENY,unauthorized job owner,no output,JF-SEC-011
+AO-030,N_CROWN_B,N-001,JF-DEMO-001,case_lookup_by_correlation_id,DENY,no scope,no existence/fields,JF-XCTX-005
+AO-031,N_CROWN_A,N-001,JF-DEMO-001,own_case_assessment_queue,ALLOW,active assigned case,authorized count and rows,JF-SEC-003
+AO-032,N_POL_A,N-001,JF-DEMO-001,forge_registry_receipt_event,DENY,producer not authorized,no domain status change,JF-XCTX-005
+AO-033,N_SEALED_COUNSEL,N-005,JF-DEMO-005,sealed_document_after_grant_expiry,DENY,expired grant,no metadata/content,JF-SEC-006
+AO-034,N_REGISTRY,N-001,JF-DEMO-001,lookup_declined_allegation_via_referral,DENY,not released,no declined allegation,JF-CWN-004
+AO-035,N_REGISTRY,N-001,JF-DEMO-001,court_register_after_repeated_release,ALLOW,idempotent identical operation,"same single file, no extra effect",JF-TXN-003;JF-XCTX-006
+AO-036,N_CROWN_SUP,N-001,JF-DEMO-001,adhoc_p3_read,DENY,no active routed review or explicit grant,uniform ORA-20100 public denial; no P3 fields,JF-SEC-004;JF-SEC-005
+AO-037,N_CROWN_SUP,N-005,JF-DEMO-005,sealed_p4_read,DENY,no explicit P4 JF_CASE_ACCESS_GRANT,uniform ORA-20100 public denial; no P4 metadata/bytes,JF-SEC-005
+AO-038,N_CROWN_SUP,N-001,JF-DEMO-009,regional_p2_reassign,ALLOW,active regional supervisor membership,assignment updated; old assignee revoked on next call,JF-SEC-003;JF-SEC-006
+AO-039,N_RECORDS_SUP,N-012,JF-DEMO-012,hold_release_independent_approve,ALLOW,JFR_RECORDS_APPROVER distinct from requester,hold transitions to HOLD_RELEASED; audit logged,JF-REC-002
+AO-040,N_POL_A,N-001,JF-DEMO-001,call_trusted_handoff_internal,DENY,human runtime role without ACCESSIBLE BY caller,DB execute denial; no state/event mutation,JF-SEC-010;JF-XCTX-005
+AO-041,N_CROWN_A,N-001,JF-DEMO-001,report_job_create_and_retrieve,ALLOW,active assigned scope; unexpired job,job created; worker runs; output returned with count parity,JF-SEC-011
+AO-042,N_CROWN_A,N-015,JF-DEMO-015,expired_report_job_retrieve,DENY,job expires_at <= SYSTIMESTAMP,uniform ORA-20100 public denial; zero bytes,JF-SEC-011
+AO-043,N_CROWN_B,N-005,JF-DEMO-005,nonexistent_vs_sealed_error_equivalence,DENY,no scope on sealed ID vs nonexistent ID,byte-for-byte identical ORA-20100 public error; internal audit logs rule ID,JF-SEC-005;JF-SEC-008
+AO-044,N_POL_A,N-004,JF-DEMO-004,close_crown_info_request,DENY,police cannot close Crown-owned info request,uniform ORA-20100/domain denial; request stays OPEN/ANSWER_RECEIVED,JF-CWN-002;JF-XCTX-005

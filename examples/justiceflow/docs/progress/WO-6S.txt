@@ -1,0 +1,6 @@
+01:28:07 WO-6S start; M1 nav_no_false_prompt writing suite tests/test_wave6_dirty_fp.py
+01:30:56 M1 first 7 forms pass; running remaining 7
+01:33:26 M1 jf_access_admin PROMPTS without edits (6/7 others pass); investigating
+01:34:32 M1 DONE: 13/14 pass; jf_access_admin prompts without edits (2 runs). Likely cause: load_people CLEAR_LIST/ADD_LIST_ELEMENT on CTL.RQ_PERSON/GR_PERSON fires WHEN-LIST-CHANGED->mark_dirty at startup (no DIRTY_PROBE logged => GLOBAL.JF_DIRTY already Y). M2 starting
+01:35:47 M2: check content works (CHECK_CONTENT doc=18 bytes=44, Hash Matches, no errors); running twice
+01:42:14 END: M1 13/14 pass twice, jf_access_admin DEFECT (3 runs); M2 documents_check_content PASS x2

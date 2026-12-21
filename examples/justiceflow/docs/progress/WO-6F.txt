@@ -1,0 +1,2 @@
+23:40:35 WO-6F start, read sources
+23:41:12 WO-6F done: prompt-min column widths in w6_finalize, lane label cap 14 in w6_calendar, lint rules + build wiring

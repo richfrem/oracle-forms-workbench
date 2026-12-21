@@ -1,0 +1,3 @@
+00:23:57 WO-6M start
+00:24:04 M1 inspecting; finding: route_nav_code blocks with status msg, no Save/Discard/Cancel alert
+00:24:17 M1+M2 blocked: no Save/Discard/Cancel alert, no end_session; stopping, reporting

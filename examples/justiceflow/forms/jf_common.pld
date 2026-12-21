@@ -1,0 +1,656 @@
+PACKAGE jf_common IS
+  -- JusticeFlow Wave 5 shared PL/SQL library.
+  -- Pure ASCII only. Libraries cannot use direct :BLOCK.ITEM binds; use NAME_IN/COPY.
+  g_trace        VARCHAR2(1)   := 'N';
+  g_display_name VARCHAR2(200) := NULL;
+  g_roles        VARCHAR2(400) := NULL;
+  g_region       VARCHAR2(100) := NULL;
+  g_unit         VARCHAR2(100) := NULL;
+  g_location     VARCHAR2(100) := NULL;
+  g_nav_targets  VARCHAR2(400) := NULL;
+  g_nav_codes    VARCHAR2(400) := NULL;
+
+  PROCEDURE init_trace(p_flag IN VARCHAR2);
+  PROCEDURE trace_line(p_msg IN VARCHAR2);
+  FUNCTION  safe_error_message(p_err IN VARCHAR2) RETURN VARCHAR2;
+  PROCEDURE try_item_colors(p_item IN VARCHAR2, p_bg IN VARCHAR2, p_fg IN VARCHAR2);
+  PROCEDURE apply_shell_colors(p_canvas IN VARCHAR2);
+  PROCEDURE start_shell(p_screen_title IN VARCHAR2, p_screen_code IN VARCHAR2);
+  PROCEDURE route_nav_code(p_code IN VARCHAR2);
+  FUNCTION  confirm_unsaved(p_ctx IN VARCHAR2) RETURN BOOLEAN;
+  PROCEDURE sign_out;
+  PROCEDURE mark_dirty;
+  PROCEDURE route_nav_label(p_label IN VARCHAR2);
+  PROCEDURE route_open_item;
+  FUNCTION  nav_allowed(p_code IN VARCHAR2) RETURN BOOLEAN;
+  FUNCTION  role_label(p_roles IN VARCHAR2) RETURN VARCHAR2;
+  FUNCTION  action_labels(p_codes IN VARCHAR2) RETURN VARCHAR2;
+  FUNCTION  plain_word(p_code IN VARCHAR2) RETURN VARCHAR2;
+  FUNCTION  plain_user(p_user IN VARCHAR2) RETURN VARCHAR2;
+  PROCEDURE handle_error;
+  PROCEDURE handle_message;
+  PROCEDURE set_status(p_msg IN VARCHAR2);
+  PROCEDURE set_dirty(p_flag IN VARCHAR2);
+  PROCEDURE set_heading(p_breadcrumb IN VARCHAR2, p_title IN VARCHAR2, p_subtitle IN VARCHAR2);
+  PROCEDURE paint_canvas(p_canvas IN VARCHAR2);
+  FUNCTION  has_role(p_roles IN VARCHAR2) RETURN BOOLEAN;
+  PROCEDURE enable_item(p_item IN VARCHAR2, p_on IN BOOLEAN);
+END jf_common;
+
+PACKAGE BODY jf_common IS
+  c_trace_file CONSTANT VARCHAR2(200) := '/oracle_home_14c/ofw-work/justiceflow/ui-trace.log';
+
+  -- Design tokens in Forms 'rRgGbB' format (pure ASCII)
+  c_canvas_bg  CONSTANT VARCHAR2(16) := 'r244g247b250'; -- #F4F7FA
+  c_white      CONSTANT VARCHAR2(16) := 'r255g255b255'; -- #FFFFFF
+  c_navy       CONSTANT VARCHAR2(16) := 'r23g39b54';    -- #172736
+  c_muted      CONSTANT VARCHAR2(16) := 'r100g116b139'; -- #64748B
+  c_teal       CONSTANT VARCHAR2(16) := 'r59g110b108';  -- #3B6E6C
+  c_pill_bg    CONSTANT VARCHAR2(16) := 'r252g232b223'; -- #FCE8DF
+  c_pill_fg    CONSTANT VARCHAR2(16) := 'r124g58b33';   -- #7C3A21
+
+  -- code=label=form; the server (JF_SESSION_API) decides which codes a user is offered.
+  c_screens CONSTANT VARCHAR2(1200) :=
+    ';DASHBOARD=Dashboard=jf_home;WORK_QUEUE=Work queue=jf_queue;MY_CASES=My cases=jf_case' ||
+    ';POLICE_RCC=Police RCC=jf_police_report;CROWN_INTAKE=Intake=jf_intake' ||
+    ';CROWN_ASSESS=Assessments=jf_assessment;CROWN_REVIEW=Review=jf_review' ||
+    ';REGISTRY_FILE=Registry=jf_registry;SCHEDULER=Calendar=jf_calendar' ||
+    ';HEARING_OUTCOME=Hearings=jf_hearing;DOCUMENTS=Documents=jf_documents' ||
+    ';RECORDS_HOLDS=Records=jf_records;ACCESS_ADMIN=Access admin=jf_access_admin' ||
+    ';AUDIT_LOG=Audit log=jf_audit;REPORTS=Reports=jf_reports;';
+
+  PROCEDURE init_trace(p_flag IN VARCHAR2) IS
+  BEGIN
+    IF UPPER(NVL(p_flag, 'N')) = 'Y' THEN
+      g_trace := 'Y';
+    ELSE
+      g_trace := 'N';
+    END IF;
+  END init_trace;
+
+  PROCEDURE trace_line(p_msg IN VARCHAR2) IS
+    f TEXT_IO.FILE_TYPE;
+  BEGIN
+    IF g_trace = 'Y' THEN
+      f := TEXT_IO.FOPEN(c_trace_file, 'a');
+      TEXT_IO.PUT_LINE(
+        f,
+        TO_CHAR(SYSDATE, 'YYYY-MM-DD HH24:MI:SS') || ' | ' || USER || ' | ' ||
+        SUBSTR(NVL(p_msg, ''), 1, 500)
+      );
+      TEXT_IO.FCLOSE(f);
+    END IF;
+  EXCEPTION
+    WHEN OTHERS THEN
+      NULL;
+  END trace_line;
+
+  FUNCTION safe_error_message(p_err IN VARCHAR2) RETURN VARCHAR2 IS
+    v_msg VARCHAR2(2000) := NVL(p_err, 'Operation could not be completed.');
+    v_pos PLS_INTEGER;
+  BEGIN
+    v_pos := INSTR(v_msg, 'ORA-06512');
+    IF v_pos > 1 THEN
+      v_msg := SUBSTR(v_msg, 1, v_pos - 1);
+    END IF;
+    v_msg := RTRIM(REPLACE(REPLACE(v_msg, CHR(13), ' '), CHR(10), ' '));
+    v_msg := REPLACE(v_msg, '  ', ' ');
+    RETURN SUBSTR(v_msg, 1, 240);
+  END safe_error_message;
+
+  PROCEDURE set_status(p_msg IN VARCHAR2) IS
+  BEGIN
+    COPY(SUBSTR(NVL(p_msg, ''), 1, 380), 'CTL.STATUS_MSG');
+  EXCEPTION
+    WHEN OTHERS THEN
+      NULL;
+  END set_status;
+
+  PROCEDURE set_dirty(p_flag IN VARCHAR2) IS
+  BEGIN
+    DEFAULT_VALUE('N', 'GLOBAL.JF_DIRTY');
+    IF UPPER(NVL(p_flag, 'N')) = 'Y' THEN
+      COPY('Y', 'GLOBAL.JF_DIRTY');
+    ELSE
+      COPY('N', 'GLOBAL.JF_DIRTY');
+    END IF;
+  END set_dirty;
+
+  PROCEDURE try_item_colors(p_item IN VARCHAR2, p_bg IN VARCHAR2, p_fg IN VARCHAR2) IS
+  BEGIN
+    IF ID_NULL(FIND_ITEM(p_item)) THEN
+      RETURN;
+    END IF;
+    IF p_item = NAME_IN('SYSTEM.CURSOR_ITEM') THEN
+      RETURN;
+    END IF;
+    IF p_bg IS NOT NULL THEN
+      SET_ITEM_PROPERTY(p_item, BACKGROUND_COLOR, p_bg);
+    END IF;
+    IF p_fg IS NOT NULL THEN
+      SET_ITEM_PROPERTY(p_item, FOREGROUND_COLOR, p_fg);
+    END IF;
+  EXCEPTION
+    WHEN OTHERS THEN
+      NULL;
+  END try_item_colors;
+
+  PROCEDURE apply_shell_colors(p_canvas IN VARCHAR2) IS
+  BEGIN
+    BEGIN
+      SET_CANVAS_PROPERTY(NVL(p_canvas, 'CV'), BACKGROUND_COLOR, c_canvas_bg);
+    EXCEPTION
+      WHEN OTHERS THEN
+        NULL;
+    END;
+    try_item_colors('CTL.STATUS_MSG', c_white, c_navy);
+    try_item_colors('CTL.SCREEN_TITLE', c_canvas_bg, c_navy);
+    try_item_colors('CTL.BREADCRUMB', c_canvas_bg, c_muted);
+    try_item_colors('CTL.SUBTITLE', c_canvas_bg, c_muted);
+    try_item_colors('CTL.STATUS_PILL', c_pill_bg, c_pill_fg);
+    try_item_colors('CTL.ACTIVE_CORR', c_canvas_bg, c_muted);
+    try_item_colors('CTL.CONTEXT_CODE', c_canvas_bg, c_teal);
+    try_item_colors('CTL.BTN_PRIMARY', c_teal, c_white);
+  END apply_shell_colors;
+
+
+  -- Writes the three heading lines at run time (they must never come out blank) and colours them.
+  PROCEDURE set_heading(p_breadcrumb IN VARCHAR2, p_title IN VARCHAR2, p_subtitle IN VARCHAR2) IS
+  BEGIN
+    BEGIN
+      COPY(SUBSTR(NVL(p_breadcrumb, ''), 1, 160), 'CTL.BREADCRUMB');
+      COPY(SUBSTR(NVL(p_title, ''), 1, 120), 'CTL.SCREEN_TITLE');
+      COPY(SUBSTR(NVL(p_subtitle, ''), 1, 200), 'CTL.SUBTITLE');
+    EXCEPTION
+      WHEN OTHERS THEN
+        NULL;
+    END;
+    try_item_colors('CTL.BREADCRUMB', c_canvas_bg, c_muted);
+    try_item_colors('CTL.SCREEN_TITLE', c_canvas_bg, c_navy);
+    try_item_colors('CTL.SUBTITLE', c_canvas_bg, c_muted);
+  END set_heading;
+
+  -- Stacked canvases carry no XML colour (it renders black); the page colour is applied here.
+  PROCEDURE paint_canvas(p_canvas IN VARCHAR2) IS
+  BEGIN
+    SET_CANVAS_PROPERTY(p_canvas, BACKGROUND_COLOR, c_canvas_bg);
+  EXCEPTION
+    WHEN OTHERS THEN
+      NULL;
+  END paint_canvas;
+
+  -- True when any role in the comma list is one of the roles the server reported for this session.
+  FUNCTION has_role(p_roles IN VARCHAR2) RETURN BOOLEAN IS
+    v_list VARCHAR2(400) := p_roles;
+    v_pos  NUMBER;
+    v_tok  VARCHAR2(60);
+  BEGIN
+    WHILE v_list IS NOT NULL LOOP
+      v_pos := INSTR(v_list, ',');
+      IF v_pos = 0 THEN
+        v_tok := v_list;
+        v_list := NULL;
+      ELSE
+        v_tok := SUBSTR(v_list, 1, v_pos - 1);
+        v_list := SUBSTR(v_list, v_pos + 1);
+      END IF;
+      IF INSTR(',' || REPLACE(NVL(g_roles, ''), ' ', '') || ',', ',' || TRIM(v_tok) || ',') > 0 THEN
+        RETURN TRUE;
+      END IF;
+    END LOOP;
+    RETURN FALSE;
+  END has_role;
+
+  -- Usability only: the database refuses every action the session may not take.
+  PROCEDURE enable_item(p_item IN VARCHAR2, p_on IN BOOLEAN) IS
+  BEGIN
+    IF ID_NULL(FIND_ITEM(p_item)) THEN
+      RETURN;
+    END IF;
+    IF p_item = NAME_IN('SYSTEM.CURSOR_ITEM') THEN
+      RETURN;
+    END IF;
+    IF p_on THEN
+      SET_ITEM_PROPERTY(p_item, ENABLED, PROPERTY_TRUE);
+    ELSE
+      SET_ITEM_PROPERTY(p_item, ENABLED, PROPERTY_FALSE);
+    END IF;
+  EXCEPTION
+    WHEN OTHERS THEN
+      NULL;
+  END enable_item;
+
+  -- Part 1 = code, 2 = label, 3 = form, for a code known to c_screens; NULL otherwise.
+  FUNCTION screen_part(p_code IN VARCHAR2, p_part IN NUMBER) RETURN VARCHAR2 IS
+    v_pos NUMBER := INSTR(c_screens, ';' || UPPER(TRIM(p_code)) || '=');
+    v_rec VARCHAR2(200);
+    v_e1  NUMBER;
+    v_e2  NUMBER;
+  BEGIN
+    IF v_pos = 0 OR p_code IS NULL THEN
+      RETURN NULL;
+    END IF;
+    v_rec := SUBSTR(c_screens, v_pos + 1, INSTR(c_screens, ';', v_pos + 1) - v_pos - 1);
+    v_e1  := INSTR(v_rec, '=');
+    v_e2  := INSTR(v_rec, '=', v_e1 + 1);
+    IF p_part = 1 THEN
+      RETURN SUBSTR(v_rec, 1, v_e1 - 1);
+    ELSIF p_part = 2 THEN
+      RETURN SUBSTR(v_rec, v_e1 + 1, v_e2 - v_e1 - 1);
+    END IF;
+    RETURN SUBSTR(v_rec, v_e2 + 1);
+  END screen_part;
+
+  FUNCTION code_for_label(p_label IN VARCHAR2) RETURN VARCHAR2 IS
+    v_pos  NUMBER := INSTR(UPPER(c_screens), '=' || UPPER(TRIM(p_label)) || '=');
+    v_head VARCHAR2(1200);
+  BEGIN
+    IF v_pos = 0 OR p_label IS NULL THEN
+      RETURN NULL;
+    END IF;
+    v_head := SUBSTR(c_screens, 1, v_pos - 1);
+    RETURN SUBSTR(v_head, INSTR(v_head, ';', -1) + 1);
+  END code_for_label;
+
+  FUNCTION nav_allowed(p_code IN VARCHAR2) RETURN BOOLEAN IS
+  BEGIN
+    RETURN p_code IS NOT NULL
+       AND INSTR(',' || NVL(g_nav_codes, 'DASHBOARD') || ',', ',' || UPPER(TRIM(p_code)) || ',') > 0;
+  END nav_allowed;
+
+  -- Presentation only: the offered screens are the server's list (g_nav_targets) that this form knows.
+  PROCEDURE build_nav(p_screen_code IN VARCHAR2) IS
+    v_list  VARCHAR2(400) := REPLACE(NVL(g_nav_targets, ''), ' ', '');
+    v_tok   VARCHAR2(60);
+    v_pos   NUMBER;
+    v_items VARCHAR2(600) := '';
+    v_sel   NUMBER := 0;
+    v_n     NUMBER := 0;
+    v_menu  MENUITEM;
+
+    PROCEDURE add_code(p_code IN VARCHAR2) IS
+    BEGIN
+      IF screen_part(p_code, 1) IS NULL
+         OR INSTR(',' || g_nav_codes || ',', ',' || p_code || ',') > 0 THEN
+        RETURN;
+      END IF;
+      g_nav_codes := g_nav_codes || ',' || p_code;
+      v_n := v_n + 1;
+      v_items := v_items || CASE WHEN v_n > 1 THEN '|' ELSE '' END || screen_part(p_code, 2);
+      IF p_code = UPPER(p_screen_code) THEN
+        v_sel := v_n;
+      END IF;
+    END add_code;
+  BEGIN
+    g_nav_codes := 'DASHBOARD';
+    v_n := 1;
+    v_items := screen_part('DASHBOARD', 2);
+    IF UPPER(p_screen_code) = 'DASHBOARD' THEN
+      v_sel := 1;
+    END IF;
+    IF NVL(g_roles, 'Restricted') <> 'Restricted' THEN
+      WHILE v_list IS NOT NULL LOOP
+        v_pos := INSTR(v_list, ',');
+        IF v_pos = 0 THEN
+          v_tok := v_list;
+          v_list := NULL;
+        ELSE
+          v_tok := SUBSTR(v_list, 1, v_pos - 1);
+          v_list := SUBSTR(v_list, v_pos + 1);
+        END IF;
+        add_code(UPPER(v_tok));
+      END LOOP;
+    END IF;
+    -- A screen opened directly (not in the offered list) is still shown so the user sees where they are.
+    BEGIN
+      SET_CUSTOM_PROPERTY('CTL.NAV', 1, 'ITEMS', v_items);
+      SET_CUSTOM_PROPERTY('CTL.NAV', 1, 'SELECTED', TO_CHAR(v_sel));
+    EXCEPTION
+      WHEN OTHERS THEN
+        NULL;
+    END;
+    -- Keep the Workspaces menu in step with the rail (keyboard path). Hiding is not security.
+    DECLARE
+      v_all VARCHAR2(1200) := c_screens;
+      v_p   NUMBER;
+      v_c   VARCHAR2(60);
+    BEGIN
+      v_p := INSTR(v_all, ';', 1, 1);
+      WHILE v_p > 0 AND v_p < LENGTH(v_all) LOOP
+        v_c := SUBSTR(v_all, v_p + 1, INSTR(v_all, '=', v_p) - v_p - 1);
+        BEGIN
+          v_menu := FIND_MENU_ITEM('WORKSPACES_MENU.WS_' || v_c);
+          IF NOT ID_NULL(v_menu) THEN
+            SET_MENU_ITEM_PROPERTY(v_menu, VISIBLE,
+              CASE WHEN nav_allowed(v_c) THEN PROPERTY_TRUE ELSE PROPERTY_FALSE END);
+          END IF;
+        EXCEPTION
+          WHEN OTHERS THEN
+            NULL;
+        END;
+        v_p := INSTR(v_all, ';', v_p + 1);
+      END LOOP;
+    EXCEPTION
+      WHEN OTHERS THEN
+        NULL;
+    END;
+  END build_nav;
+
+  -- Business names for the role codes the server returns (display only).
+  FUNCTION role_label(p_roles IN VARCHAR2) RETURN VARCHAR2 IS
+    v VARCHAR2(400) := NVL(p_roles, '');
+  BEGIN
+    v := REPLACE(v, 'JFR_POLICE_SUP', 'Police Supervisor');
+    v := REPLACE(v, 'JFR_POLICE', 'Police Officer');
+    v := REPLACE(v, 'JFR_INTAKE', 'Crown Intake Clerk');
+    v := REPLACE(v, 'JFR_COUNSEL', 'Crown Counsel');
+    v := REPLACE(v, 'JFR_CROWN_SUP', 'Crown Supervisor');
+    v := REPLACE(v, 'JFR_REGISTRY', 'Registry Clerk');
+    v := REPLACE(v, 'JFR_SCHED', 'Scheduler');
+    v := REPLACE(v, 'JFR_COURT_CLERK', 'Court Clerk');
+    v := REPLACE(v, 'JFR_RECORDS_APPROVER', 'Records Approver');
+    v := REPLACE(v, 'JFR_RECORDS', 'Records Officer');
+    v := REPLACE(v, 'JFR_AUDIT', 'Auditor');
+    v := REPLACE(v, 'JFR_ACCESS_ADMIN', 'Access Administrator');
+    RETURN REPLACE(v, ',', ', ');
+  END role_label;
+
+  -- Plain wording for the server's next-action codes (the server still decides what is allowed).
+  FUNCTION action_labels(p_codes IN VARCHAR2) RETURN VARCHAR2 IS
+    v VARCHAR2(600) := NVL(p_codes, '');
+  BEGIN
+    v := REPLACE(v, 'REVISE_DRAFT', 'Revise the draft report');
+    v := REPLACE(v, 'SUBMIT_REVIEW', 'Submit for review');
+    v := REPLACE(v, 'RESPOND_INFO', 'Respond to an information request');
+    v := REPLACE(v, 'SAVE_ASSESSMENT', 'Save the assessment');
+    v := REPLACE(v, 'PROPOSE_DECISION', 'Record decisions on allegations');
+    v := REPLACE(v, 'REQUEST_INFO', 'Ask police for more information');
+    v := REPLACE(v, 'SCHEDULE', 'Schedule a hearing');
+    v := REPLACE(v, 'RECORD_OUTCOME', 'Record a hearing outcome');
+    v := REPLACE(v, 'CLOSE_FILE', 'Close the court file');
+    RETURN REPLACE(v, ',', '; ');
+  END action_labels;
+
+  -- Plain business wording for status and scope codes (REGION:NORTH -> North region, ASSESSING -> Assessing).
+  FUNCTION plain_word(p_code IN VARCHAR2) RETURN VARCHAR2 IS
+    v VARCHAR2(400) := NVL(p_code, '');
+  BEGIN
+    IF UPPER(SUBSTR(v, 1, 7)) = 'REGION:' THEN
+      RETURN INITCAP(REPLACE(SUBSTR(v, 8), '_', ' ')) || ' region';
+    ELSIF UPPER(SUBSTR(v, 1, 5)) = 'CASE:' THEN
+      RETURN 'Case ' || SUBSTR(v, 6);
+    ELSIF UPPER(SUBSTR(v, 1, 5)) = 'UNIT:' THEN
+      RETURN INITCAP(REPLACE(SUBSTR(v, 6), '_', ' ')) || ' unit';
+    END IF;
+    RETURN INITCAP(REPLACE(v, '_', ' '));
+  END plain_word;
+
+  -- Plain wording for a user id such as JF_N_POL_B (shows Pol B).
+  FUNCTION plain_user(p_user IN VARCHAR2) RETURN VARCHAR2 IS
+    v VARCHAR2(200) := NVL(p_user, '');
+  BEGIN
+    IF UPPER(SUBSTR(v, 1, 5)) = 'JF_N_' THEN
+      v := SUBSTR(v, 6);
+    ELSIF UPPER(SUBSTR(v, 1, 3)) = 'JF_' THEN
+      v := SUBSTR(v, 4);
+    END IF;
+    RETURN INITCAP(REPLACE(v, '_', ' '));
+  END plain_user;
+
+  PROCEDURE start_shell(p_screen_title IN VARCHAR2, p_screen_code IN VARCHAR2) IS
+    v_user_text VARCHAR2(300);
+    v_role_part VARCHAR2(180);
+  BEGIN
+    DEFAULT_VALUE('N', 'GLOBAL.JF_DIRTY');
+    DEFAULT_VALUE('', 'GLOBAL.JF_CORR_ID');
+    DEFAULT_VALUE('N', 'GLOBAL.JF_UI_TRACE');
+    init_trace(NAME_IN('GLOBAL.JF_UI_TRACE'));
+
+    BEGIN
+      jf_api.jf_session_api.get_session_context(
+        g_display_name,
+        g_roles,
+        g_region,
+        g_unit,
+        g_location,
+        g_nav_targets
+      );
+    EXCEPTION
+      WHEN OTHERS THEN
+        g_display_name := USER;
+        g_roles        := 'Restricted';
+        g_region       := 'Unknown';
+        g_unit         := '';
+        g_location     := '';
+        g_nav_targets  := '';
+        set_status(safe_error_message(SQLERRM));
+    END;
+
+    v_role_part := role_label(NVL(g_roles, NVL(g_display_name, USER)));
+    IF g_region IS NOT NULL THEN
+      v_user_text := v_role_part || ' - ' || INITCAP(g_region) || ' region';
+    ELSE
+      v_user_text := v_role_part;
+    END IF;
+
+    apply_shell_colors('CV');
+
+    BEGIN
+      SET_CUSTOM_PROPERTY('CTL.HDR', 1, 'TITLE', 'JusticeFlow');
+      SET_CUSTOM_PROPERTY('CTL.HDR', 1, 'USER_TEXT', SUBSTR(v_user_text, 1, 120));
+    EXCEPTION
+      WHEN OTHERS THEN
+        NULL;
+    END;
+
+    BEGIN
+      SET_CUSTOM_PROPERTY('CTL.NAV', 1, 'TITLE', '');
+      SET_CUSTOM_PROPERTY('CTL.NAV', 1, 'SUBTITLE', '');
+      SET_CUSTOM_PROPERTY('CTL.NAV', 1, 'FOOTER', 'Connected');
+    EXCEPTION
+      WHEN OTHERS THEN
+        NULL;
+    END;
+    build_nav(p_screen_code);
+
+    trace_line('FORM_START screen=' || NVL(p_screen_title, '?') ||
+               ' nav=' || NVL(p_screen_code, '?') ||
+               ' roles=' || NVL(g_roles, '-'));
+  END start_shell;
+
+  -- Marks the form dirty after a typed edit (called from the shared item triggers).
+  PROCEDURE mark_dirty IS
+  BEGIN
+    set_dirty('Y');
+  END mark_dirty;
+
+  -- Save / Discard / Cancel prompt. TRUE = carry on (nothing unsaved, saved, or discarded); FALSE = stay.
+  FUNCTION confirm_unsaved(p_ctx IN VARCHAR2) RETURN BOOLEAN IS
+    v_alert ALERT;
+    v_btn   NUMBER;
+    v_item  VARCHAR2(200);
+  BEGIN
+    DEFAULT_VALUE('N', 'GLOBAL.JF_DIRTY');
+    IF NAME_IN('GLOBAL.JF_DIRTY') <> 'Y' THEN
+      -- typed but not yet validated (the rail bean click does not move Forms focus): a CHANGED current record
+      -- on a data-entry item (not a filter/pager/search item) counts as unsaved
+      v_item := UPPER(NVL(NAME_IN('SYSTEM.CURSOR_ITEM'), ' '));
+      trace_line('DIRTY_PROBE item=' || v_item || ' rec=' || NAME_IN('SYSTEM.RECORD_STATUS') || ' val=' || SUBSTR(NAME_IN(v_item), 1, 30));
+      IF NAME_IN('SYSTEM.RECORD_STATUS') IN ('CHANGED', 'INSERT') AND NAME_IN(v_item) IS NOT NULL
+         AND GET_BLOCK_PROPERTY(NAME_IN('SYSTEM.CURSOR_BLOCK'), RECORDS_DISPLAYED) <= 1
+         AND INSTR(v_item, 'FILTER') = 0 AND INSTR(v_item, 'SEARCH') = 0 AND INSTR(v_item, 'FLT') = 0
+         AND INSTR(v_item, 'PAGE') = 0 AND INSTR(v_item, 'QUERY') = 0 AND INSTR(v_item, 'SORT') = 0
+         AND INSTR(v_item, 'FIND') = 0 THEN
+        set_dirty('Y');
+      ELSE
+        RETURN TRUE;
+      END IF;
+    END IF;
+    v_alert := FIND_ALERT('JF_DIRTY_ALERT');
+    IF ID_NULL(v_alert) THEN
+      set_status('You have unsaved changes. Save or Discard them first.');
+      trace_line('NAV_BLOCKED_DIRTY ' || p_ctx);
+      RETURN FALSE;
+    END IF;
+    trace_line('NAV_PROMPT ' || p_ctx);
+    SET_ALERT_PROPERTY(v_alert, ALERT_MESSAGE_TEXT, 'You have unsaved changes.');
+    SET_ALERT_BUTTON_PROPERTY(v_alert, ALERT_BUTTON1, LABEL, 'Save');
+    SET_ALERT_BUTTON_PROPERTY(v_alert, ALERT_BUTTON2, LABEL, 'Discard');
+    SET_ALERT_BUTTON_PROPERTY(v_alert, ALERT_BUTTON3, LABEL, 'Cancel');
+    v_btn := SHOW_ALERT(v_alert);
+    IF v_btn = ALERT_BUTTON1 THEN
+      BEGIN
+        EXECUTE_TRIGGER('APP_SAVE');
+      EXCEPTION
+        WHEN OTHERS THEN
+          NULL;
+      END;
+      IF NAME_IN('GLOBAL.JF_DIRTY') = 'Y' OR NOT FORM_SUCCESS THEN
+        trace_line('NAV_SAVE failed ' || p_ctx);
+        RETURN FALSE;
+      END IF;
+      trace_line('NAV_SAVE ok ' || p_ctx);
+      RETURN TRUE;
+    ELSIF v_btn = ALERT_BUTTON2 THEN
+      BEGIN
+        EXECUTE_TRIGGER('APP_DISCARD');
+      EXCEPTION
+        WHEN OTHERS THEN
+          NULL;
+      END;
+      set_dirty('N');
+      trace_line('NAV_DISCARD ' || p_ctx);
+      RETURN TRUE;
+    END IF;
+    trace_line('NAV_CANCEL ' || p_ctx);
+    RETURN FALSE;
+  END confirm_unsaved;
+
+  -- Sign Out: warn if dirty, end the database session, drop every app GLOBAL and block, leave the form.
+  PROCEDURE sign_out IS
+    v_status VARCHAR2(400);
+  BEGIN
+    IF NOT confirm_unsaved('SIGNOUT') THEN
+      RETURN;
+    END IF;
+    BEGIN
+      jf_api.jf_session_api.end_session(v_status);
+    EXCEPTION
+      WHEN OTHERS THEN
+        NULL;
+    END;
+    BEGIN
+      g_roles := NULL;
+    EXCEPTION
+      WHEN OTHERS THEN
+        NULL;
+    END;
+    BEGIN
+      ERASE('GLOBAL.JF_CORR_ID');
+    EXCEPTION
+      WHEN OTHERS THEN
+        NULL;
+    END;
+    BEGIN
+      ERASE('GLOBAL.JF_DIRTY');
+    EXCEPTION
+      WHEN OTHERS THEN
+        NULL;
+    END;
+    BEGIN
+      ERASE('GLOBAL.JF_UI_TRACE');
+    EXCEPTION
+      WHEN OTHERS THEN
+        NULL;
+    END;
+    BEGIN
+      CLEAR_FORM(NO_VALIDATE);
+    EXCEPTION
+      WHEN OTHERS THEN
+        NULL;
+    END;
+    trace_line('SIGNOUT_CLEARED');
+    EXIT_FORM(NO_VALIDATE);
+  END sign_out;
+
+  PROCEDURE route_nav_code(p_code IN VARCHAR2) IS
+    v_code   VARCHAR2(60) := UPPER(TRIM(NVL(p_code, '')));
+    v_target VARCHAR2(64) := screen_part(v_code, 3);
+  BEGIN
+    DEFAULT_VALUE('N', 'GLOBAL.JF_DIRTY');
+    IF v_target IS NULL THEN
+      set_status('Unknown navigation target: ' || NVL(p_code, '(blank)'));
+      trace_line('NAV_UNKNOWN code=' || v_code);
+      RETURN;
+    END IF;
+    IF NOT nav_allowed(v_code) THEN
+      set_status('That workspace is not available for your role.');
+      trace_line('NAV_DENIED code=' || v_code);
+      RETURN;
+    END IF;
+    IF NOT confirm_unsaved('NAV code=' || v_code) THEN
+      RETURN;
+    END IF;
+    trace_line('NAV_SWITCH target=' || v_target);
+    NEW_FORM(v_target);
+  EXCEPTION
+    WHEN OTHERS THEN
+      set_status(safe_error_message(SQLERRM));
+      trace_line('NAV_ERR ' || SQLERRM);
+  END route_nav_code;
+
+  PROCEDURE route_nav_label(p_label IN VARCHAR2) IS
+    v_code VARCHAR2(60) := code_for_label(p_label);
+  BEGIN
+    IF v_code IS NULL THEN
+      set_status('Unknown navigation target: ' || NVL(p_label, '(blank)'));
+      trace_line('NAV_UNKNOWN label=' || NVL(p_label, '-'));
+      RETURN;
+    END IF;
+    route_nav_code(v_code);
+  END route_nav_label;
+
+  -- Opens the selected queue item in the first workspace this role is offered for case-like work.
+  PROCEDURE route_open_item IS
+  BEGIN
+    IF nav_allowed('MY_CASES') THEN
+      route_nav_code('MY_CASES');
+    ELSIF nav_allowed('POLICE_RCC') THEN
+      route_nav_code('POLICE_RCC');
+    ELSIF nav_allowed('CROWN_INTAKE') THEN
+      route_nav_code('CROWN_INTAKE');
+    ELSIF nav_allowed('CROWN_REVIEW') THEN
+      route_nav_code('CROWN_REVIEW');
+    ELSIF nav_allowed('REGISTRY_FILE') THEN
+      route_nav_code('REGISTRY_FILE');
+    ELSIF nav_allowed('SCHEDULER') THEN
+      route_nav_code('SCHEDULER');
+    ELSIF nav_allowed('HEARING_OUTCOME') THEN
+      route_nav_code('HEARING_OUTCOME');
+    ELSE
+      set_status('There is no detail workspace for your role.');
+    END IF;
+  END route_open_item;
+
+  PROCEDURE handle_error IS
+    v_code NUMBER := ERROR_CODE;
+    v_text VARCHAR2(400) := ERROR_TEXT;
+  BEGIN
+    set_status('FRM-' || LPAD(TO_CHAR(v_code), 5, '0') || ': ' || SUBSTR(v_text, 1, 200));
+    trace_line('ERROR FRM-' || TO_CHAR(v_code) || ' ' || v_text);
+  EXCEPTION
+    WHEN OTHERS THEN
+      NULL;
+  END handle_error;
+
+  PROCEDURE handle_message IS
+    v_code NUMBER := MESSAGE_CODE;
+    v_text VARCHAR2(400) := MESSAGE_TEXT;
+  BEGIN
+    set_status(SUBSTR(v_text, 1, 240));
+    trace_line('MSG ' || TO_CHAR(v_code) || ' ' || v_text);
+  EXCEPTION
+    WHEN OTHERS THEN
+      NULL;
+  END handle_message;
+END jf_common;

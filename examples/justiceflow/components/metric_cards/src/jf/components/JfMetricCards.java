@@ -66,7 +66,9 @@ public class JfMetricCards extends VBean {
         if (!applyProperty(id, v)) {
             return super.setProperty(id, value);
         }
-        getAccessibleContext().setAccessibleDescription(painter.describe());
+        if (getAccessibleContext() != null) {
+            getAccessibleContext().setAccessibleDescription(painter.describe());
+        }
         repaint();
         return true;
     }

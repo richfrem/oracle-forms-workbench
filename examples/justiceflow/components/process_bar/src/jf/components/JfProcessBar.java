@@ -80,15 +80,29 @@ public class JfProcessBar extends VBean {
         } else if (STATES.equals(id)) {
             painter.setStates(v);
         } else if (SELECTED.equals(id)) {
-            painter.setSelected(v.trim().isEmpty() ? 0 : Integer.parseInt(v.trim()));
+            painter.setSelected(parseIntSafe(v, 0));
         } else if (FONT_SIZE.equals(id)) {
-            painter.setFont(new Font("BC Sans", Font.PLAIN, Integer.parseInt(v.trim())));
+            int size = Math.max(9, Math.min(24, parseIntSafe(v, 14)));
+            painter.setFont(new Font("BC Sans", Font.PLAIN, size));
         } else {
             return super.setProperty(id, value);
         }
-        getAccessibleContext().setAccessibleDescription(painter.describe());
+        if (getAccessibleContext() != null) {
+            getAccessibleContext().setAccessibleDescription(painter.describe());
+        }
         repaint();
         return true;
+    }
+
+    private static int parseIntSafe(String raw, int fallback) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return fallback;
+        }
+        try {
+            return Integer.parseInt(raw.trim());
+        } catch (NumberFormatException ex) {
+            return fallback;
+        }
     }
 
     /** Forms calls this for GET_CUSTOM_PROPERTY. */

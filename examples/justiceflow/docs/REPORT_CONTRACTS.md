@@ -173,3 +173,6 @@ A visible note "dry run - nothing is destroyed" belongs in the title block.
 ## 4. Verification
 
 `tests/wave7_report_dataset_tests.py` (run after deployment; `--list` prints names without a database).
+
+## 5. Layouts and live proof (Wave 7B)
+`reports/gen_reports.py` writes six flat-table XML layouts (`reports/xml/`); `reports/run_reports.py` creates a job as a named persona, claims it as JF_REPORT_SVC, renders via rwconverter/rwrun, and checks the PDF text: every claimed row printed, every DETAIL reference present, no reference that exists only in the other region, hash stored by `complete_job` equals the PDF sha256, `get_output_meta` denied to another persona, token reuse returns zero rows. Result: 6/6 (`$OFW_WORK_DIR/justiceflow/test-results/wave7/reports-result.json`). Not done: grouping, charts, colour states, page headers per group; the dataset counts depend on the live demo data.

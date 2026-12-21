@@ -113,14 +113,18 @@ def _t_referral_inbox() -> Tuple[bool, str]:
     pos = ok(
         "JF_N_REGISTRY",
         f"""DECLARE
-             v_t NUMBER; v_c NUMBER; v_rc NUMBER; v_found PLS_INTEGER := 0;
+             v_t NUMBER; v_c NUMBER; v_rc NUMBER; v_found PLS_INTEGER := 0; v_pg PLS_INTEGER := 1;
              a NUMT; b NUMT; d NUMT; e NUMT; g NUMT; s VCT; r VCT; n VCT;
            BEGIN
-             WSAPI.list_referral_inbox(1, 25, v_t, v_c, a, b, d, s, r, e, n, g);
-             FOR i IN 1..v_c LOOP
-               IF a(i) = 1 AND b(i) = 1 AND s(i) IS NOT NULL AND e(i) = 1 AND r(i) LIKE '____-__-__ __:__ %' THEN v_found := 1; END IF;
+             LOOP
+               WSAPI.list_referral_inbox(v_pg, 100, v_t, v_c, a, b, d, s, r, e, n, g);
+               FOR i IN 1..v_c LOOP
+                 IF a(i) = 1 AND b(i) = 1 AND s(i) IS NOT NULL AND e(i) = 1 AND r(i) LIKE '____-__-__ __:__ %' THEN v_found := 1; END IF;
+               END LOOP;
+               EXIT WHEN v_pg * 100 >= v_t OR v_c = 0;
+               v_pg := v_pg + 1;
              END LOOP;
-             IF v_t = {exp_n} AND v_found = 1 THEN DBMS_OUTPUT.PUT_LINE('OK:total=' || v_t || ' first_at=' || r(1));
+             IF v_t = {exp_n} AND v_found = 1 THEN DBMS_OUTPUT.PUT_LINE('OK:total=' || v_t);
              ELSE DBMS_OUTPUT.PUT_LINE('BAD:total=' || v_t || ' found=' || v_found); END IF;
            END;
            /""",
@@ -454,7 +458,7 @@ def _t_open_slots() -> Tuple[bool, str]:
         "JF_N_COURT_CLERK",
         """DECLARE v_c NUMBER; st VCT; sl VCT;
            BEGIN
-             WSAPI.list_open_slots(1, DATE '2026-12-30', 30, v_c, st, sl);
+             WSAPI.list_open_slots(1, DATE '2027-06-30', 30, v_c, st, sl);  -- a day outside every availability window (sql/21 covers to 2027-03-12)
              IF v_c = 0 THEN DBMS_OUTPUT.PUT_LINE('OK:no_availability_row_no_slots'); ELSE DBMS_OUTPUT.PUT_LINE('BAD:' || v_c); END IF;
            END;
            /""",
@@ -557,15 +561,20 @@ _DOCS_DECL = "v_t NUMBER; v_c NUMBER; id NUMT; ve NUMT; sz NUMT; rv NUMT; co VCT
 @test("w6_documents_page", ["JF-SEC-003", "JF-SEC-004", "JF-SEC-005", "JF-DOC-001", "JF-UI-001"])
 def _t_documents() -> Tuple[bool, str]:
     # Seed: unit 1 owns 17 non-sealed police documents (fixtures 1..20 except 5, 8 and 19); unit 4 owns fixture 8 only.
-    call = "WSAPI.list_documents_page(1, 100, v_t, v_c, id, co, ca, ti, ve, nm, sz, up, rv);"
+    # Fixtures are the oldest rows; the demo dataset adds newer ones, so walk every page (no assumption about the first page).
+    call = "WSAPI.list_documents_page(v_pg, 100, v_t, v_c, id, co, ca, ti, ve, nm, sz, up, rv);"
     pos = ok(
         "JF_N_POL_A",
-        f"""DECLARE {_DOCS_DECL} v_hit PLS_INTEGER := 0; v_bad PLS_INTEGER := 0;
+        f"""DECLARE {_DOCS_DECL} v_hit PLS_INTEGER := 0; v_bad PLS_INTEGER := 0; v_pg PLS_INTEGER := 1;
             BEGIN
+              LOOP
               {call}
               FOR i IN 1..v_c LOOP
                 IF id(i) = 1 AND co(i) = 'JF-DEMO-001' AND ca(i) = 'EVIDENCE_SUMMARY' AND nm(i) LIKE 'demo_001_v%.pdf' AND sz(i) > 0 AND ve(i) >= 1 THEN v_hit := 1; END IF;
                 IF ti(i) = 'P4' OR co(i) = 'JF-DEMO-008' THEN v_bad := 1; END IF;
+              END LOOP;
+              EXIT WHEN v_pg * 100 >= v_t OR v_c = 0;
+              v_pg := v_pg + 1;
               END LOOP;
               IF v_t >= 17 AND v_hit = 1 AND v_bad = 0 THEN DBMS_OUTPUT.PUT_LINE('OK:total=' || v_t); ELSE DBMS_OUTPUT.PUT_LINE('BAD:' || v_t || '/' || v_hit || '/' || v_bad); END IF;
             END;
@@ -573,7 +582,7 @@ def _t_documents() -> Tuple[bool, str]:
     )
     cross = ok(
         "JF_C_POL_A",
-        f"""DECLARE {_DOCS_DECL} v_bad PLS_INTEGER := 0;
+        f"""DECLARE {_DOCS_DECL} v_bad PLS_INTEGER := 0; v_pg PLS_INTEGER := 1;
             BEGIN
               {call}
               FOR i IN 1..v_c LOOP IF id(i) BETWEEN 1 AND 20 AND id(i) != 8 THEN v_bad := 1; END IF; END LOOP;
@@ -582,17 +591,21 @@ def _t_documents() -> Tuple[bool, str]:
             /""",
     )
     # Sealed (P4) fixture JF-DEMO-005: hidden from same-region counsel without a grant, visible with the active grant.
-    sealed_block = f"""DECLARE {_DOCS_DECL} v_hit PLS_INTEGER := 0;
+    sealed_block = f"""DECLARE {_DOCS_DECL} v_hit PLS_INTEGER := 0; v_pg PLS_INTEGER := 1;
                        BEGIN
+                         LOOP
                          {call}
                          FOR i IN 1..v_c LOOP IF co(i) = 'JF-DEMO-005' THEN v_hit := 1; END IF; END LOOP;
+                         EXIT WHEN v_pg * 100 >= v_t OR v_c = 0;
+                         v_pg := v_pg + 1;
+                         END LOOP;
                          IF v_hit = %d THEN DBMS_OUTPUT.PUT_LINE('OK:sealed_visible=' || v_hit); ELSE DBMS_OUTPUT.PUT_LINE('BAD:sealed_visible=' || v_hit); END IF;
                        END;
                        /"""
     sealed_hidden = ok("JF_N_CROWN_B", sealed_block % 0)
     sealed_seen = ok("JF_N_SEALED_COUNSEL", sealed_block % 1)
     wrong = [
-        denied(u, f"DECLARE {_DOCS_DECL} BEGIN {call} END;\n/")
+        denied(u, f"DECLARE {_DOCS_DECL} v_pg PLS_INTEGER := 1; BEGIN {call} END;\n/")
         for u in ("JF_N_REGISTRY", "JF_N_ACCESS_ADMIN_A", "JF_N_INTAKE", "JF_N_AUDITOR")
     ]
     return all_ok(pos, cross, sealed_hidden, sealed_seen, *wrong)

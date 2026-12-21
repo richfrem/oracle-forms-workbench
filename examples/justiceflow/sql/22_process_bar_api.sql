@@ -131,7 +131,9 @@ CREATE OR REPLACE PACKAGE BODY jf_api.jf_process_api AS
         s2 := CASE v_as WHEN 'WAITING_INFORMATION' THEN 'waiting' WHEN 'REVIEW_REQUIRED' THEN 'done' WHEN 'FINALIZED' THEN 'done' ELSE 'current' END;
         -- a release row that cites a supervisory review is the recorded milestone for that review
         -- (supervisory_review_id is rarely populated in practice, so a release row past DRAFT is also the approval milestone)
-        s3 := CASE WHEN v_srev IS NOT NULL OR v_as = 'FINALIZED' OR v_rl IN ('APPROVED', 'RELEASED', 'AMENDMENT_PENDING', 'SUPERSEDED') THEN 'done'
+        -- a FINALIZED assessment alone is NOT a review record (E2/ISS-051): without a milestone the stage is unknown
+        s3 := CASE WHEN v_srev IS NOT NULL OR v_rl IN ('APPROVED', 'RELEASED', 'AMENDMENT_PENDING', 'SUPERSEDED') THEN 'done'
+                   WHEN v_as = 'FINALIZED' THEN 'unknown'
                    WHEN v_as = 'REVIEW_REQUIRED' THEN 'current' WHEN v_as = 'REVISION_REQUIRED' THEN 'waiting' ELSE 'todo' END;
       END IF;
       s4 := CASE v_rl WHEN 'RELEASED' THEN 'done' WHEN 'AMENDMENT_PENDING' THEN 'waiting' WHEN 'SUPERSEDED' THEN 'unknown'
@@ -192,7 +194,7 @@ CREATE OR REPLACE PACKAGE BODY jf_api.jf_process_api AS
       s3 := CASE WHEN n_sched > 0 THEN 'done' WHEN n_req > 0 THEN 'current'
                  WHEN v_fs IN ('REGISTERED', 'PRE_HEARING') THEN 'current' ELSE 'todo' END;
       s4 := CASE WHEN n_open_adj > 0 THEN 'waiting'
-                 WHEN n_h = 0 THEN 'todo'
+                 WHEN n_sched = 0 THEN 'todo'   -- REQUESTED-only hearings are not yet scheduled (E1)
                  WHEN v_fs IN ('DISPOSITION_RECORDED') AND n_comp > 0 THEN 'done'
                  ELSE 'current' END;
       s5 := CASE v_fs WHEN 'DISPOSITION_RECORDED' THEN 'done' ELSE 'todo' END;

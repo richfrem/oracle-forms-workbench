@@ -268,7 +268,10 @@ def interact(spec, shot_prefix):
                 notes.append(what + ": " + robot(["click", str(minx + dx), str(miny + dy)]))
                 time.sleep(2.5)
         elif tag in ("calendar_cycle", "calendar_view_only"):
-            drive_calendar(tag, minx, miny, notes)
+            try:
+                drive_calendar(tag, minx, miny, notes)
+            except RuntimeError as exc:   # safety abort: the judge fails the run because the cycle is incomplete
+                notes.append(str(exc))
         elif tag == "nav_keyboard":
             notes.append("focus: keyboard only (Alt+W, N = Workspaces > Navigation rail, then Down/Enter)")
             notes.append(robot(["chord", "VK_ALT", "VK_W"]))
@@ -338,6 +341,12 @@ def drive_calendar(tag, minx, miny, notes):
         notes.append(robot(["click", str(cx), str(cal_y(miny, m))]))
         wait_for(lambda t: expect in t, 12)
 
+    def last_id(marker, after):
+        """Last number following `marker` (and `after`) in the form trace, or None."""
+        import re as _re
+        hits = _re.findall(_re.escape(marker) + r".*?" + _re.escape(after) + r"(\d+)", trace())
+        return hits[-1] if hits else None
+
     def type_reason():
         notes.append(robot(["click", str(minx + CAL_REASON_DX), str(miny + CAL_REASON_DY)]))
         notes.append(robot(["key", "VK_T", "VK_E", "VK_S", "VK_T"]))
@@ -354,12 +363,22 @@ def drive_calendar(tag, minx, miny, notes):
     click_time(a_min, f"CALENDAR_TIME_CHOSEN {TODAY_PREFIX}")
     press(CAL_BOOK_DX, CAL_BOOK_DY, "CALENDAR_BOOK hearing=")
     time.sleep(2.0)
+    made = last_id("CALENDAR_BOOK hearing=", "booking=")
+    notes.append(f"booking created by the test: {made}")
     click_time(a_min, "CALENDAR_BOOKING_PICKED")
+    if last_id("CALENDAR_BOOKING_PICKED ", "") != made:
+        # safety: never move or cancel anything but the booking this test created (a misclick can land on a seed booking)
+        notes.append(f"ABORT: click picked booking {last_id('CALENDAR_BOOKING_PICKED ', '')}, not {made}; nothing moved")
+        raise RuntimeError("calendar_cycle clicked the wrong booking; aborted before move/cancel")
     click_time(b_min, f"CALENDAR_TIME_CHOSEN {TODAY_PREFIX}{hhmm(b_min)}")
     type_reason()
     press(CAL_MOVE_DX, CAL_BOOK_DY, "CALENDAR_MOVE booking=")
     time.sleep(2.0)
+    moved_to = last_id("CALENDAR_MOVE booking=", "new=")
     click_time(b_min, "CALENDAR_BOOKING_PICKED")
+    if last_id("CALENDAR_BOOKING_PICKED ", "") != moved_to:
+        notes.append(f"ABORT: click picked booking {last_id('CALENDAR_BOOKING_PICKED ', '')}, not {moved_to}; nothing cancelled")
+        raise RuntimeError("calendar_cycle clicked the wrong booking; aborted before cancel")
     type_reason()
     press(CAL_CANCEL_DX, CAL_BOOK_DY, "CALENDAR_CANCEL booking=")
     time.sleep(2.0)

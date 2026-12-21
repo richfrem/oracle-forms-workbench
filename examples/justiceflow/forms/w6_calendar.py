@@ -657,7 +657,7 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
           v_s := TO_DATE(REPLACE(REPLACE(SUBSTR(:CTL.OPEN_SLOT, 1, 16), 'T', ' '), 'Z', ''), 'YYYY-MM-DD HH24:MI');
           v_e := v_s + :UNSCH.DURATION / 1440;
           jf_api.jf_schedule_api.reserve_slot(:UNSCH.HEARING_ID, v_room, v_s, v_e, NULL, v_bk);
-          jf_common.trace_line('CALENDAR_BOOK hearing=' || TO_CHAR(:UNSCH.HEARING_ID) || ' room=' || TO_CHAR(v_room));
+          jf_common.trace_line('CALENDAR_BOOK hearing=' || TO_CHAR(:UNSCH.HEARING_ID) || ' room=' || TO_CHAR(v_room) || ' booking=' || TO_CHAR(v_bk));
           commit_now('Booked ' || :UNSCH.FILE_REF || ' at ' || :CTL.CHOSEN_TXT || '.');
           load_unsch(NVL(TO_NUMBER(:CTL.PAGE_NO_U), 1));
           load_docket;
@@ -697,7 +697,7 @@ def build(theme_vas: List[ET.Element]) -> ET.Element:
           v_e := v_s + v_dur / 1440;
           jf_api.jf_schedule_api.reschedule_slot(:DOCKET.BOOKING_ID, :DOCKET.BOOKING_VER, v_s, v_e,
                                                  TRIM(:CTL.REASON), v_new);
-          jf_common.trace_line('CALENDAR_MOVE booking=' || TO_CHAR(:DOCKET.BOOKING_ID));
+          jf_common.trace_line('CALENDAR_MOVE booking=' || TO_CHAR(:DOCKET.BOOKING_ID) || ' new=' || TO_CHAR(v_new));
           commit_now('Moved ' || :DOCKET.FILE_REF || ' to ' || :CTL.CHOSEN_TXT || '.');
           :CTL.REASON := NULL;
           load_docket;

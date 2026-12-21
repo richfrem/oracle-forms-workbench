@@ -1,0 +1,46 @@
+{
+  "schema_version": "1",
+  "status": "FINAL",
+  "wave": "6.5",
+  "checkpoint_id": "wave-6.5-final",
+  "written_at": "2026-12-21 (machine clock)",
+  "written_by": "claude-code (Sonnet 5.5)",
+  "git": {
+    "branch": "feat/justiceflow-app",
+    "base_commit": "46f09ef",
+    "pushed": false,
+    "skills_commit": "see git log (separate from JusticeFlow docs commit)"
+  },
+  "verification": {
+    "building-oracle-forms-apps": "102 OK",
+    "building-forms-java-components": "4 OK",
+    "testing-oracle-forms-apps": "29 OK",
+    "audit_skill": "PASS x4 (size warnings)",
+    "check_skill_map": "OK"
+  },
+  "work_orders": {
+    "65A": "done",
+    "65B": "done",
+    "65C": "done (desktop factor NOT verified)",
+    "65D": "done (hook not installed)",
+    "65E": "done (guidance unproven until Wave 7B)"
+  },
+  "neon_changes": "5 files reviewed and integrated; process-bar template compiled",
+  "active_minutes_w0_w6": 389.8,
+  "not_done": [
+    "SB-002 patch ownership check",
+    "evals routing cases",
+    "apply persona_check to JusticeFlow personas",
+    "desktop calibration screenshots"
+  ],
+  "pending_owner_decisions": [
+    "delete .env.bak-* files",
+    "install safe_exec hook",
+    "python shim / pyyaml",
+    "desktop screenshot calibration",
+    "hearing codes",
+    "ADR-014 sufficiency"
+  ],
+  "owner_accepted": [],
+  "next": "Wave 7 in a fresh session: examples/justiceflow/docs/wave-summaries/HANDOFF-wave-7.md"
+}

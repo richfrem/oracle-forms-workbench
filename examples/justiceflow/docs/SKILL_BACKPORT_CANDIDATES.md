@@ -17,3 +17,8 @@ Owner asked (2026-12-20) that recurring unsafe patterns be recorded as workbench
 - **Pattern:** a patch file was built by copying from a later part of an older file and silently reinstalled stale bodies of other packages (ISS-042).
 - **Convention:** each patch file creates only the objects named in its header; a deterministic check (grep CREATE OR REPLACE PACKAGE names per file vs header) and a marker test per critical procedure (e.g. replay_check present in certify_submit) run in the orchestrated regression.
 - **Skill targets:** building-oracle-forms-apps (database patch convention), testing-oracle-forms-apps.
+
+## Status after Wave 6.5 (2026-12-21)
+- SB-001 backported: `building-oracle-forms-apps/scripts/safe_exec.py` + tests; convention in `references/orchestration-and-recovery.md`. Hook not installed (owner decision).
+- SB-002 NOT yet backported (patch-file ownership check): Wave 9.
+- Also backported: workorder.py, layout_lint.py, display_env.py, persona_check.py, slice_gate.py, check_ui_design.py, component_catalogue.py, UI design standard references. See `docs/wave-summaries/SUMMARY-wave-6.5.md`.

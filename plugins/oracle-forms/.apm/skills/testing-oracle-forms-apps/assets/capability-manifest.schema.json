@@ -267,6 +267,16 @@
        "report",
        "integration"
       ]
+     },
+     "mode": {
+      "enum": [
+       "api",
+       "ui",
+       "persona_api",
+       "persona_ui",
+       "owner"
+      ],
+      "description": "how the evidence was produced; persona_api cannot prove a screen surface; owner acceptance is recorded only in capability.owner_acceptance"
      }
     }
    }

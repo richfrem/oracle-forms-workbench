@@ -81,3 +81,9 @@ Label every UI claim in the report:
 | independent | Confirmed through a second path that shares no code with the one under test |
 
 Never present smoke or asserts as independent.
+
+## Execution feedback for long headless runs
+- **Enforced termination.** Run long suites through `scripts/run_with_deadline.py --max-seconds N [--stall-seconds M] -- COMMAND`; at the deadline, or when no output arrives for M seconds, the whole process group is terminated (exit 124 deadline, 125 stalled). A hung FSAL session must not hold the run for the unattended timeout.
+- **Incremental progress.** Each output line is echoed immediately with an elapsed timestamp; suites should print one line per check as it finishes (a 20-minute run that writes its log only at the end gives no signal).
+- **Stop rules.** A targeted run that fails with no isolated cause is a full-regression trigger; do not retry the same failing run more than once without a change.
+

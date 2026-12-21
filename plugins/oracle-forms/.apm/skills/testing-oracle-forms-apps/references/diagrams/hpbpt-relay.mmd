@@ -1,0 +1,17 @@
+sequenceDiagram
+  participant K as Coordinator (deterministic)
+  participant P as Persona: police
+  participant W as Persona: Crown
+  participant T as Persona: court
+  participant V as Independent verifier (read-only)
+  K->>K: case, correlation id, expected outcome per stage (acceptance contract)
+  K->>P: objective + own tools only
+  P->>P: observe state, choose actions, submit referral
+  K->>V: verify police outcome and visibility
+  P-->>W: correlation id via the authorized hand-off only
+  W->>W: observe state, assess, release
+  K->>V: verify Crown outcome and visibility
+  W-->>T: correlation id via the authorized hand-off only
+  T->>T: observe state, register, schedule
+  K->>V: verify court outcome and visibility
+  K->>K: cross-role consistency, adjudicate findings

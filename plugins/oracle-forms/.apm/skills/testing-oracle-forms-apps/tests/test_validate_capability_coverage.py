@@ -82,6 +82,14 @@ class T(unittest.TestCase):
             m["capabilities"][0]["declared_status"] = "VERIFIED"; json.dump(m, open(p, "w"))
             self.assertEqual(v.main([p, "--json"]), 1)
 
+    def test_api_persona_cannot_prove_screen_surface(self):
+        m = base()
+        m["links"].append({"capability": "CAP-A", "test": "t_ui", "strength": "independent", "layer": "L5", "mode": "persona_api", "surface": "form"})
+        m["evidence"].append({"test": "t_ui", "commit": "c1", "result": "pass"})
+        e, w, o = v.validate(m)
+        self.assertTrue(any(x.startswith("V13") for x in w))
+        self.assertEqual(o["CAP-A"]["status"], "PARTIAL")
+
 
 if __name__ == "__main__":
     unittest.main()

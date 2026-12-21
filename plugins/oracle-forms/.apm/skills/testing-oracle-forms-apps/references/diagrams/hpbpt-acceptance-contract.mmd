@@ -1,0 +1,18 @@
+flowchart TB
+  AC[(Business acceptance contract<br/>Given / When / Then, implementation-independent<br/>actors, authorization, preconditions, expected outcomes)]
+  AC --> D[Deterministic execution<br/>scripted steps, fixed path]
+  AC --> GN[Generative execution<br/>persona chooses any legitimate path within its role]
+  AC --> H[Multi-role hand-off simulation<br/>shared correlation id]
+  D --> OV[Independent outcome verifier<br/>same contract, read-only route]
+  GN --> OV
+  H --> OV
+  subgraph EQ[Legacy-to-modern equivalence]
+    L[Legacy system run] --> CMP{Compare outcomes<br/>against the contract}
+    N[Modern system run] --> CMP
+  end
+  AC --> L
+  AC --> N
+  CMP -->|equivalent| OK[Recorded equivalent]
+  CMP -->|differs| CL[Classify: intended change, legacy defect, modern defect, missing]
+  OV -->|new defect| RG[Deterministic regression scenario added to the contract set]
+  RG --> AC

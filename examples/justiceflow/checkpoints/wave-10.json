@@ -1,6 +1,6 @@
 {
  "wave": "10",
- "status": "IN_PROGRESS: Claude review drafted; ChatGPT review pending; owner approval pending",
+ "status": "IN_PROGRESS: Claude and ChatGPT reviews received and compared; consolidation proposal awaiting owner decisions",
  "started": "2026-12-21",
  "base": "af4ee61",
  "owner_decisions": {
@@ -18,11 +18,12 @@
   "docs/wave10/SKILL-GAP-ANALYSIS.md": "draft",
   "docs/wave10/CAPABILITY-COMPLETENESS-METHODOLOGY.md": "draft",
   "docs/wave10/LEGACY-ANALYSIS-AND-REPLATFORMING-IMPROVEMENTS.md": "draft, generic; legacy repo not opened",
-  "docs/wave10/SKILL-IMPROVEMENT-BACKLOG.json": "draft, 35 items, 8 areas; awaiting ChatGPT review before consolidation",
+  "docs/wave10/SKILL-IMPROVEMENT-BACKLOG.json": "draft, 43 items",
   "docs/wave10/CHATGPT-REVIEW-PROMPT.md": "ready for owner",
   "docs/wave10/TRACEABILITY-AND-TEST-STRATEGY-INVESTIGATION.md": "draft (addendum: 64-reference classification, 8-level claims, validator proposal, change-aware testing)",
   "docs/wave10/coverage-manifest.schema.json": "proposal only (not in any skill)",
-  "docs/wave10/unresolved-test-references.csv": "64 rows, static classification"
+  "docs/wave10/unresolved-test-references.csv": "64 rows, static classification",
+  "docs/wave10/CONSOLIDATION-CLAUDE-AND-CHATGPT.md": "proposal"
  },
  "constraints": [
   "no source skill modified",
@@ -31,5 +32,9 @@
  ],
  "tests_run": "none this wave (owner: no further 20 minute run); figures cited come from the 7B final gate",
  "owner_acceptance": "none claimed",
- "next": "owner runs ChatGPT review; consolidate; owner approval; then implement"
+ "next": "owner decides section 7 of the consolidation; then implement in waves A-H",
+ "known_stale_docs": [
+  "checkpoints/wave-7b.json remote/regression/process_bar_forms blocks",
+  "docs/AGENCY_WORKFLOW_STATE_MAP.md final section (owner approval to fix requested)"
+ ]
 }

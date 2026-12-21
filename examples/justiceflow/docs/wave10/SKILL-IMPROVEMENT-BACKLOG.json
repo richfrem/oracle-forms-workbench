@@ -23,7 +23,10 @@
    "expected_benefit": "UI gaps show up as PARTIAL instead of VERIFIED",
    "kind": "demonstrated",
    "affected_skill": "testing-oracle-forms-apps",
-   "area": "capability_completeness"
+   "area": "capability_completeness",
+   "sources": [
+    "claude"
+   ]
   },
   {
    "id": "SIB-002",
@@ -43,7 +46,10 @@
    "expected_benefit": "launch-only runs stop inflating proof counts",
    "kind": "demonstrated",
    "affected_skill": "testing-oracle-forms-apps",
-   "area": "testing_methodology"
+   "area": "testing_methodology",
+   "sources": [
+    "claude"
+   ]
   },
   {
    "id": "SIB-003",
@@ -63,7 +69,10 @@
    "expected_benefit": "phantom tests fail fast",
    "kind": "demonstrated",
    "affected_skill": "testing-oracle-forms-apps",
-   "area": "testing_methodology"
+   "area": "testing_methodology",
+   "sources": [
+    "claude"
+   ]
   },
   {
    "id": "SIB-004",
@@ -83,7 +92,10 @@
    "expected_benefit": "persona results are trustworthy",
    "kind": "demonstrated",
    "affected_skill": "testing-oracle-forms-apps",
-   "area": "testing_methodology"
+   "area": "testing_methodology",
+   "sources": [
+    "claude"
+   ]
   },
   {
    "id": "SIB-005",
@@ -103,7 +115,10 @@
    "expected_benefit": "UI tests cannot corrupt seed data",
    "kind": "demonstrated",
    "affected_skill": "testing-oracle-forms-apps",
-   "area": "testing_methodology"
+   "area": "testing_methodology",
+   "sources": [
+    "claude"
+   ]
   },
   {
    "id": "SIB-006",
@@ -123,7 +138,10 @@
    "expected_benefit": "reruns stay green when data changes",
    "kind": "demonstrated",
    "affected_skill": "testing-oracle-forms-apps",
-   "area": "testing_methodology"
+   "area": "testing_methodology",
+   "sources": [
+    "claude"
+   ]
   },
   {
    "id": "SIB-007",
@@ -144,7 +162,10 @@
    "expected_benefit": "no credential exposure to agents",
    "kind": "demonstrated",
    "affected_skill": "testing-oracle-forms-apps",
-   "area": "testing_methodology"
+   "area": "testing_methodology",
+   "sources": [
+    "claude"
+   ]
   },
   {
    "id": "SIB-008",
@@ -164,7 +185,10 @@
    "expected_benefit": "missing screens found before build ends",
    "kind": "demonstrated",
    "affected_skill": "building-oracle-forms-apps",
-   "area": "capability_completeness"
+   "area": "capability_completeness",
+   "sources": [
+    "claude"
+   ]
   },
   {
    "id": "SIB-009",
@@ -184,7 +208,10 @@
    "expected_benefit": "stage visualisation built once, consistently",
    "kind": "demonstrated",
    "affected_skill": "building-oracle-forms-apps",
-   "area": "building_maintaining"
+   "area": "building_maintaining",
+   "sources": [
+    "claude"
+   ]
   },
   {
    "id": "SIB-010",
@@ -204,7 +231,10 @@
    "expected_benefit": "stale package bodies not reinstalled",
    "kind": "demonstrated",
    "affected_skill": "building-oracle-forms-apps",
-   "area": "building_maintaining"
+   "area": "building_maintaining",
+   "sources": [
+    "claude"
+   ]
   },
   {
    "id": "SIB-011",
@@ -224,7 +254,10 @@
    "expected_benefit": "fewer false defect reports",
    "kind": "demonstrated",
    "affected_skill": "building-oracle-forms-apps",
-   "area": "building_maintaining"
+   "area": "building_maintaining",
+   "sources": [
+    "claude"
+   ]
   },
   {
    "id": "SIB-012",
@@ -244,7 +277,10 @@
    "expected_benefit": "clipping caught without owner screenshots",
    "kind": "demonstrated",
    "affected_skill": "building-oracle-forms-apps",
-   "area": "tooling_assets"
+   "area": "tooling_assets",
+   "sources": [
+    "claude"
+   ]
   },
   {
    "id": "SIB-013",
@@ -265,7 +301,10 @@
    "expected_benefit": "safe deletes enforced",
    "kind": "demonstrated",
    "affected_skill": "building-oracle-forms-apps",
-   "area": "tooling_assets"
+   "area": "tooling_assets",
+   "sources": [
+    "claude"
+   ]
   },
   {
    "id": "SIB-014",
@@ -286,7 +325,10 @@
    "expected_benefit": "unhandled events found by a check",
    "kind": "demonstrated",
    "affected_skill": "building-forms-java-components",
-   "area": "building_maintaining"
+   "area": "building_maintaining",
+   "sources": [
+    "claude"
+   ]
   },
   {
    "id": "SIB-015",
@@ -308,7 +350,10 @@
    "expected_benefit": "fewer local forks of a bean",
    "kind": "demonstrated",
    "affected_skill": "building-forms-java-components",
-   "area": "building_maintaining"
+   "area": "building_maintaining",
+   "sources": [
+    "claude"
+   ]
   },
   {
    "id": "SIB-016",
@@ -328,7 +373,10 @@
    "expected_benefit": "faster, repeatable headless click tests",
    "kind": "demonstrated",
    "affected_skill": "compiling-and-running-oracle-forms",
-   "area": "tooling_assets"
+   "area": "tooling_assets",
+   "sources": [
+    "claude"
+   ]
   },
   {
    "id": "SIB-017",
@@ -349,7 +397,10 @@
    "expected_benefit": "signed restrictions enforced where data changes",
    "kind": "demonstrated",
    "affected_skill": "working-with-oracle-database-objects",
-   "area": "rule_extraction"
+   "area": "rule_extraction",
+   "sources": [
+    "claude"
+   ]
   },
   {
    "id": "SIB-018",
@@ -370,7 +421,10 @@
    "expected_benefit": "consistent safe subagents",
    "kind": "demonstrated",
    "affected_skill": "authoring-subagents",
-   "area": "cost_orchestration"
+   "area": "cost_orchestration",
+   "sources": [
+    "claude"
+   ]
   },
   {
    "id": "SIB-019",
@@ -391,7 +445,10 @@
    "expected_benefit": "claims match evidence",
    "kind": "demonstrated",
    "affected_skill": "testing-oracle-forms-apps",
-   "area": "capability_completeness"
+   "area": "capability_completeness",
+   "sources": [
+    "claude"
+   ]
   },
   {
    "id": "SIB-020",
@@ -412,7 +469,10 @@
    "expected_benefit": "screen behaviour appears in legacy analysis",
    "kind": "hypothesis",
    "affected_skill": "legacy analysis (owner skills, not opened)",
-   "area": "reverse_engineering"
+   "area": "reverse_engineering",
+   "sources": [
+    "claude"
+   ]
   },
   {
    "id": "SIB-021",
@@ -433,7 +493,10 @@
    "validation": "schema validates fixtures; manifest generated from JusticeFlow reproduces the 64-row classification",
    "test": "schema validates fixtures; manifest generated from JusticeFlow reproduces the 64-row classification",
    "kind": "demonstrated",
-   "area": "capability_completeness"
+   "area": "capability_completeness",
+   "sources": [
+    "claude"
+   ]
   },
   {
    "id": "SIB-022",
@@ -453,7 +516,10 @@
    "validation": "fixture pairs per check; run on JusticeFlow and confirm it flags XCTX-008 and SEC-013",
    "test": "fixture pairs per check; run on JusticeFlow and confirm it flags XCTX-008 and SEC-013",
    "kind": "demonstrated",
-   "area": "capability_completeness"
+   "area": "capability_completeness",
+   "sources": [
+    "claude"
+   ]
   },
   {
    "id": "SIB-023",
@@ -474,7 +540,10 @@
    "validation": "validator V05 fixture",
    "test": "validator V05 fixture",
    "kind": "demonstrated",
-   "area": "testing_methodology"
+   "area": "testing_methodology",
+   "sources": [
+    "claude"
+   ]
   },
   {
    "id": "SIB-024",
@@ -494,7 +563,10 @@
    "validation": "doc lint for bare 'verified' in generated summaries",
    "test": "doc lint for bare 'verified' in generated summaries",
    "kind": "demonstrated",
-   "area": "capability_completeness"
+   "area": "capability_completeness",
+   "sources": [
+    "claude"
+   ]
   },
   {
    "id": "SIB-025",
@@ -514,7 +586,10 @@
    "validation": "replay past changes and compare selected vs failing tests; no known failure missed",
    "test": "replay past changes and compare selected vs failing tests; no known failure missed",
    "kind": "hypothesis",
-   "area": "cost_orchestration"
+   "area": "cost_orchestration",
+   "sources": [
+    "claude"
+   ]
   },
   {
    "id": "SIB-026",
@@ -534,7 +609,10 @@
    "validation": "ledger schema check",
    "test": "ledger schema check",
    "kind": "demonstrated",
-   "area": "cost_orchestration"
+   "area": "cost_orchestration",
+   "sources": [
+    "claude"
+   ]
   },
   {
    "id": "SIB-027",
@@ -554,7 +632,10 @@
    "validation": "trigger lint maps changed paths to required tier",
    "test": "trigger lint maps changed paths to required tier",
    "kind": "demonstrated",
-   "area": "cost_orchestration"
+   "area": "cost_orchestration",
+   "sources": [
+    "claude"
+   ]
   },
   {
    "id": "SIB-028",
@@ -574,7 +655,10 @@
    "validation": "pilot on one workspace; compare findings with deterministic run",
    "test": "pilot on one workspace; compare findings with deterministic run",
    "kind": "hypothesis",
-   "area": "testing_methodology"
+   "area": "testing_methodology",
+   "sources": [
+    "claude"
+   ]
   },
   {
    "id": "SIB-029",
@@ -596,7 +680,10 @@
    "test": "fixture with a deliberately stale package and jar is reported",
    "kind": "demonstrated",
    "area": "building_maintaining",
-   "consolidation_note": "Consolidate with SIB-010 (patch ownership); one maintenance standard."
+   "consolidation_note": "Consolidate with SIB-010 (patch ownership); one maintenance standard.",
+   "sources": [
+    "claude"
+   ]
   },
   {
    "id": "SIB-030",
@@ -618,7 +705,10 @@
    "test": "validator flags a rule whose artifact path is missing or enforced_at is empty",
    "kind": "demonstrated",
    "area": "rule_extraction",
-   "consolidation_note": "Same record format should be used by legacy rule extraction (SIB-020, SIB-031). Consolidate with SIB-017."
+   "consolidation_note": "Same record format should be used by legacy rule extraction (SIB-020, SIB-031). Consolidate with SIB-017.",
+   "sources": [
+    "claude"
+   ]
   },
   {
    "id": "SIB-031",
@@ -640,7 +730,10 @@
    "test": "extracted graph for JusticeFlow matches hand-checked sample; adding a call changes the edge set",
    "kind": "demonstrated (need) / hypothesis (extractor accuracy)",
    "area": "reverse_engineering",
-   "consolidation_note": "Must be one graph format shared by SIB-025, SIB-020 and any legacy dependency skill; do not create a second one."
+   "consolidation_note": "Must be one graph format shared by SIB-025, SIB-020 and any legacy dependency skill; do not create a second one.",
+   "sources": [
+    "claude"
+   ]
   },
   {
    "id": "SIB-032",
@@ -662,7 +755,10 @@
    "test": "generated form passes lint; a form missing the stage area when the app declares stages fails",
    "kind": "demonstrated",
    "area": "tooling_assets",
-   "consolidation_note": "Merge SIB-009, SIB-011, SIB-016 into one UX-assets package to avoid three overlapping references."
+   "consolidation_note": "Merge SIB-009, SIB-011, SIB-016 into one UX-assets package to avoid three overlapping references.",
+   "sources": [
+    "claude"
+   ]
   },
   {
    "id": "SIB-033",
@@ -684,7 +780,10 @@
    "test": "pilot replay of two JusticeFlow capabilities against themselves, then against a deliberately altered copy",
    "kind": "hypothesis",
    "area": "replatforming_equivalence",
-   "consolidation_note": "Check overlap with existing testing-forms-parity before building anything new."
+   "consolidation_note": "Check overlap with existing testing-forms-parity before building anything new.",
+   "sources": [
+    "claude"
+   ]
   },
   {
    "id": "SIB-034",
@@ -708,7 +807,10 @@
    "test": "ledger shows tier, elapsed, budget used; a run reports progress before completion",
    "kind": "demonstrated",
    "area": "cost_orchestration",
-   "consolidation_note": "Same ledger fields as SIB-026; selection rules as SIB-025/027. One cost model."
+   "consolidation_note": "Same ledger fields as SIB-026; selection rules as SIB-025/027. One cost model.",
+   "sources": [
+    "claude"
+   ]
   },
   {
    "id": "SIB-035",
@@ -730,7 +832,201 @@
    "test": "benchmark scoring: surface recall and invented-behaviour count (LEGACY doc section 4)",
    "kind": "hypothesis",
    "area": "reverse_engineering",
-   "consolidation_note": "Owner to compare with the legacy-analysis skills first; do not duplicate them. Repo not opened in this review."
+   "consolidation_note": "Owner to compare with the legacy-analysis skills first; do not duplicate them. Repo not opened in this review.",
+   "sources": [
+    "claude"
+   ]
+  },
+  {
+   "id": "SIB-036",
+   "skill": "testing-oracle-forms-apps",
+   "affected_skill": "testing-oracle-forms-apps",
+   "priority": "P1",
+   "title": "Fresh trace boundary and expected identity per interaction",
+   "problem": "Waits can be satisfied by an earlier marker; no per-action expected record, action or payload.",
+   "root_cause": "Waits can be satisfied by an earlier marker; no per-action expected record, action or payload.",
+   "change": "Harness helper: record trace offset before each action, wait only on new lines, require timeout failure, assert expected key and action; reusable across suites.",
+   "evidence": [
+    "tests/test_wave6_interactive.py wait_for(pred, timeout) evaluates the whole accumulated trace",
+    "PR #97 guard added for one test only"
+   ],
+   "expected_benefit": "Removes a possible false pass class from every UI test",
+   "complexity": "M",
+   "effort": "M",
+   "validation": "inject a stale marker and a wrong selection; both must fail",
+   "test": "inject a stale marker and a wrong selection; both must fail",
+   "kind": "hypothesis (static; runtime false pass not reproduced)",
+   "area": "testing_methodology",
+   "sources": [
+    "GPT-W10-003"
+   ]
+  },
+  {
+   "id": "SIB-037",
+   "skill": "testing-oracle-forms-apps",
+   "affected_skill": "testing-oracle-forms-apps",
+   "priority": "P2",
+   "title": "Cover every context's bar in interaction tests; pin exact selected key per step",
+   "problem": "Interaction evidence narrower than the capability claimed.",
+   "root_cause": "Interaction evidence narrower than the capability claimed.",
+   "change": "Per-capability interaction case list generated from the manifest; each step names the expected key.",
+   "evidence": [
+    "RUNS has bar_police, bar_inbox, bar_files; no Crown bar interaction run",
+    "judge_bars checks at least three distinct keys, not the exact sequence"
+   ],
+   "expected_benefit": "Capability evidence matches claim",
+   "complexity": "S",
+   "effort": "S",
+   "validation": "validator flags a capability with no L3 case for one of its contexts",
+   "test": "validator flags a capability with no L3 case for one of its contexts",
+   "kind": "demonstrated (Crown run absent); exactness hypothesis",
+   "area": "capability_completeness",
+   "sources": [
+    "GPT-W10-003"
+   ]
+  },
+  {
+   "id": "SIB-038",
+   "skill": "building-oracle-forms-apps",
+   "affected_skill": "building-oracle-forms-apps",
+   "priority": "P1",
+   "title": "Seed-versus-created slice rule",
+   "problem": "Tests on seeded records cannot show that normal entry points create and deliver the state.",
+   "root_cause": "Tests on seeded records cannot show that normal entry points create and deliver the state.",
+   "change": "Require an early vertical slice built through authorized entry points; tests that need created state must not accept seeded rows.",
+   "evidence": [
+    "CAP-10/CAP-11 unwired while seeded rows let screens work",
+    "ISS-038, ISS-039"
+   ],
+   "expected_benefit": "Finds missing creation and hand-off paths early",
+   "complexity": "S",
+   "effort": "S",
+   "validation": "fixture where only seed data satisfies a created-state test must fail",
+   "test": "fixture where only seed data satisfies a created-state test must fail",
+   "kind": "demonstrated",
+   "area": "capability_completeness",
+   "sources": [
+    "GPT-W10-004"
+   ]
+  },
+  {
+   "id": "SIB-039",
+   "skill": "modernizing-legacy-systems / legacy analysis",
+   "affected_skill": "modernizing-legacy-systems / legacy analysis",
+   "priority": "P1",
+   "title": "Three-model legacy analysis with deterministic extraction first",
+   "problem": "Inventory-only analysis cannot show business behaviour; LLMs should not rediscover mechanical dependencies.",
+   "root_cause": "Inventory-only analysis cannot show business behaviour; LLMs should not rediscover mechanical dependencies.",
+   "change": "Technical dependency model (parsers), business behaviour model, capability and evidence model; AI used for interpretation; unknown/inferred/confirmed/conflicting labels.",
+   "evidence": [
+    "ChatGPT section 8; Claude LEGACY doc L1-L9"
+   ],
+   "expected_benefit": "Reliable, source-linked legacy understanding",
+   "complexity": "L",
+   "effort": "L",
+   "validation": "blind benchmark with an answer key that separates intended from implemented behaviour",
+   "test": "blind benchmark with an answer key that separates intended from implemented behaviour",
+   "kind": "hypothesis",
+   "area": "reverse_engineering",
+   "sources": [
+    "GPT-W10-012"
+   ]
+  },
+  {
+   "id": "SIB-040",
+   "skill": "modernizing-legacy-systems / testing-forms-parity",
+   "affected_skill": "modernizing-legacy-systems / testing-forms-parity",
+   "priority": "P1",
+   "title": "Equivalence contract and migration acceptance categories",
+   "problem": "A replacement can reproduce structure and lose behaviour.",
+   "root_cause": "A replacement can reproduce structure and lose behaviour.",
+   "change": "Contract per capability with categories Equivalent, Intentionally changed, Not applicable, Missing, Unverified, Blocked; pilot with one Police-to-Crown-to-Court slice on APEX.",
+   "evidence": [
+    "ChatGPT section 9",
+    "Claude LEGACY doc R1-R8"
+   ],
+   "expected_benefit": "Measurable migration completeness",
+   "complexity": "L",
+   "effort": "L",
+   "validation": "pilot slice scored against characterization evidence",
+   "test": "pilot slice scored against characterization evidence",
+   "kind": "hypothesis",
+   "area": "replatforming_equivalence",
+   "sources": [
+    "GPT-W10-013"
+   ]
+  },
+  {
+   "id": "SIB-041",
+   "skill": "building-oracle-forms-apps",
+   "affected_skill": "building-oracle-forms-apps",
+   "priority": "P1",
+   "title": "Checkpoint current-state validation (append-only events plus projection)",
+   "problem": "Checkpoints accumulate historical statements and assert contradictory current state.",
+   "root_cause": "Checkpoints accumulate historical statements and assert contradictory current state.",
+   "change": "Append-only event log plus generated current-state view; validator rejects contradictions and baseline mismatch.",
+   "evidence": [
+    "wave-7b.json: remote 'nothing pushed or merged', 'ui rerun pending', process_bar_forms 'SKIPPED'",
+    "AGENCY_WORKFLOW_STATE_MAP.md 'Not done: placing the bars'",
+    "these stayed stale after my own 7B edits"
+   ],
+   "expected_benefit": "Reliable agent handoffs",
+   "complexity": "S",
+   "effort": "S",
+   "validation": "fixture asserting merged and unmerged simultaneously fails",
+   "test": "fixture asserting merged and unmerged simultaneously fails",
+   "kind": "demonstrated",
+   "area": "building_maintaining",
+   "sources": [
+    "GPT-W10-010"
+   ]
+  },
+  {
+   "id": "SIB-042",
+   "skill": "building-oracle-forms-apps / testing-oracle-forms-apps",
+   "affected_skill": "building-oracle-forms-apps / testing-oracle-forms-apps",
+   "priority": "P2",
+   "title": "Open-item classification",
+   "problem": "Missing-requirement candidates were mixed with defects.",
+   "root_cause": "Missing-requirement candidates were mixed with defects.",
+   "change": "Four classes: signed-rule violation, missing approved capability, proposed requirement, accepted limitation; decisions required before enforcement.",
+   "evidence": [
+    "ISS-058, ISS-059 are owner questions, not defects",
+    "PERSONA_SIMULATION_W7B findings 5 and 6"
+   ],
+   "expected_benefit": "Fewer false defects, clearer owner queue",
+   "complexity": "S",
+   "effort": "S",
+   "validation": "report separates the four classes",
+   "test": "report separates the four classes",
+   "kind": "demonstrated",
+   "area": "rule_extraction",
+   "sources": [
+    "GPT-W10-014"
+   ]
+  },
+  {
+   "id": "SIB-043",
+   "skill": "testing-oracle-forms-apps",
+   "affected_skill": "testing-oracle-forms-apps",
+   "priority": "P1",
+   "title": "Split rule approval from implementation acceptance in status vocabulary",
+   "problem": "One word with two meanings.",
+   "root_cause": "One word with two meanings.",
+   "change": "Use REQUIREMENT_APPROVED for rules in new tooling and map the legacy value; keep OWNER_ACCEPTED for capability acceptance.",
+   "evidence": [
+    "rules use OWNER_ACCEPTED for approved requirements; the proposed capability status uses it for accepted implementation"
+   ],
+   "expected_benefit": "No misread acceptance claims",
+   "complexity": "S",
+   "effort": "S",
+   "validation": "validator rejects mixed use",
+   "test": "validator rejects mixed use",
+   "kind": "demonstrated",
+   "area": "capability_completeness",
+   "sources": [
+    "ChatGPT 5.3"
+   ]
   }
  ],
  "areas": {
@@ -743,5 +1039,5 @@
   "tooling_assets": "deterministic scripts, lint, templates, recipes",
   "cost_orchestration": "change-impact selection, budgets, ledger, time boxes"
  },
- "consolidation_status": "Awaiting ChatGPT review. Items marked with consolidation_note overlap and must be merged into one standard, one graph format and one cost model before implementation."
+ "consolidation_status": "Claude and ChatGPT reviews compared in CONSOLIDATION-CLAUDE-AND-CHATGPT.md; items SIB-036..043 added from ChatGPT; awaiting owner decisions before any implementation."
 }

@@ -1227,6 +1227,229 @@
     "where": "REQUIREMENT_APPROVED mapped in validator",
     "date": "2026-12-21"
    }
+  },
+  {
+   "id": "SIB-044",
+   "skill": "testing-oracle-forms-apps",
+   "affected_skill": "testing-oracle-forms-apps",
+   "priority": "P2",
+   "title": "Generate whitelisted read-only persona operations from package signatures",
+   "problem": "Crown and court ops were hand-written PL/SQL with long OUT lists",
+   "root_cause": "Crown and court ops were hand-written PL/SQL with long OUT lists",
+   "change": "Generator from package spec to COMMANDS entries",
+   "evidence": [
+    "docs/E2E_PERSONA_VERIFICATION_W10.md"
+   ],
+   "expected_benefit": "less manual adjudication and rework",
+   "complexity": "S",
+   "effort": "S",
+   "validation": "unit tests / reference review",
+   "test": "unit tests / reference review",
+   "kind": "demonstrated",
+   "area": "testing_methodology",
+   "sources": [
+    "claude"
+   ],
+   "implementation": {
+    "status": "deferred",
+    "reason": "substantial infrastructure; guidance added (persona-modes section 7)"
+   }
+  },
+  {
+   "id": "SIB-045",
+   "skill": "testing-oracle-forms-apps",
+   "affected_skill": "testing-oracle-forms-apps",
+   "priority": "P1",
+   "title": "Multi-role relay simulation guide",
+   "problem": "Personas ran in parallel on separate lists; no persona followed one case",
+   "root_cause": "Personas ran in parallel on separate lists; no persona followed one case",
+   "change": "multi-role-relay-simulation.md with sequence and verification diagrams",
+   "evidence": [
+    "docs/E2E_PERSONA_VERIFICATION_W10.md"
+   ],
+   "expected_benefit": "less manual adjudication and rework",
+   "complexity": "S",
+   "effort": "S",
+   "validation": "unit tests / reference review",
+   "test": "unit tests / reference review",
+   "kind": "demonstrated",
+   "area": "testing_methodology",
+   "sources": [
+    "claude"
+   ],
+   "implementation": {
+    "status": "implemented",
+    "where": "references/multi-role-relay-simulation.md",
+    "date": "2026-12-21"
+   }
+  },
+  {
+   "id": "SIB-046",
+   "skill": "testing-oracle-forms-apps",
+   "affected_skill": "testing-oracle-forms-apps",
+   "priority": "P1",
+   "title": "Approved account-role-operation map and enforced budget in the persona template",
+   "problem": "Wrong account for a role; instruction-only budget overshot (31 of 30)",
+   "root_cause": "Wrong account for a role; instruction-only budget overshot (31 of 30)",
+   "change": "PERSONA_OPERATIONS + --persona in persona_runner_template.py with test",
+   "evidence": [
+    "docs/E2E_PERSONA_VERIFICATION_W10.md"
+   ],
+   "expected_benefit": "less manual adjudication and rework",
+   "complexity": "S",
+   "effort": "S",
+   "validation": "unit tests / reference review",
+   "test": "unit tests / reference review",
+   "kind": "demonstrated",
+   "area": "testing_methodology",
+   "sources": [
+    "claude"
+   ],
+   "implementation": {
+    "status": "implemented",
+    "where": "assets/persona_runner_template.py + test",
+    "date": "2026-12-21"
+   }
+  },
+  {
+   "id": "SIB-047",
+   "skill": "testing-oracle-forms-apps",
+   "affected_skill": "testing-oracle-forms-apps",
+   "priority": "P1",
+   "title": "Persona finding schema and adjudication template",
+   "problem": "Three free-text report formats",
+   "root_cause": "Three free-text report formats",
+   "change": "persona-finding.schema.json and persona-adjudication-template.md",
+   "evidence": [
+    "docs/E2E_PERSONA_VERIFICATION_W10.md"
+   ],
+   "expected_benefit": "less manual adjudication and rework",
+   "complexity": "S",
+   "effort": "S",
+   "validation": "unit tests / reference review",
+   "test": "unit tests / reference review",
+   "kind": "demonstrated",
+   "area": "testing_methodology",
+   "sources": [
+    "claude"
+   ],
+   "implementation": {
+    "status": "implemented",
+    "where": "assets/",
+    "date": "2026-12-21"
+   }
+  },
+  {
+   "id": "SIB-048",
+   "skill": "testing-oracle-forms-apps",
+   "affected_skill": "testing-oracle-forms-apps",
+   "priority": "P1",
+   "title": "Test-data isolation guidance",
+   "problem": "Persona lists were mostly test debris; certified rows undeletable",
+   "root_cause": "Persona lists were mostly test debris; certified rows undeletable",
+   "change": "test-data-isolation.md",
+   "evidence": [
+    "docs/E2E_PERSONA_VERIFICATION_W10.md"
+   ],
+   "expected_benefit": "less manual adjudication and rework",
+   "complexity": "S",
+   "effort": "S",
+   "validation": "unit tests / reference review",
+   "test": "unit tests / reference review",
+   "kind": "demonstrated",
+   "area": "building_maintaining",
+   "sources": [
+    "claude"
+   ],
+   "implementation": {
+    "status": "implemented",
+    "where": "references/test-data-isolation.md",
+    "date": "2026-12-21"
+   }
+  },
+  {
+   "id": "SIB-049",
+   "skill": "testing-oracle-forms-apps",
+   "affected_skill": "testing-oracle-forms-apps",
+   "priority": "P1",
+   "title": "Process-stage decision table with independent expectations",
+   "problem": "Court bar showed two current stages; tests took expectations from the journey plan",
+   "root_cause": "Court bar showed two current stages; tests took expectations from the journey plan",
+   "change": "decision-table template + check_stage_decision_table.py with tests",
+   "evidence": [
+    "docs/E2E_PERSONA_VERIFICATION_W10.md"
+   ],
+   "expected_benefit": "less manual adjudication and rework",
+   "complexity": "S",
+   "effort": "S",
+   "validation": "unit tests / reference review",
+   "test": "unit tests / reference review",
+   "kind": "demonstrated",
+   "area": "capability_completeness",
+   "sources": [
+    "claude"
+   ],
+   "implementation": {
+    "status": "implemented",
+    "where": "assets/process-stage-decision-table.template.json, scripts/check_stage_decision_table.py",
+    "date": "2026-12-21"
+   }
+  },
+  {
+   "id": "SIB-050",
+   "skill": "testing-oracle-forms-apps",
+   "affected_skill": "testing-oracle-forms-apps",
+   "priority": "P2",
+   "title": "Persona evidence mode in the capability manifest (V13)",
+   "problem": "Persona runs not tied to capabilities; API personas cannot prove screens",
+   "root_cause": "Persona runs not tied to capabilities; API personas cannot prove screens",
+   "change": "links.mode in schema, V13 in validator, test",
+   "evidence": [
+    "docs/E2E_PERSONA_VERIFICATION_W10.md"
+   ],
+   "expected_benefit": "less manual adjudication and rework",
+   "complexity": "S",
+   "effort": "S",
+   "validation": "unit tests / reference review",
+   "test": "unit tests / reference review",
+   "kind": "demonstrated",
+   "area": "capability_completeness",
+   "sources": [
+    "claude"
+   ],
+   "implementation": {
+    "status": "implemented",
+    "where": "validate_capability_coverage.py, schema",
+    "date": "2026-12-21"
+   }
+  },
+  {
+   "id": "SIB-051",
+   "skill": "testing-oracle-forms-apps",
+   "affected_skill": "testing-oracle-forms-apps",
+   "priority": "P2",
+   "title": "Enforced termination and incremental progress for long headless runs",
+   "problem": "20 minute UI run logged only at the end",
+   "root_cause": "20 minute UI run logged only at the end",
+   "change": "run_with_deadline.py with tests; guidance in ui-interaction-correctness.md",
+   "evidence": [
+    "docs/E2E_PERSONA_VERIFICATION_W10.md"
+   ],
+   "expected_benefit": "less manual adjudication and rework",
+   "complexity": "S",
+   "effort": "S",
+   "validation": "unit tests / reference review",
+   "test": "unit tests / reference review",
+   "kind": "demonstrated",
+   "area": "cost_orchestration",
+   "sources": [
+    "claude"
+   ],
+   "implementation": {
+    "status": "implemented",
+    "where": "scripts/run_with_deadline.py",
+    "date": "2026-12-21"
+   }
   }
  ],
  "areas": {

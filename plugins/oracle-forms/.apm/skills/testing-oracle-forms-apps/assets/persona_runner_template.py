@@ -63,6 +63,13 @@ COMMANDS = {
 }
 
 
+# Approved account-role-operation map. EMPTY = single-persona mode. When filled, `--persona NAME` is required
+# and a command runs only if it is listed for that persona. Fill it from the owner-approved persona definitions
+# (persona_check.py), never from what happens to work; `account_key` is the NAME of an environment key.
+# PERSONA_OPERATIONS = {"police": {"account_key": "TEST_POLICE_USER", "roles": ["POLICE"], "operations": ["list_records"]}}
+PERSONA_OPERATIONS = {}
+
+
 def _log_dir():
     d = os.environ.get(LOG_DIR_ENV)
     if not d:
@@ -109,6 +116,7 @@ def run(argv):
     parser = argparse.ArgumentParser(
         description="Whitelisted persona command runner. Commands: %s"
         % ", ".join(sorted(COMMANDS)))
+    parser.add_argument("--persona", default="", help="persona name from PERSONA_OPERATIONS")
     parser.add_argument("command", help="whitelisted command name")
     parser.add_argument("args", nargs="*", help="command arguments")
     ns = parser.parse_args(argv)
@@ -118,6 +126,12 @@ def run(argv):
         _log(log_dir, command=ns.command, status="refused", reason="not whitelisted")
         print("refused: %r is not an allowed command" % _scrub(ns.command), file=sys.stderr)
         return 2
+    if PERSONA_OPERATIONS:
+        allowed = PERSONA_OPERATIONS.get(ns.persona, {}).get("operations", [])
+        if ns.command not in allowed:
+            _log(log_dir, command=ns.command, persona=ns.persona, status="refused", reason="operation not approved for persona")
+            print("refused: operation not approved for this persona", file=sys.stderr)
+            return 2
     func, lo, hi = COMMANDS[ns.command]
     if not lo <= len(ns.args) <= hi or not all(ARG_RE.match(a) for a in ns.args):
         _log(log_dir, command=ns.command, status="refused", reason="bad arguments")

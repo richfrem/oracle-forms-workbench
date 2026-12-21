@@ -58,3 +58,7 @@ flowchart LR
 
 ## Related
 [ui-interaction-correctness.md](ui-interaction-correctness.md) • [persona-modes-and-constrained-runner.md](persona-modes-and-constrained-runner.md) • [test-layers-and-coverage.md](test-layers-and-coverage.md) • [hybrid-agentic-testing-methodology.md](hybrid-agentic-testing-methodology.md)
+
+## Persona and acceptance evidence in the manifest
+Each link carries `mode`: `api`, `ui`, `persona_api`, `persona_ui`, `owner`. An API-driven persona (L5) can prove data/API/integration behaviour but **never** a form, component or report surface (`V13`); a UI-driven persona or a trace-asserting headless test (L3) can. Independent verification is the `strength: independent` label (expected value from a rule or a read-only view); owner acceptance is only `owner_acceptance` {by, at, seen} on a VERIFIED capability. Findings feed the manifest through [persona-finding.schema.json](../assets/persona-finding.schema.json). Stage expectations come from [process-stage-decision-table.template.json](../assets/process-stage-decision-table.template.json) checked by `scripts/check_stage_decision_table.py`.
+

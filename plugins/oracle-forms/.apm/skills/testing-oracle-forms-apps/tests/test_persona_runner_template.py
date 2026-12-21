@@ -69,6 +69,17 @@ class RunnerTests(unittest.TestCase):
     def test_bad_argument_refused(self):
         self.assertEqual(self.call("show_record", "a;rm -rf")[0], 2)
 
+    def test_operation_must_be_approved_for_persona(self):
+        runner.PERSONA_OPERATIONS = {"police": {"account_key": "K", "roles": ["POLICE"], "operations": ["hello"]}}
+        self.addCleanup(lambda: setattr(runner, "PERSONA_OPERATIONS", {}))
+        code, _ = self.call("--persona", "police", "hello")
+        self.assertEqual(code, 0)
+        code, _ = self.call("--persona", "police", "list_records")
+        self.assertEqual(code, 2)
+        code, _ = self.call("--persona", "crown", "hello")
+        self.assertEqual(code, 2)
+        self.assertIn("operation not approved", self.log_text())
+
 
 if __name__ == "__main__":
     import unittest.mock  # noqa: F401

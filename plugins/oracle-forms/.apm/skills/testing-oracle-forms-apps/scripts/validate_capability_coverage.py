@@ -12,7 +12,8 @@ Usage:
 Exit 0 = no errors, 1 = errors (unresolved refs, unsupported claims, ...).
 --changed lists capabilities whose artifacts match the paths and the tests
 linked to them (change-aware selection); it does not weaken validation.
-Stdlib only. Requirement approval is reported separately from implementation
+Stdlib only. Link `mode` (api, ui, persona_api, persona_ui, owner): API-driven persona evidence never proves a screen surface (V13).
+Requirement approval is reported separately from implementation
 status: `REQUIREMENT_APPROVED` (legacy value `OWNER_ACCEPTED` is accepted).
 """
 import argparse, json, sys
@@ -76,6 +77,11 @@ def validate(m):
                 if l.get("surface", s) != s:
                     continue
                 if rank(l.get("layer", "L0")) < NEED[s]:
+                    continue
+                if l.get("mode") == "persona_api" and s in ("form", "component", "report"):
+                    w = f"V13 {cid}: API-driven persona evidence ({l['test']}) cannot prove screen surface {s}"
+                    if w not in warns:
+                        warns.append(w)
                     continue
                 if l.get("strength") not in STRONG:
                     errs_or = f"V05 {cid}: surface {s} supported only by smoke evidence via {l['test']}"

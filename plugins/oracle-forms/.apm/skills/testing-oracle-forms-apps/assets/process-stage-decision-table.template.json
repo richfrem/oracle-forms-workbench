@@ -1,0 +1,18 @@
+{
+ "_comment": "Expected stage states for a process bar, written from BUSINESS rules BEFORE reading the implementation or its output. Each row says: when these facts hold, these stages have these states. Use check_stage_decision_table.py to compare observed bars.",
+ "context": "<bounded context, e.g. court>",
+ "stages": ["<Stage 1>", "<Stage 2>", "<Stage 3>"],
+ "states": ["done", "current", "todo", "waiting", "skipped", "unknown", "success", "danger"],
+ "rules": [
+  {"id": "R1", "source": "<rule id, wireframe section or owner message>", "when": {"fact_a": "value"},
+   "expect": {"<Stage 1>": "done", "<Stage 2>": "current", "<Stage 3>": "todo"},
+   "note": "Exactly one stage is current unless the rule says otherwise."},
+  {"id": "R2", "source": "<source>", "when": {"fact_a": "blocked"},
+   "expect": {"<Stage 2>": "waiting"}, "nonlinear": true,
+   "note": "waiting: the stage is blocked on someone else; skipped: legitimately bypassed; unknown: past it but no recorded milestone"}
+ ],
+ "invariants": ["at most one current stage", "no done stage after a todo stage unless a rule marks it skipped", "unknown never means todo"],
+ "cases": [
+  {"name": "case 1", "facts": {"fact_a": "value"}, "observed": {"<Stage 1>": "done", "<Stage 2>": "current", "<Stage 3>": "todo"}}
+ ]
+}

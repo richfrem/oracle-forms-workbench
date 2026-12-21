@@ -66,3 +66,17 @@ Reproduced by both: confirmed. Reproduced by one only: investigate.
 2. Fix the defect; the test passes.
 3. Keep the test in the regression suite; link it to the finding id.
 Never fix first and add the test afterwards.
+
+## 7. Persona tooling (extend `assets/persona_runner_template.py`, do not fork it)
+- **One runner.** Every project starts from `persona_runner_template.py`; project CLIs add commands to its `COMMANDS` table. It already enforces a call budget (counted in a file, so it survives separate processes), argument validation, credential scrubbing and a JSONL log. Instruction-only budgets are not limits (a police persona ran 31 of 30 calls).
+- **Approved account-role-operation map.** Fill `PERSONA_OPERATIONS` from the owner-approved persona definitions (`persona_check.py`), listing per persona the credential key *name*, the roles and the permitted operations. With the map filled, `--persona` is required and an unlisted operation is refused. Do not discover the mapping by trial (a Crown persona was denied intake on one account and allowed on another).
+- **Operations from package signatures.** Hand-written PL/SQL with long OUT-parameter lists is slow and error-prone. Read-only operations should be generated from the package specification (parameter names and types) into the `COMMANDS` table. *Deferred (backlog SIB-044): the generator.* Until then copy a working operation and keep read-only ones separate from mutating ones.
+- **Input validation:** typed arguments (numeric ids as integers), no traceback to the persona.
+- **Credentials:** read inside the process by key name, never printed, never in the log; do not give the agent a shell if the runner can be the only door.
+
+## 8. Structured findings
+Personas report with `assets/persona-finding.schema.json` (id, persona, mode api/ui, capability, observed, expected + source, reproduction commands, confidence, classification, adjudication, disposition, regression test) and the coordinator fills `assets/persona-adjudication-template.md`. Free-text reports in different shapes cost a manual pass per run.
+
+## 9. Relay and evidence
+For sequential multi-role runs see [multi-role-relay-simulation.md](multi-role-relay-simulation.md). In the capability manifest a link's `mode` records how evidence was produced (`persona_api` never proves a screen surface; `persona_ui` can; owner acceptance is recorded only in `owner_acceptance`).
+

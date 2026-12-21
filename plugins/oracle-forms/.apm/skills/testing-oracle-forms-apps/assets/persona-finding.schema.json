@@ -1,0 +1,25 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "persona-finding.schema.json",
+ "title": "Persona finding and adjudication record",
+ "type": "object",
+ "required": ["id", "persona", "mode", "observed", "expected", "reproduction", "confidence", "disposition"],
+ "properties": {
+  "id": {"type": "string", "pattern": "^PSIM-[A-Z0-9-]+$"},
+  "persona": {"type": "string"},
+  "mode": {"enum": ["api", "ui"], "description": "API-driven findings say nothing about the screen"},
+  "capability": {"type": "string", "description": "capability id in the coverage manifest, if known"},
+  "case_ref": {"type": "string", "description": "correlation id or reference of the case, never a credential"},
+  "observed": {"type": "string"},
+  "expected": {"type": "string", "description": "from a signed rule or stated business expectation, never from the code under test"},
+  "expected_source": {"type": "string", "description": "rule id, wireframe section or owner message"},
+  "reproduction": {"type": "array", "minItems": 1, "items": {"type": "string"}, "description": "exact commands or steps"},
+  "confidence": {"enum": ["high", "medium", "low"]},
+  "classification": {"enum": ["confirmed_defect", "missing_requirement_candidate", "data_artifact", "false_positive", "usability", "harness_issue"]},
+  "adjudication": {"type": "object", "properties": {
+    "method": {"type": "string", "description": "independent route used to reproduce (different code path, read-only view, source reading)"},
+    "by": {"type": "string"}, "at": {"type": "string"}, "result": {"type": "string"}}},
+  "disposition": {"enum": ["open", "fixed_with_regression", "owner_decision", "accepted_limitation", "no_action", "backlog"]},
+  "regression_test": {"type": "string", "description": "test id once a confirmed defect is converted (test first)"}
+ }
+}

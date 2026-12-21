@@ -31,3 +31,13 @@ Adjudication: by reading `sql/22_process_bar_api.sql` and the known-issue record
 - Both the API journey and the bar interaction tests still pass after Wave 10; the Wave 10 skill changes touched no application code.
 - The personas found **one new low-severity defect (E1)** and **one inference to decide (E2)**. They found no leak across bounded contexts.
 - The Crown bar was verified through the API only. A Crown interaction run is still missing at the UI layer.
+
+## Cross-context consistency check (added)
+`tests/relay_consistency_check.py JF-632BC7017931` (read-only; the correlation id of `DEMO-SLICE-885238`): the case was read through the police, Crown and court accounts with `get_process_bar_by_corr`, and compared with expectations taken from the slice plan, not from `sql/22`.
+- police: Investigation, RCC Draft, Unit Review, Submitted `done`; Acknowledged `success`. PASS
+- Crown: Intake, Assessment, Supervisory Review, Release `done`; Prosecution `todo`. PASS
+- court: Referral, Registration, Scheduling `done`; Hearings `current`; Disposition, Closure `todo`. PASS
+- no foreign stage vocabulary in any context; police asking for the court view of the same case gets the uniform `ORA-20100` denial. PASS
+
+This is a **cross-context consistency check on one scripted case**, not a generative relay simulation: no persona agent carried the case between roles. The reusable pattern and its limits are in `testing-oracle-forms-apps/references/multi-role-relay-simulation.md`.
+

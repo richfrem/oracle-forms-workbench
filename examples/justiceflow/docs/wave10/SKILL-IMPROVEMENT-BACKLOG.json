@@ -26,7 +26,12 @@
    "area": "capability_completeness",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "implemented",
+    "where": "validator derives status from per-surface evidence",
+    "date": "2026-12-21"
+   }
   },
   {
    "id": "SIB-002",
@@ -49,7 +54,12 @@
    "area": "testing_methodology",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "implemented",
+    "where": "V05 smoke evidence cannot verify",
+    "date": "2026-12-21"
+   }
   },
   {
    "id": "SIB-003",
@@ -72,7 +82,12 @@
    "area": "testing_methodology",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "implemented",
+    "where": "V01 unresolved/phantom test references",
+    "date": "2026-12-21"
+   }
   },
   {
    "id": "SIB-004",
@@ -95,7 +110,12 @@
    "area": "testing_methodology",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "implemented",
+    "where": "persona-modes reference: usability gate",
+    "date": "2026-12-21"
+   }
   },
   {
    "id": "SIB-005",
@@ -118,7 +138,12 @@
    "area": "testing_methodology",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "implemented",
+    "where": "ui-interaction-correctness reference: mutation safety",
+    "date": "2026-12-21"
+   }
   },
   {
    "id": "SIB-006",
@@ -141,7 +166,12 @@
    "area": "testing_methodology",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "implemented",
+    "where": "ui-interaction-correctness reference: dynamic data",
+    "date": "2026-12-21"
+   }
   },
   {
    "id": "SIB-007",
@@ -165,7 +195,12 @@
    "area": "testing_methodology",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "implemented",
+    "where": "persona_runner_template.py + tests",
+    "date": "2026-12-21"
+   }
   },
   {
    "id": "SIB-008",
@@ -188,7 +223,11 @@
    "area": "capability_completeness",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "deferred",
+    "reason": "complex, other agent's skill, or needs data; see checkpoint"
+   }
   },
   {
    "id": "SIB-009",
@@ -211,7 +250,12 @@
    "area": "building_maintaining",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "implemented",
+    "where": "process-visualization-and-stage-areas.md",
+    "date": "2026-12-21"
+   }
   },
   {
    "id": "SIB-010",
@@ -234,7 +278,12 @@
    "area": "building_maintaining",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "implemented",
+    "where": "check_patch_ownership.py + tests",
+    "date": "2026-12-21"
+   }
   },
   {
    "id": "SIB-011",
@@ -257,7 +306,12 @@
    "area": "building_maintaining",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "implemented",
+    "where": "role-gate reason in process-visualization reference",
+    "date": "2026-12-21"
+   }
   },
   {
    "id": "SIB-012",
@@ -280,7 +334,11 @@
    "area": "tooling_assets",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "deferred",
+    "reason": "complex, other agent's skill, or needs data; see checkpoint"
+   }
   },
   {
    "id": "SIB-013",
@@ -304,7 +362,11 @@
    "area": "tooling_assets",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "deferred",
+    "reason": "complex, other agent's skill, or needs data; see checkpoint"
+   }
   },
   {
    "id": "SIB-014",
@@ -328,7 +390,11 @@
    "area": "building_maintaining",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "deferred",
+    "reason": "complex, other agent's skill, or needs data; see checkpoint"
+   }
   },
   {
    "id": "SIB-015",
@@ -353,7 +419,11 @@
    "area": "building_maintaining",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "deferred",
+    "reason": "complex, other agent's skill, or needs data; see checkpoint"
+   }
   },
   {
    "id": "SIB-016",
@@ -376,7 +446,12 @@
    "area": "tooling_assets",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "implemented",
+    "where": "trace-per-refresh and calibration in ui-interaction-correctness",
+    "date": "2026-12-21"
+   }
   },
   {
    "id": "SIB-017",
@@ -400,7 +475,12 @@
    "area": "rule_extraction",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "implemented",
+    "where": "enforced-vs-shown in build-and-maintain-practices",
+    "date": "2026-12-21"
+   }
   },
   {
    "id": "SIB-018",
@@ -424,7 +504,11 @@
    "area": "cost_orchestration",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "deferred",
+    "reason": "complex, other agent's skill, or needs data; see checkpoint"
+   }
   },
   {
    "id": "SIB-019",
@@ -448,7 +532,11 @@
    "area": "capability_completeness",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "deferred",
+    "reason": "complex, other agent's skill, or needs data; see checkpoint"
+   }
   },
   {
    "id": "SIB-020",
@@ -472,7 +560,11 @@
    "area": "reverse_engineering",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "recommendation only",
+    "where": "LEGACY-ANALYSIS-RECOMMENDATIONS.md"
+   }
   },
   {
    "id": "SIB-021",
@@ -496,7 +588,12 @@
    "area": "capability_completeness",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "implemented",
+    "where": "capability-manifest.schema.json + validator",
+    "date": "2026-12-21"
+   }
   },
   {
    "id": "SIB-022",
@@ -519,7 +616,12 @@
    "area": "capability_completeness",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "implemented",
+    "where": "validate_capability_coverage.py, 10 tests (subset of V01-V12: V01-V07, V10)",
+    "date": "2026-12-21"
+   }
   },
   {
    "id": "SIB-023",
@@ -543,7 +645,12 @@
    "area": "testing_methodology",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "implemented",
+    "where": "strength smoke/asserts/independent",
+    "date": "2026-12-21"
+   }
   },
   {
    "id": "SIB-024",
@@ -566,7 +673,12 @@
    "area": "capability_completeness",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "implemented",
+    "where": "claim levels in capability-traceability reference",
+    "date": "2026-12-21"
+   }
   },
   {
    "id": "SIB-025",
@@ -589,7 +701,12 @@
    "area": "cost_orchestration",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "partial",
+    "where": "partial: --changed selection and reuse rule (no dependency graph)",
+    "date": "2026-12-21"
+   }
   },
   {
    "id": "SIB-026",
@@ -612,7 +729,12 @@
    "area": "cost_orchestration",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "implemented",
+    "where": "ledger fields documented (no ledger schema enforcement)",
+    "date": "2026-12-21"
+   }
   },
   {
    "id": "SIB-027",
@@ -635,7 +757,12 @@
    "area": "cost_orchestration",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "implemented",
+    "where": "full-regression trigger list documented",
+    "date": "2026-12-21"
+   }
   },
   {
    "id": "SIB-028",
@@ -658,7 +785,12 @@
    "area": "testing_methodology",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "partial",
+    "where": "partial: API vs UI modes documented",
+    "date": "2026-12-21"
+   }
   },
   {
    "id": "SIB-029",
@@ -683,7 +815,12 @@
    "consolidation_note": "Consolidate with SIB-010 (patch ownership); one maintenance standard.",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "implemented",
+    "where": "manual drift procedure documented (no script)",
+    "date": "2026-12-21"
+   }
   },
   {
    "id": "SIB-030",
@@ -708,7 +845,12 @@
    "consolidation_note": "Same record format should be used by legacy rule extraction (SIB-020, SIB-031). Consolidate with SIB-017.",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "partial",
+    "where": "partial: enforced/shown guidance; no rule template",
+    "date": "2026-12-21"
+   }
   },
   {
    "id": "SIB-031",
@@ -733,7 +875,11 @@
    "consolidation_note": "Must be one graph format shared by SIB-025, SIB-020 and any legacy dependency skill; do not create a second one.",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "deferred",
+    "reason": "complex, other agent's skill, or needs data; see checkpoint"
+   }
   },
   {
    "id": "SIB-032",
@@ -758,7 +904,12 @@
    "consolidation_note": "Merge SIB-009, SIB-011, SIB-016 into one UX-assets package to avoid three overlapping references.",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "partial",
+    "where": "partial: stage-area guidance; no generator template",
+    "date": "2026-12-21"
+   }
   },
   {
    "id": "SIB-033",
@@ -783,7 +934,11 @@
    "consolidation_note": "Check overlap with existing testing-forms-parity before building anything new.",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "recommendation only",
+    "where": "LA-08/LA-11 recommendations"
+   }
   },
   {
    "id": "SIB-034",
@@ -810,7 +965,11 @@
    "consolidation_note": "Same ledger fields as SIB-026; selection rules as SIB-025/027. One cost model.",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "deferred",
+    "reason": "complex, other agent's skill, or needs data; see checkpoint"
+   }
   },
   {
    "id": "SIB-035",
@@ -835,7 +994,11 @@
    "consolidation_note": "Owner to compare with the legacy-analysis skills first; do not duplicate them. Repo not opened in this review.",
    "sources": [
     "claude"
-   ]
+   ],
+   "implementation": {
+    "status": "recommendation only",
+    "where": "LA-01/LA-02 recommendations"
+   }
   },
   {
    "id": "SIB-036",
@@ -859,7 +1022,12 @@
    "area": "testing_methodology",
    "sources": [
     "GPT-W10-003"
-   ]
+   ],
+   "implementation": {
+    "status": "implemented",
+    "where": "trace_wait.py + 8 tests",
+    "date": "2026-12-21"
+   }
   },
   {
    "id": "SIB-037",
@@ -883,7 +1051,11 @@
    "area": "capability_completeness",
    "sources": [
     "GPT-W10-003"
-   ]
+   ],
+   "implementation": {
+    "status": "deferred",
+    "reason": "complex, other agent's skill, or needs data; see checkpoint"
+   }
   },
   {
    "id": "SIB-038",
@@ -907,7 +1079,12 @@
    "area": "capability_completeness",
    "sources": [
     "GPT-W10-004"
-   ]
+   ],
+   "implementation": {
+    "status": "implemented",
+    "where": "seed-vs-created rule documented",
+    "date": "2026-12-21"
+   }
   },
   {
    "id": "SIB-039",
@@ -930,7 +1107,11 @@
    "area": "reverse_engineering",
    "sources": [
     "GPT-W10-012"
-   ]
+   ],
+   "implementation": {
+    "status": "recommendation only",
+    "where": "LA-01..LA-07 recommendations"
+   }
   },
   {
    "id": "SIB-040",
@@ -954,7 +1135,11 @@
    "area": "replatforming_equivalence",
    "sources": [
     "GPT-W10-013"
-   ]
+   ],
+   "implementation": {
+    "status": "recommendation only",
+    "where": "LA-08/LA-11 recommendations"
+   }
   },
   {
    "id": "SIB-041",
@@ -979,7 +1164,12 @@
    "area": "building_maintaining",
    "sources": [
     "GPT-W10-010"
-   ]
+   ],
+   "implementation": {
+    "status": "implemented",
+    "where": "check_checkpoint.py + tests",
+    "date": "2026-12-21"
+   }
   },
   {
    "id": "SIB-042",
@@ -1003,7 +1193,12 @@
    "area": "rule_extraction",
    "sources": [
     "GPT-W10-014"
-   ]
+   ],
+   "implementation": {
+    "status": "implemented",
+    "where": "open-item classes documented",
+    "date": "2026-12-21"
+   }
   },
   {
    "id": "SIB-043",
@@ -1026,7 +1221,12 @@
    "area": "capability_completeness",
    "sources": [
     "ChatGPT 5.3"
-   ]
+   ],
+   "implementation": {
+    "status": "implemented",
+    "where": "REQUIREMENT_APPROVED mapped in validator",
+    "date": "2026-12-21"
+   }
   }
  ],
  "areas": {
@@ -1039,5 +1239,15 @@
   "tooling_assets": "deterministic scripts, lint, templates, recipes",
   "cost_orchestration": "change-impact selection, budgets, ledger, time boxes"
  },
- "consolidation_status": "Claude and ChatGPT reviews compared in CONSOLIDATION-CLAUDE-AND-CHATGPT.md; items SIB-036..043 added from ChatGPT; awaiting owner decisions before any implementation."
+ "consolidation_status": "Claude and ChatGPT reviews compared in CONSOLIDATION-CLAUDE-AND-CHATGPT.md; items SIB-036..043 added from ChatGPT; awaiting owner decisions before any implementation.",
+ "implementation_summary": "Wave 10 implementation 2026-12-21 (time-boxed): unit tests only, no JusticeFlow regression.",
+ "known_limitations": [
+  {
+   "id": "LIM-001",
+   "where": "validate_capability_coverage.py",
+   "text": "Status is derived from the artifacts and links the manifest lists. A capability whose screen was never built but whose other artifacts exist shows IMPLEMENTED, not PARTIAL or NOT_STARTED, unless the manifest declares the missing surface's artifact or a design-to-build diff (SIB-008, deferred) generates the capability rows from the wireframes. Seen when the Wave 6 JusticeFlow state was reconstructed: the police stage bar showed IMPLEMENTED with every surface missing.",
+   "mitigation": "SIB-008 design-to-build diff; V12 spec-item check (deferred)",
+   "status": "open"
+  }
+ ]
 }

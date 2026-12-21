@@ -1,6 +1,6 @@
 {
  "wave": "10",
- "status": "IN_PROGRESS: Claude and ChatGPT reviews received and compared; consolidation proposal awaiting owner decisions",
+ "status": "IMPLEMENTED (time-boxed): skill improvements on feat/wave10-skill-improvements; deferred items listed",
  "started": "2026-12-21",
  "base": "af4ee61",
  "owner_decisions": {
@@ -36,5 +36,35 @@
  "known_stale_docs": [
   "checkpoints/wave-7b.json remote/regression/process_bar_forms blocks",
   "docs/AGENCY_WORKFLOW_STATE_MAP.md final section (owner approval to fix requested)"
+ ],
+ "implemented": {
+  "testing-oracle-forms-apps": [
+   "scripts/validate_capability_coverage.py",
+   "scripts/trace_wait.py",
+   "assets/capability-manifest.schema.json",
+   "assets/persona_runner_template.py",
+   "references/capability-traceability-and-change-aware-testing.md",
+   "references/ui-interaction-correctness.md",
+   "references/persona-modes-and-constrained-runner.md"
+  ],
+  "building-oracle-forms-apps": [
+   "scripts/check_patch_ownership.py",
+   "scripts/check_checkpoint.py",
+   "references/process-visualization-and-stage-areas.md",
+   "references/build-and-maintain-practices.md"
+  ]
+ },
+ "tests": "new unit tests 39 pass; existing skill suites in both skills pass; no JusticeFlow regression",
+ "gate_after_B": "validator on reconstructed JusticeFlow manifest: exit 1; flags JF-XCTX-008 (smoke only), JF-SEC-013 (no component/form evidence), police and court stage bars, and JF-SCH-002 with open defect",
+ "deferred": [
+  "manage_rules.py integration (reuse)",
+  "dependency-graph extractor (SIB-031)",
+  "design-to-build diff script (SIB-008)",
+  "validator checks V08, V09, V11, V12",
+  "bean event-contract check (building-forms-java-components, other agent)",
+  "measured clipping check (SIB-012)",
+  "ledger schema enforcement",
+  "legacy-analysis edits (recommendations only)",
+  "Crown bar interaction run in JusticeFlow (no more JusticeFlow tests)"
  ]
 }

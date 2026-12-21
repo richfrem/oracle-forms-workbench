@@ -1,6 +1,6 @@
 # Planning a component: is it worth a bean, and is it reusable?
 
-A bean costs a Java class, a jar, a deploy step and a `formsweb.cfg` entry, and it is display only (see [how-java-components-work.md](how-java-components-work.md)). Decide before scaffolding. Lessons from the FEL, CSC and parking apps and the sales cockpit (2026-12-11).
+A bean costs a Java class, a jar, a deploy step and a `formsweb.cfg` entry, and it is display only (see [how-java-components-work.md](how-java-components-work.md)). Decide before scaffolding using [component-selection.mmd](diagrams/component-selection.mmd) and [component-architecture.md](component-architecture.md). Lessons from the FEL, CSC and parking apps and the sales cockpit (2026-12-11).
 
 ## Contents
 

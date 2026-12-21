@@ -1,0 +1,66 @@
+/*
+ * {{ class_name }}Preview (profile: lightweight)
+ *
+ * Purpose: Headless PNG contact-sheet preview for {{ class_name }}Painter (no Oracle Forms required).
+ */
+package {{ package_name }};
+
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import javax.imageio.ImageIO;
+
+/** Renders representative states of {@link {{ class_name }}Painter} to a PNG file. */
+public final class {{ class_name }}Preview {
+
+    private {{ class_name }}Preview() {
+    }
+
+    public static void main(String[] args) throws Exception {
+        if (args.length < 3) {
+            System.err.println("Usage: {{ class_name }}Preview <out.png> <width> <height> [case1 case2 ...]");
+            System.exit(2);
+        }
+        File out = new File(args[0]);
+        int w = Integer.parseInt(args[1]);
+        int h = Integer.parseInt(args[2]);
+        String[] cases = args.length > 3 ? java.util.Arrays.copyOfRange(args, 3, args.length) : new String[] {
+            "Service Status;All checks operational;ok;false",
+            "Service Status;Scheduled maintenance window;warning;false",
+            "Service Status;Database link unavailable;error;false",
+            "Service Status;Read-only mode active;info;true",
+            ";;;false"
+        };
+
+        int gap = 12;
+        int totalH = cases.length * h + (cases.length + 1) * gap;
+        BufferedImage img = new BufferedImage(w + gap * 2, totalH, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = img.createGraphics();
+        try {
+            g.setColor(new Color(0xF1, 0xF5, 0xF9));
+            g.fillRect(0, 0, img.getWidth(), img.getHeight());
+            int y = gap;
+            for (String c : cases) {
+                String[] parts = c.split(";", -1);
+                {{ class_name }}Painter p = new {{ class_name }}Painter();
+                p.setTitle(parts.length > 0 ? parts[0] : "");
+                p.setSubtitle(parts.length > 1 ? parts[1] : "");
+                p.setStatus(parts.length > 2 ? parts[2] : "normal");
+                p.setDisabled(parts.length > 3 && Boolean.parseBoolean(parts[3]));
+                Graphics2D row = (Graphics2D) g.create(gap, y, w, h);
+                p.paint(row, w, h);
+                row.dispose();
+                System.out.println(p.describe());
+                y += h + gap;
+            }
+        } finally {
+            g.dispose();
+        }
+        if (out.getParentFile() != null) {
+            out.getParentFile().mkdirs();
+        }
+        ImageIO.write(img, "png", out);
+        System.out.println("Wrote preview: " + out.getAbsolutePath());
+    }
+}

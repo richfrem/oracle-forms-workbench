@@ -1,5 +1,6 @@
 {
   "kind": "side-nav",
+  "profile": "structured",
   "summary": "Dark vertical navigation rail (left menu): brand mark, icon entries, the selected one highlighted; a click reports the entry to Forms, which switches the tab or section.",
   "bean_area": {
     "width": 180,

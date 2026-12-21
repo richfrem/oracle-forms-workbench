@@ -1,0 +1,15 @@
+%% Decision flow: Native Forms controls vs Profile A (Lightweight) vs Profile B (Structured).
+flowchart TD
+    START["UI requirement in Oracle Forms 14c"] --> Q1{"Can native Forms items,\nvisual attributes, masks,\nor buttons satisfy it?"}
+    Q1 -->|Yes| NATIVE["Use Native Forms Controls\n(Zero JAR, zero deploy cost,\nfull built-in keyboard & focus)"]
+    Q1 -->|No| Q2{"Is the usability or functional\nvalue worth JAR build, deploy,\nand maintenance cost?"}
+    Q2 -->|No| NATIVE
+    Q2 -->|Yes| Q3{"Can an existing catalogue\ncomponent be reused or extended?"}
+    Q3 -->|Yes| REUSE["Reuse / Extend Catalogue Entry\n(assets/catalogue.json)"]
+    Q3 -->|No| Q4{"Is the component interactive,\nmulti-region, scalable, or\nstateful with hit-testing?"}
+    Q4 -->|No| PROFA["Profile A: Lightweight\n(Bean + Painter)\nHeaders, badges, status pills,\nsimple indicators"]
+    Q4 -->|Yes| PROFB["Profile B: Structured Interactive\n(Bean + Model + Layout + Painter)\nCalendars, timelines, complex process bars,\nnavigation rails, resource grids"]
+    PROFA --> FALLBACK["Define native fallback strategy,\naccessibility description, and\ncomponent-spec.json contract"]
+    PROFB --> FALLBACK
+    REUSE --> FALLBACK
+    FALLBACK --> GOV["Check governance contract\n(no JDBC, no authz, no business rules)"]

@@ -1,5 +1,6 @@
 {
   "kind": "blank",
+  "profile": "lightweight",
   "summary": "Starting point for a new component: draws a text, takes a TEXT property and reports clicks.",
   "bean_area": {"width": 300, "height": 40},
   "properties": [

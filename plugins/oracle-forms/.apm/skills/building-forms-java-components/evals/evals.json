@@ -30,5 +30,21 @@
   {
     "query": "Build a Spring Boot REST API in Java",
     "should_trigger": false
+  },
+  {
+    "query": "Should my Oracle Forms calendar bean use a lightweight painter or separate Model, Layout, and Painter classes?",
+    "should_trigger": true
+  },
+  {
+    "query": "Scaffold a structured interactive timeline VBean from a component-spec JSON with standalone layout and model tests",
+    "should_trigger": true
+  },
+  {
+    "query": "How do I prevent text clipping, font scaling bugs, and hit-testing mismatches in an Oracle Forms Java component?",
+    "should_trigger": true
+  },
+  {
+    "query": "How should my custom Forms Bean handle stale selection on data refresh and untrusted WHEN-CUSTOM-ITEM-EVENT payloads?",
+    "should_trigger": true
   }
 ]

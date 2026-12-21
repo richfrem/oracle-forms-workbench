@@ -1,0 +1,39 @@
+%% Dependency boundaries: classes needing Oracle Forms libraries vs pure JDK 17+ classes.
+flowchart TB
+    subgraph ORACLE_DEP["Requires Oracle Forms Library (frmall.jar — Compile Time Only)"]
+        FRM_LIB["oracle.forms.ui.VBean\noracle.forms.ui.CustomEvent\noracle.forms.handler.IHandler\noracle.forms.properties.ID"]
+        BEAN["&lt;Class&gt;.java\n(Bean / Controller)"]
+        BEAN -->|"extends / imports"| FRM_LIB
+    end
+
+    subgraph PURE_JAVA["Pure Java SE (JDK 17+ Only — Zero Oracle Dependencies)"]
+        MODEL["&lt;Class&gt;Model.java\n(java.util, java.lang)"]
+        LAYOUT["&lt;Class&gt;Layout.java\n(java.awt.Rectangle, FontMetrics)"]
+        PAINTER["&lt;Class&gt;Painter.java\n(java.awt, java.awt.geom)"]
+        PREVIEW["&lt;Class&gt;Preview.java\n(javax.imageio, BufferedImage)"]
+        TESTS["ModelTest / LayoutTest / PainterTest\n(excluded from runtime JAR)"]
+
+        LAYOUT --> MODEL
+        PAINTER --> MODEL
+        PAINTER --> LAYOUT
+        PREVIEW --> PAINTER
+        PREVIEW --> LAYOUT
+        PREVIEW --> MODEL
+        TESTS --> MODEL
+        TESTS --> LAYOUT
+        TESTS --> PAINTER
+    end
+
+    subgraph FORBIDDEN["Forbidden in All Component Classes"]
+        SQL["java.sql / javax.sql / JDBC"]
+        AUTH["Authorization / Role / VPD Logic"]
+        BIZ["Authoritative Business Rules"]
+    end
+
+    BEAN -->|"composes"| MODEL
+    BEAN -->|"composes"| LAYOUT
+    BEAN -->|"composes"| PAINTER
+
+    PURE_JAVA -. "MUST NOT depend on" .-> ORACLE_DEP
+    ORACLE_DEP -. "MUST NOT import" .-> FORBIDDEN
+    PURE_JAVA -. "MUST NOT import" .-> FORBIDDEN

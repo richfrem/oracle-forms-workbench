@@ -9,6 +9,10 @@ Purpose:
 
     PSIM-1  A police process bar must never show the stage of the report's CURRENT status as "unknown": the report row itself
             is the record of that stage. (Persona: police officer, investigation 2, SUBMITTED report with no event history.)
+    E1      A court file whose only hearings are REQUESTED (none scheduled) must show Scheduling current and Hearings todo,
+            never both current. (Wave 10 end-to-end persona check; files 10031, 10035.)
+    E2      A Crown case with a FINALIZED assessment but no release row and no supervisory review record must not show
+            Supervisory Review as done: a stage is done only on its own recorded milestone (ISS-051). It shows unknown.
     PSIM-2  reserve_slot must refuse a booking outside every OPEN availability window (JF-SCH-002 "availability enforced");
             before the fix it accepted times that list_open_slots never offers. (Persona: scheduler, room 2.)
 
@@ -55,6 +59,14 @@ jf_api.jf_process_api.get_process_bar('POLICE', {inv}, s, t, x); DBMS_OUTPUT.PUT
     return m.group(1).split("|") if m else None
 
 
+def ctx_bar(user, ctx, key):
+    out = w.act(user, f"""SET SERVEROUTPUT ON
+DECLARE s VARCHAR2(400); t VARCHAR2(400); x VARCHAR2(400); BEGIN
+jf_api.jf_process_api.get_process_bar('{ctx}', {key}, s, t, x); DBMS_OUTPUT.PUT_LINE('OUT:st=' || t); END;""", commit=False)[2]
+    m = re.search(r"OUT:st=(\S+)", out)
+    return m.group(1).split("|") if m else None
+
+
 def main() -> int:
     rows = police_rows()
     check("psim1_setup_found_investigations", len(rows) > 20, str(len(rows)))
@@ -87,6 +99,16 @@ BEGIN
 END;""", commit=False)
     check("psim2_reserve_slot_refuses_time_outside_availability", "booked" not in vals and bool(errs),
           f"booked={vals.get('booked')} errors={errs}")
+    # E1: court bar, requested-only hearings (known demo files; guarded so a data change is reported, not hidden)
+    for fid in (10031, 10035):
+        st = ctx_bar("JF_N_REGISTRY", "COURT", fid)
+        check(f"e1_court_file_{fid}_requested_only_not_two_current",
+              st is not None and st[2] == "current" and st[3] == "todo", str(st))
+    # E2: Crown bar, finalized assessment without a review milestone
+    for cid in (3, 7, 12):
+        st = ctx_bar("JF_N_INTAKE", "CROWN", cid)
+        check(f"e2_crown_case_{cid}_review_not_done_without_milestone",
+              st is not None and st[2] == "unknown", str(st))
     failed = [n for n, ok in RESULTS if not ok]
     print(f"SUMMARY wave7b_persona_regression_tests: {len(RESULTS) - len(failed)} passed, {len(failed)} failed")
     return 1 if failed else 0

@@ -76,6 +76,18 @@ public final class JfMetricCardsPainter {
             }
         }
         cards = next;
+        if (!selectedKey.isEmpty()) {
+            boolean exists = false;
+            for (Card c : cards) {
+                if (selectedKey.equals(c.key)) {
+                    exists = true;
+                    break;
+                }
+            }
+            if (!exists) {
+                selectedKey = "";
+            }
+        }
     }
 
     /** Sets the selected card key (exact match). Empty or null clears selection. */

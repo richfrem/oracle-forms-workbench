@@ -1,61 +1,99 @@
 /*
- * JfSchedulerCalendarPreview (kind: scheduler-calendar)
+ * JfSchedulerCalendarPreview (Profile B — Headless Preview)
+ * =====================================
  *
- * Purpose:        Renders multi-case JfSchedulerCalendar previews headless to a PNG without Oracle Forms.
- * Usage:          java -Djava.awt.headless=true -cp classes jf.components.JfSchedulerCalendarPreview out.png WIDTH HEIGHT "title;;dateRange;;timezone;;lanes;;bookings;;selectedId" ...
+ * Purpose:
+ *     Headless PNG contact-sheet preview renderer for JfSchedulerCalendar.
+ *
+ * Layer: Verification / Preview Harness (Pure JDK 17+ — zero Oracle Forms imports)
+ *
+ * Key Input Dependencies:
+ *     - java.awt.*, javax.imageio.ImageIO
+ *     - JfSchedulerCalendarModel, JfSchedulerCalendarLayout, JfSchedulerCalendarPainter
+ *
+ * Usage:
+ *     java -Djava.awt.headless=true -cp classes jf.components.JfSchedulerCalendarPreview out.png 960 420
+ *
+ * Index:
+ *     main
+ *
+ * Security / Boundaries:
+ *     No database access, no Oracle Forms runtime; writes PNG only to the caller-specified path.
  */
 package jf.components;
 
 import java.awt.Color;
+import java.awt.Font;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import javax.imageio.ImageIO;
 
-/** Headless PNG preview generator for {@link JfSchedulerCalendarPainter}. */
+/** Renders representative scheduler states to a PNG file. */
 public final class JfSchedulerCalendarPreview {
 
     private JfSchedulerCalendarPreview() {
     }
 
     public static void main(String[] args) throws Exception {
-        if (args.length < 4) {
-            System.err.println("usage: OUT.png WIDTH HEIGHT \"title;;dateRange;;timezone;;lanes;;bookings;;selectedId\" ...");
+        if (args.length < 3) {
+            System.err.println("Usage: JfSchedulerCalendarPreview <out.png> <width> <height> [case ...]");
             System.exit(2);
         }
-        int w = Integer.parseInt(args[1]);
-        int h = Integer.parseInt(args[2]);
-        int pad = 12;
-        int rows = args.length - 3;
+        File out = new File(args[0]);
+        int w = Math.max(200, Integer.parseInt(args[1]));
+        int h = Math.max(140, Integer.parseInt(args[2]));
+        String[] cases = args.length > 3 ? java.util.Arrays.copyOfRange(args, 3, args.length) : new String[] {
+            "Courtroom Schedule;;Mon 2026-12-21;;PST;;Room 101|Room 102|Room 204|Virtual A;;"
+                + "BK-101~0~540~630~confirmed~File 2026-00412 First Appearance|"
+                + "BK-102~0~600~690~conflict~Overlap Hearing|"
+                + "BK-103~1~570~660~proposed~Proposed Slot|"
+                + "BK-104~2~600~720~blocked~Maintenance Block|"
+                + "BK-105~3~780~840~cancelled~Vacated|"
+                + "BK-106~2~810~900~adjourned~Adjourned Matter;;BK-103",
+            "Courtroom Schedule;;Mon 2026-12-21;;PST;;;;;;"
+        };
 
-        BufferedImage img = new BufferedImage(w + 2 * pad, rows * (h + pad) + pad, BufferedImage.TYPE_INT_RGB);
-        Graphics2D g = img.createGraphics();
-        g.setColor(Color.WHITE);
-        g.fillRect(0, 0, img.getWidth(), img.getHeight());
+        int gap = 16;
+        int totalH = cases.length * h + (cases.length + 1) * gap;
+        BufferedImage sheet = new BufferedImage(w + gap * 2, totalH, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = sheet.createGraphics();
+        try {
+            g.setColor(new Color(0xE2, 0xE8, 0xF0));
+            g.fillRect(0, 0, sheet.getWidth(), sheet.getHeight());
+            JfSchedulerCalendarLayout layout = new JfSchedulerCalendarLayout();
+            JfSchedulerCalendarPainter painter = new JfSchedulerCalendarPainter();
 
-        for (int r = 0; r < rows; r++) {
-            String[] c = args[3 + r].split(";;", 6);
-            JfSchedulerCalendarPainter p = new JfSchedulerCalendarPainter();
-            p.setTitle(c[0]);
-            p.setDateRange(c.length > 1 ? c[1] : "");
-            p.setTimezone(c.length > 2 ? c[2] : "");
-            p.setLanes(c.length > 3 ? c[3] : "");
-            p.setBookings(c.length > 4 ? c[4] : "");
-            p.setSelectedId(c.length > 5 ? c[5] : "");
+            int y = gap;
+            for (String spec : cases) {
+                String[] parts = spec.split(";;", -1);
+                JfSchedulerCalendarModel m = new JfSchedulerCalendarModel();
+                m.setTitle(parts.length > 0 ? parts[0] : "Schedule");
+                m.setDateRange(parts.length > 1 ? parts[1] : "");
+                m.setTimezone(parts.length > 2 ? parts[2] : "");
+                m.setLanes(parts.length > 3 ? parts[3] : "");
+                m.setBookings(parts.length > 4 ? parts[4] : "");
+                m.setSelectedId(parts.length > 5 ? parts[5] : "");
 
-            Graphics2D panel = (Graphics2D) g.create(pad, pad + r * (h + pad), w, h);
-            p.paint(panel, w, h);
-            panel.dispose();
-
-            System.out.println("case " + (r + 1) + ": " + p.describe());
+                Font base = painter.baseFont(m.getFontSize(), m.getScale());
+                JfSchedulerCalendarLayout.LayoutResult L = layout.compute(
+                        w, h,
+                        g.getFontMetrics(painter.titleFont(base)),
+                        g.getFontMetrics(painter.bodyFont(base)),
+                        m.getScale(), m);
+                Graphics2D sub = (Graphics2D) g.create(gap, y, w, h);
+                painter.paint(sub, m, L);
+                sub.dispose();
+                System.out.println(m.describe());
+                y += h + gap;
+            }
+        } finally {
+            g.dispose();
         }
-
-        g.dispose();
-        File outFile = new File(args[0]);
-        if (outFile.getParentFile() != null) {
-            outFile.getParentFile().mkdirs();
+        if (out.getParentFile() != null) {
+            out.getParentFile().mkdirs();
         }
-        ImageIO.write(img, "png", outFile);
-        System.out.println("wrote " + args[0]);
+        ImageIO.write(sheet, "png", out);
+        System.out.println("Wrote preview: " + out.getAbsolutePath());
     }
 }

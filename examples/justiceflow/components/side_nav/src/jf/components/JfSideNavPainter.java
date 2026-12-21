@@ -64,6 +64,9 @@ public final class JfSideNavPainter {
     /** Entry labels separated by '|', for example "Dashboard|Queue|My cases". */
     public void setItems(String value) {
         items = split(value);
+        if (selected < 1 || selected > items.length) {
+            selected = 0;
+        }
         scroll = 0;
         ensureVisible(selected - 1, lastH);
     }
@@ -227,13 +230,14 @@ public final class JfSideNavPainter {
 
     /** Optional brand title, subtitle and subtle divider rule beneath. */
     private void paintBrand(Graphics2D g, int w) {
+        int maxW = Math.max(0, w - 36);
         g.setColor(TEXT_ON);
         g.setFont(font(Font.BOLD, 16));
-        g.drawString(title, 20, subtitle.isEmpty() ? 44 : 36);
+        g.drawString(truncate(title, g.getFontMetrics(), maxW), 20, subtitle.isEmpty() ? 44 : 36);
         if (!subtitle.isEmpty()) {
             g.setColor(MUTED);
             g.setFont(font(Font.PLAIN, 12));
-            g.drawString(subtitle, 20, 54);
+            g.drawString(truncate(subtitle, g.getFontMetrics(), maxW), 20, 54);
         }
         g.setColor(RULE);
         g.fillRect(16, 70, w - 32, 1);
@@ -291,7 +295,7 @@ public final class JfSideNavPainter {
         g.setFont(f);
         FontMetrics fm = g.getFontMetrics();
         int textY = y + (rowH - fm.getHeight()) / 2 + fm.getAscent();
-        g.drawString(items[i], 50, textY);
+        g.drawString(truncate(items[i], fm, Math.max(0, w - 66)), 50, textY);
     }
 
     /** Footer: subtle rule, teal dot and status text; nothing when the footer is empty. */
@@ -305,7 +309,26 @@ public final class JfSideNavPainter {
         g.fill(new Ellipse2D.Double(20, h - 27, 7, 7));
         g.setColor(MUTED);
         g.setFont(font(Font.PLAIN, 12));
-        g.drawString(footer, 34, h - 19);
+        g.drawString(truncate(footer, g.getFontMetrics(), Math.max(0, w - 46)), 34, h - 19);
+    }
+
+    /** Safe truncation helper that never exceeds maxWidth when ellipsis fits. */
+    private static String truncate(String text, FontMetrics fm, int maxWidth) {
+        if (text == null || text.isEmpty() || maxWidth <= 0) {
+            return "";
+        }
+        if (fm.stringWidth(text) <= maxWidth) {
+            return text;
+        }
+        String ell = "...";
+        if (fm.stringWidth(ell) > maxWidth) {
+            return "";
+        }
+        int end = text.length();
+        while (end > 0 && fm.stringWidth(text.substring(0, end) + ell) > maxWidth) {
+            end--;
+        }
+        return end <= 0 ? "" : text.substring(0, end) + ell;
     }
 
     /** Clean white 16x16 stroke vector icons tailored by label keyword. */

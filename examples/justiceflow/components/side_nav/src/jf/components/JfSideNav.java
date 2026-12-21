@@ -122,7 +122,9 @@ public class JfSideNav extends VBean {
         if (!applyProperty(id, v)) {
             return super.setProperty(id, value);
         }
-        getAccessibleContext().setAccessibleDescription(painter.describe());
+        if (getAccessibleContext() != null) {
+            getAccessibleContext().setAccessibleDescription(painter.describe());
+        }
         repaint();
         return true;
     }
@@ -136,13 +138,24 @@ public class JfSideNav extends VBean {
         } else if (ITEMS.equals(id)) {
             painter.setItems(v);
         } else if (SELECTED.equals(id)) {
-            painter.setSelected(v.trim().isEmpty() ? 0 : Integer.parseInt(v.trim()));
+            painter.setSelected(parseIntSafe(v, 0));
         } else if (FOOTER.equals(id)) {
             painter.setFooter(v);
         } else {
             return false;
         }
         return true;
+    }
+
+    private static int parseIntSafe(String raw, int fallback) {
+        if (raw == null || raw.trim().isEmpty()) {
+            return fallback;
+        }
+        try {
+            return Integer.parseInt(raw.trim());
+        } catch (NumberFormatException ex) {
+            return fallback;
+        }
     }
 
     /** Forms calls this for GET_CUSTOM_PROPERTY. */

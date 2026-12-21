@@ -46,9 +46,12 @@ public final class JfProcessBarPainter {
     private Font font = new Font("BC Sans", Font.PLAIN, 14);
     private int selected;  // 1-based stage being shown; 0 = none
 
-    /** Stage labels separated by '|', for example "Draft|Submitted|Decision". */
+    /** Stage labels separated by '|', for example "Draft|Submitted|Decision". Clears stale selection. */
     public void setStages(String value) {
         labels = split(value);
+        if (selected < 1 || selected > labels.length) {
+            selected = 0;
+        }
     }
 
     /** One state per stage separated by '|': done, current, todo, success or danger. */
@@ -202,16 +205,23 @@ public final class JfProcessBarPainter {
         return i * (width(labels.length, w, h) - tip(h) + GAP);
     }
 
-    /** Shortens s with '...' until it fits in room pixels. */
+    /** Shortens s with '...' until it fits in room pixels; returns empty if even '...' does not fit. */
     private static String fit(String s, FontMetrics fm, int room) {
+        if (s == null || s.isEmpty() || room <= 0) {
+            return "";
+        }
         if (fm.stringWidth(s) <= room) {
             return s;
         }
-        String t = s;
-        while (t.length() > 1 && fm.stringWidth(t + "...") > room) {
-            t = t.substring(0, t.length() - 1);
+        String ell = "...";
+        if (fm.stringWidth(ell) > room) {
+            return "";
         }
-        return t + "...";
+        int end = s.length();
+        while (end > 0 && fm.stringWidth(s.substring(0, end) + ell) > room) {
+            end--;
+        }
+        return end <= 0 ? "" : s.substring(0, end) + ell;
     }
 
     /** Splits a '|' separated value into trimmed parts; an empty value gives no parts. */

@@ -74,7 +74,9 @@ public class JfAppHeader extends VBean {
         } else {
             return super.setProperty(id, value);
         }
-        getAccessibleContext().setAccessibleDescription(painter.describe());
+        if (getAccessibleContext() != null) {
+            getAccessibleContext().setAccessibleDescription(painter.describe());
+        }
         repaint();
         return true;
     }

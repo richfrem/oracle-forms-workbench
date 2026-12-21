@@ -34,7 +34,6 @@ public final class JfAppHeaderPainter {
 
     private String title = "";
     private String userText = "";
-    private int titleRight = 0;
 
     /** Header title. */
     public void setTitle(String value) {
@@ -51,16 +50,41 @@ public final class JfAppHeaderPainter {
         return title + " / " + userText;
     }
 
-    /** TITLE, USER or empty, for a click at x. */
+    /** TITLE, USER or empty, for a click at x (recomputes bounds cleanly without mutating paint state). */
     public String areaAt(int x, int w) {
-        if (x <= titleRight) {
-            return "TITLE";
+        if (w <= 0 || x < 0 || x >= w) {
+            return "";
         }
-        return x >= w / 2 ? "USER" : "";
+        java.awt.image.BufferedImage probe = new java.awt.image.BufferedImage(1, 1, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = probe.createGraphics();
+        try {
+            int tx = PAD + ICON_W + ICON_GAP;
+            FontMetrics tm = g.getFontMetrics(new Font("BC Sans", Font.BOLD, 20));
+            int titleMaxW = userText.isEmpty() ? Math.max(0, w - tx - PAD) : Math.max(0, w / 2 - tx - PAD);
+            int titleW = tm.stringWidth(truncate(title, tm, titleMaxW));
+            if (x >= PAD && x <= tx + titleW) {
+                return "TITLE";
+            }
+            if (!userText.isEmpty()) {
+                FontMetrics um = g.getFontMetrics(new Font("BC Sans", Font.PLAIN, 14));
+                int maxUserW = Math.max(0, w - (tx + titleW + 2 * PAD) - PAD);
+                int uw = um.stringWidth(truncate(userText, um, maxUserW));
+                int ux = Math.max(tx + titleW + 2 * PAD, w - PAD - uw);
+                if (uw > 0 && x >= ux && x <= ux + uw) {
+                    return "USER";
+                }
+            }
+            return "";
+        } finally {
+            g.dispose();
+        }
     }
 
-    /** Draws the component into a w x h area (the bean passes its size). */
+    /** Draws the component into a w x h area (the bean passes its size). No instance field is mutated. */
     public void paint(Graphics2D g, int w, int h) {
+        if (g == null || w <= 0 || h <= 0) {
+            return;
+        }
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         g.setColor(SURFACE);
@@ -75,21 +99,46 @@ public final class JfAppHeaderPainter {
         Font tf = new Font("BC Sans", Font.BOLD, 20);
         g.setFont(tf);
         FontMetrics tm = g.getFontMetrics();
+        int titleMaxW = userText.isEmpty() ? Math.max(0, w - tx - PAD) : Math.max(0, w / 2 - tx - PAD);
+        String drawnTitle = truncate(title, tm, titleMaxW);
         g.setColor(TEXT);
-        g.drawString(title, tx, mid - tm.getHeight() / 2 + tm.getAscent());
-        titleRight = tx + tm.stringWidth(title);
+        g.drawString(drawnTitle, tx, mid - tm.getHeight() / 2 + tm.getAscent());
+        int titleRight = tx + tm.stringWidth(drawnTitle);
 
         if (!userText.isEmpty()) {
             Font uf = new Font("BC Sans", Font.PLAIN, 14);
             g.setFont(uf);
             FontMetrics um = g.getFontMetrics();
-            int uw = um.stringWidth(userText);
-            int ux = Math.max(titleRight + 2 * PAD, w - PAD - uw);
-            g.setColor(DIVIDER);
-            g.drawLine(ux - PAD / 2, mid - 11, ux - PAD / 2, mid + 11);
-            g.setColor(SECONDARY);
-            g.drawString(userText, ux, mid - um.getHeight() / 2 + um.getAscent());
+            int maxUserW = Math.max(0, w - (titleRight + 2 * PAD) - PAD);
+            String drawnUser = truncate(userText, um, maxUserW);
+            if (!drawnUser.isEmpty()) {
+                int uw = um.stringWidth(drawnUser);
+                int ux = Math.max(titleRight + 2 * PAD, w - PAD - uw);
+                g.setColor(DIVIDER);
+                g.drawLine(ux - PAD / 2, mid - 11, ux - PAD / 2, mid + 11);
+                g.setColor(SECONDARY);
+                g.drawString(drawnUser, ux, mid - um.getHeight() / 2 + um.getAscent());
+            }
         }
+    }
+
+    /** Safe truncation helper that never exceeds maxWidth when ellipsis fits. */
+    public static String truncate(String text, FontMetrics fm, int maxWidth) {
+        if (text == null || text.isEmpty() || maxWidth <= 0) {
+            return "";
+        }
+        if (fm.stringWidth(text) <= maxWidth) {
+            return text;
+        }
+        String ell = "...";
+        if (fm.stringWidth(ell) > maxWidth) {
+            return "";
+        }
+        int end = text.length();
+        while (end > 0 && fm.stringWidth(text.substring(0, end) + ell) > maxWidth) {
+            end--;
+        }
+        return end <= 0 ? "" : text.substring(0, end) + ell;
     }
 
     /** Draws a crisp white scales-of-justice vector icon centered vertically at midY. */

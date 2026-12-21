@@ -18,7 +18,7 @@
   "docs/wave10/SKILL-GAP-ANALYSIS.md": "draft",
   "docs/wave10/CAPABILITY-COMPLETENESS-METHODOLOGY.md": "draft",
   "docs/wave10/LEGACY-ANALYSIS-AND-REPLATFORMING-IMPROVEMENTS.md": "draft, generic; legacy repo not opened",
-  "docs/wave10/SKILL-IMPROVEMENT-BACKLOG.json": "draft, 28 items",
+  "docs/wave10/SKILL-IMPROVEMENT-BACKLOG.json": "draft, 35 items, 8 areas; awaiting ChatGPT review before consolidation",
   "docs/wave10/CHATGPT-REVIEW-PROMPT.md": "ready for owner",
   "docs/wave10/TRACEABILITY-AND-TEST-STRATEGY-INVESTIGATION.md": "draft (addendum: 64-reference classification, 8-level claims, validator proposal, change-aware testing)",
   "docs/wave10/coverage-manifest.schema.json": "proposal only (not in any skill)",
@@ -30,5 +30,6 @@
   "ChatGPT review must not be read until the owner provides it and Claude review is final"
  ],
  "tests_run": "none this wave (owner: no further 20 minute run); figures cited come from the 7B final gate",
- "owner_acceptance": "none claimed"
+ "owner_acceptance": "none claimed",
+ "next": "owner runs ChatGPT review; consolidate; owner approval; then implement"
 }

@@ -49,16 +49,10 @@ class ProfileScaffoldingTests(unittest.TestCase):
         no_fallback = dict(base, native_fallback="")
         self.assertTrue(new_component.validate_spec(no_fallback))
 
-    def test_legacy_kind_scaffolding_still_works(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            out = Path(tmp) / "legacy_pb"
-            r = run_py(NEW_COMP, "--kind", "process-bar", "--name", "LegacyBar",
-                       "--package", "demo.legacy", "--out", str(out))
-            self.assertEqual(r.returncode, 0, r.stderr)
-            self.assertTrue((out / "component.json").is_file())
-            self.assertTrue((out / "FORMS-USAGE.md").is_file())
-            self.assertTrue((out / "src/demo/legacy/LegacyBar.java").is_file())
-            self.assertTrue((out / "src/demo/legacy/LegacyBarPainter.java").is_file())
+    def test_only_profile_templates_exist(self):
+        tpl_root = SKILL / "assets" / "templates"
+        entries = sorted(p.name for p in tpl_root.iterdir() if not p.name.startswith("."))
+        self.assertEqual(entries, ["profiles"])
 
     def test_overwrite_guard_requires_force(self):
         with tempfile.TemporaryDirectory() as tmp:

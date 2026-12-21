@@ -529,9 +529,6 @@ def main(argv: Optional[List[str]] = None) -> int:
     a = ap.parse_args(argv)
 
     if a.list:
-        print("Template kinds (--kind):")
-        for k in kinds():
-            print(f"  {k:14} {json.loads((TEMPLATES / k / 'kind.json').read_text())['summary']}")
         print("Architecture profiles (--spec / --profile):")
         print("  lightweight    Profile A: Bean + Painter + Preview + PainterTest (headers, badges, indicators)")
         print("  structured     Profile B: Bean + Model + Layout + Painter + Preview + Model/Layout/Painter tests")

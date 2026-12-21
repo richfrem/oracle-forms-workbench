@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<report DTDVersion="9.0.4.0.0" name="JF_RPT_DAILY_DOCKET" title="Daily Court Docket" unitOfMeasurement="inch">
+  <data>
+    <userParameter name="P_JOB_ID" datatype="character" width="20" initialValue="0"/>
+    <userParameter name="P_CLAIM_TOKEN" datatype="character" width="128" initialValue="NONE"/>
+    <dataSource name="Q_ROWS">
+      <select><![CDATA[SELECT seq_no, scope_code,
+       REGEXP_SUBSTR(summary_text, '[^~]+', 1, 1) AS c1,
+       REGEXP_SUBSTR(summary_text, '[^~]+', 1, 2) AS c2,
+       REGEXP_SUBSTR(summary_text, '[^~]+', 1, 3) AS c3,
+       REGEXP_SUBSTR(summary_text, '[^~]+', 1, 4) AS c4,
+       REGEXP_SUBSTR(summary_text, '[^~]+', 1, 5) AS c5,
+       REGEXP_SUBSTR(summary_text, '[^~]+', 1, 6) AS c6,
+       REGEXP_SUBSTR(summary_text, '[^~]+', 1, 7) AS c7,
+       REGEXP_SUBSTR(summary_text, '[^~]+', 1, 8) AS c8,
+       REGEXP_SUBSTR(summary_text, '[^~]+', 1, 9) AS c9,
+       REGEXP_SUBSTR(summary_text, '[^~]+', 1, 10) AS c10
+  FROM TABLE(jf_api.jf_report_api.get_claimed_rows(TO_NUMBER(:P_JOB_ID), :P_CLAIM_TOKEN))
+ ORDER BY seq_no]]></select>
+      <group name="G_ROWS">
+        <dataItem name="SEQ_NO" datatype="number" width="8"/>
+        <dataItem name="SCOPE_CODE" datatype="character" width="20"/>
+        <dataItem name="C1" datatype="character" width="80"/>
+        <dataItem name="C2" datatype="character" width="80"/>
+        <dataItem name="C3" datatype="character" width="80"/>
+        <dataItem name="C4" datatype="character" width="80"/>
+        <dataItem name="C5" datatype="character" width="80"/>
+        <dataItem name="C6" datatype="character" width="80"/>
+        <dataItem name="C7" datatype="character" width="80"/>
+        <dataItem name="C8" datatype="character" width="80"/>
+        <dataItem name="C9" datatype="character" width="80"/>
+        <dataItem name="C10" datatype="character" width="80"/>
+      </group>
+    </dataSource>
+  </data>
+  <layout>
+    <section name="main" width="11" height="8.5" orientation="landscape">
+      <body width="10" height="6.8">
+        <frame name="M_ROWS">
+          <geometryInfo x="0.00" y="0.00" width="10.00" height="6.40"/>
+          <generalLayout verticalElasticity="expand"/>
+          <text name="H_C1">
+            <geometryInfo x="0.00" y="0.00" width="0.66" height="0.22"/>
+            <textSegment><font face="Helvetica" size="8" bold="yes"/><string><![CDATA[Type]]></string></textSegment>
+          </text>
+          <text name="H_C2">
+            <geometryInfo x="0.70" y="0.00" width="0.66" height="0.22"/>
+            <textSegment><font face="Helvetica" size="8" bold="yes"/><string><![CDATA[Booking]]></string></textSegment>
+          </text>
+          <text name="H_C3">
+            <geometryInfo x="1.40" y="0.00" width="1.56" height="0.22"/>
+            <textSegment><font face="Helvetica" size="8" bold="yes"/><string><![CDATA[Court file]]></string></textSegment>
+          </text>
+          <text name="H_C4">
+            <geometryInfo x="3.00" y="0.00" width="1.06" height="0.22"/>
+            <textSegment><font face="Helvetica" size="8" bold="yes"/><string><![CDATA[Hearing status]]></string></textSegment>
+          </text>
+          <text name="H_C5">
+            <geometryInfo x="4.10" y="0.00" width="0.56" height="0.22"/>
+            <textSegment><font face="Helvetica" size="8" bold="yes"/><string><![CDATA[Minutes]]></string></textSegment>
+          </text>
+          <text name="H_C6">
+            <geometryInfo x="4.70" y="0.00" width="0.96" height="0.22"/>
+            <textSegment><font face="Helvetica" size="8" bold="yes"/><string><![CDATA[Local date]]></string></textSegment>
+          </text>
+          <text name="H_C7">
+            <geometryInfo x="5.70" y="0.00" width="0.76" height="0.22"/>
+            <textSegment><font face="Helvetica" size="8" bold="yes"/><string><![CDATA[Start local]]></string></textSegment>
+          </text>
+          <text name="H_C8">
+            <geometryInfo x="6.50" y="0.00" width="1.46" height="0.22"/>
+            <textSegment><font face="Helvetica" size="8" bold="yes"/><string><![CDATA[Start UTC]]></string></textSegment>
+          </text>
+          <text name="H_C9">
+            <geometryInfo x="8.00" y="0.00" width="0.86" height="0.22"/>
+            <textSegment><font face="Helvetica" size="8" bold="yes"/><string><![CDATA[Room]]></string></textSegment>
+          </text>
+          <text name="H_C10">
+            <geometryInfo x="8.90" y="0.00" width="1.06" height="0.22"/>
+            <textSegment><font face="Helvetica" size="8" bold="yes"/><string><![CDATA[Hearing type]]></string></textSegment>
+          </text>
+          <repeatingFrame name="R_ROWS" source="G_ROWS" printDirection="down">
+            <geometryInfo x="0.00" y="0.26" width="10.00" height="0.24"/>
+            <generalLayout verticalElasticity="expand"/>
+            <field name="F_C1" source="C1" alignment="start">
+              <font face="Helvetica" size="8"/>
+              <geometryInfo x="0.00" y="0.26" width="0.66" height="0.20"/>
+            </field>
+            <field name="F_C2" source="C2" alignment="start">
+              <font face="Helvetica" size="8"/>
+              <geometryInfo x="0.70" y="0.26" width="0.66" height="0.20"/>
+            </field>
+            <field name="F_C3" source="C3" alignment="start">
+              <font face="Helvetica" size="8"/>
+              <geometryInfo x="1.40" y="0.26" width="1.56" height="0.20"/>
+            </field>
+            <field name="F_C4" source="C4" alignment="start">
+              <font face="Helvetica" size="8"/>
+              <geometryInfo x="3.00" y="0.26" width="1.06" height="0.20"/>
+            </field>
+            <field name="F_C5" source="C5" alignment="start">
+              <font face="Helvetica" size="8"/>
+              <geometryInfo x="4.10" y="0.26" width="0.56" height="0.20"/>
+            </field>
+            <field name="F_C6" source="C6" alignment="start">
+              <font face="Helvetica" size="8"/>
+              <geometryInfo x="4.70" y="0.26" width="0.96" height="0.20"/>
+            </field>
+            <field name="F_C7" source="C7" alignment="start">
+              <font face="Helvetica" size="8"/>
+              <geometryInfo x="5.70" y="0.26" width="0.76" height="0.20"/>
+            </field>
+            <field name="F_C8" source="C8" alignment="start">
+              <font face="Helvetica" size="8"/>
+              <geometryInfo x="6.50" y="0.26" width="1.46" height="0.20"/>
+            </field>
+            <field name="F_C9" source="C9" alignment="start">
+              <font face="Helvetica" size="8"/>
+              <geometryInfo x="8.00" y="0.26" width="0.86" height="0.20"/>
+            </field>
+            <field name="F_C10" source="C10" alignment="start">
+              <font face="Helvetica" size="8"/>
+              <geometryInfo x="8.90" y="0.26" width="1.06" height="0.20"/>
+            </field>
+          </repeatingFrame>
+        </frame>
+      </body>
+      <margin>
+        <text name="B_TITLE">
+          <geometryInfo x="0.50" y="0.30" width="9.50" height="0.30"/>
+          <textSegment><font face="Helvetica" size="13" bold="yes"/><string><![CDATA[SYNTHETIC DEMO - Daily Court Docket (Job &P_JOB_ID)]]></string></textSegment>
+        </text>
+        <text name="B_FOOTER">
+          <geometryInfo x="0.50" y="8.00" width="9.50" height="0.24"/>
+          <textSegment><font face="Helvetica" size="8"/><string><![CDATA[SYNTHETIC DEMO - scoped snapshot via trusted job claim; fictional data]]></string></textSegment>
+        </text>
+      </margin>
+    </section>
+  </layout>
+</report>

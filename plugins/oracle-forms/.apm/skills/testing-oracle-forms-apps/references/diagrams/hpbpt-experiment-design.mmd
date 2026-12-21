@@ -1,0 +1,11 @@
+flowchart TB
+  BASE[Equivalent application baselines<br/>same seeded defects and capability gaps, same scenario opportunities, comparable budgets] --> A[A: deterministic testing only]
+  BASE --> B[B: deterministic + one generic exploratory agent]
+  BASE --> C[C: deterministic + independent role-based personas]
+  BASE --> D[D: deterministic + coordinated relay personas on one case]
+  A --> M[Blind adjudication of findings against a ground-truth key]
+  B --> M
+  C --> M
+  D --> M
+  M --> MET[Metrics: unique confirmed defects, severity, missing capabilities, boundary violations,<br/>cross-role inconsistencies, false positives, reproducibility, time and tokens, interventions, regression conversion]
+  MET --> CMP[Compare A vs B vs C vs D; repeat runs for model variability]

@@ -1,0 +1,7 @@
+flowchart LR
+  A[A. Deterministic baseline<br/>static completeness, unit, API, integration, representative workflows] --> B[B. Generative persona exploration<br/>each role alone]
+  B --> C[C. Coordinated persona relay<br/>shared correlation id, authorized hand-offs]
+  C --> V[D. Independent verification and adjudication]
+  V --> R[E. Deterministic regression conversion]
+  R -->|prevents recurrence cheaply| A
+  V -->|missing requirement or intended behaviour| O[Owner decision / documented limitation]

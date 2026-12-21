@@ -1,0 +1,11 @@
+flowchart LR
+  F[Persona finding<br/>observed, expected, reproduction, confidence] --> ADJ{Adjudicate by an independent route<br/>different code path, read-only view, source, acceptance contract}
+  ADJ -->|reproduced, contradicts a rule| CD[Confirmed defect]
+  ADJ -->|rule is silent| MR[Missing requirement: owner decision]
+  ADJ -->|matches the contract| IB[Intended behaviour]
+  ADJ -->|persona or tool error| TH[Test harness issue]
+  ADJ -->|data or environment| DE[Data/environment limitation]
+  ADJ -->|cannot reproduce| FP[False positive / potential defect, recorded]
+  CD --> T1[Write failing deterministic test first]
+  T1 --> FIX[Fix]
+  FIX --> T2[Test passes, joins regression suite, linked to finding id]

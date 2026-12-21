@@ -63,3 +63,6 @@ Templates in `assets/templates/`; `scripts/check_test_artifacts.py` validates th
 ## Status
 
 Implemented: this reference, six diagrams (structure checked; **rendering not verified**: the local `mmdc` lacks a browser), nine templates, `check_test_artifacts.py` with tests, SKILL.md and routing examples. Proposed: live model persona agents, UI-driven personas, legacy-discovery input adapter, equivalence comparator script. Deferred: refinement from Wave 7/9 persona experience.
+
+## Extension: coordinated multi-role simulation
+See [hybrid-persona-business-process-testing.md](hybrid-persona-business-process-testing.md) (definitions, lifecycle, related work, case study, proposed research design) and [multi-role-relay-simulation.md](multi-role-relay-simulation.md).

@@ -1,0 +1,27 @@
+flowchart TB
+  subgraph Police[Police persona sandbox]
+    PI[named identity + own credential key]
+    PO[whitelisted operations]
+    PB[call budget]
+  end
+  subgraph Crown[Crown persona sandbox]
+    CI[named identity + own credential key]
+    CO[whitelisted operations]
+    CB[call budget]
+  end
+  subgraph Court[Court persona sandbox]
+    TI[named identity + own credential key]
+    TO[whitelisted operations]
+    TB[call budget]
+  end
+  APP[(Application: authorization enforced by the application and database)]
+  Police -->|only its authorized API| APP
+  Crown -->|only its authorized API| APP
+  Court -->|only its authorized API| APP
+  APP -. authorized hand-off artefact: id only .-> Crown
+  APP -. authorized hand-off artefact: id only .-> Court
+  Police x--x|no direct channel, no shared memory, no shared secrets| Crown
+  Crown x--x|no direct channel, no shared memory, no shared secrets| Court
+  COORD[Coordinator: holds the case id, never passes private data] --> Police
+  COORD --> Crown
+  COORD --> Court

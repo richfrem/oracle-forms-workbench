@@ -64,3 +64,6 @@ Done: `docs/AGENCY_WORKFLOW_STATE_MAP.md`, `jf_process_api` (sql/22) with 15/15 
 Wave 7B is closed on the engineering side. Merged: #94 (process bars, calendar), #96 (persona simulations and fixes), #95 (component refactor by the separate agent, after a failed first regression and a fix), #97 (test safety). Final gate: `orchestrate.sh db` 14/14, `orchestrate.sh ui` 4/4 (interactive 13/13).
 Lessons for Wave 10: a component refactor must pass the live click regression before merge (the first #95 build made the calendar scroll and misclicked a seed booking); UI mutation tests must prove they act on the record they created; use the 4 minute `--only` subset for iteration and the 20 minute full run as the gate.
 Owner decisions still open are listed in `checkpoints/wave-7b.json` (`owner_decisions_pending`). Waves 8 and 9 have not been run.
+
+## Update (2026-12-21, Wave 10 started)
+Owner decided to skip Waves 8 and 9 and start Wave 10 now, with no further full UI run. Skipped scope is listed in `checkpoints/wave-10.json`. Wave 10 drafts are in `docs/wave10/` (Claude review). The ChatGPT review is pending and must not be read first. No source skill modified.

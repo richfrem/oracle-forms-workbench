@@ -1,0 +1,552 @@
+{
+ "wave": "10",
+ "status": "DRAFT_FOR_OWNER_APPROVAL",
+ "note": "No source skill has been modified. Each item needs owner approval before implementation, and a regression test with it. building-forms-java-components items are recorded only; a separate agent owns that skill. Items SIB-021..028 added by the traceability investigation. Every item carries evidence, root_cause, affected_skill, change, expected_benefit, complexity, validation, priority and kind (demonstrated or hypothesis).",
+ "source_review": "claude",
+ "items": [
+  {
+   "id": "SIB-001",
+   "skill": "testing-oracle-forms-apps",
+   "priority": "P1",
+   "title": "Per-layer evidence in rule and capability status",
+   "problem": "One scalar status (VERIFIED (Wave 4 DB)) was read as done for UI rules.",
+   "change": "Status becomes the minimum across claimed surfaces; evidence records {layer, test id, commit, date, result}; counters computed by code.",
+   "evidence": [
+    "docs/traceability.json",
+    "TAKEOVER_STATUS.md 51-of-54"
+   ],
+   "test": "report fails when a rule with a ui surface has only L1 evidence",
+   "effort": "M",
+   "root_cause": "One scalar status (VERIFIED (Wave 4 DB)) was read as done for UI rules.",
+   "validation": "report fails when a rule with a ui surface has only L1 evidence",
+   "complexity": "M",
+   "expected_benefit": "UI gaps show up as PARTIAL instead of VERIFIED",
+   "kind": "demonstrated",
+   "affected_skill": "testing-oracle-forms-apps"
+  },
+  {
+   "id": "SIB-002",
+   "skill": "testing-oracle-forms-apps",
+   "priority": "P1",
+   "title": "Smoke tests may not prove rules",
+   "problem": "test_wave5_fsal passes on screenshot > 10 KB, FORM_START, jars, no FRM- error, yet tags JF-XCTX-008.",
+   "change": "Classify runners as smoke (L0) or assertion (L3); manage_rules refuses to count smoke as rule proof.",
+   "evidence": [
+    "tests/test_wave5_fsal.py"
+   ],
+   "test": "rule with only a smoke run reports UNTESTED",
+   "effort": "S",
+   "root_cause": "test_wave5_fsal passes on screenshot > 10 KB, FORM_START, jars, no FRM- error, yet tags JF-XCTX-008.",
+   "validation": "rule with only a smoke run reports UNTESTED",
+   "complexity": "S",
+   "expected_benefit": "launch-only runs stop inflating proof counts",
+   "kind": "demonstrated",
+   "affected_skill": "testing-oracle-forms-apps"
+  },
+  {
+   "id": "SIB-003",
+   "skill": "testing-oracle-forms-apps",
+   "priority": "P1",
+   "title": "Resolve acceptance test names",
+   "problem": "ui_shared_journey_unknown_state exists only as a string; 64 of 127 named tests not found by name.",
+   "change": "Lint: every acceptance test id resolves to a real test; a rule with stages=ui or a ui surface needs an L3 test.",
+   "evidence": [
+    "rules/justiceflow-rules.json"
+   ],
+   "test": "lint fails on a phantom name",
+   "effort": "S",
+   "root_cause": "ui_shared_journey_unknown_state exists only as a string; 64 of 127 named tests not found by name.",
+   "validation": "lint fails on a phantom name",
+   "complexity": "S",
+   "expected_benefit": "phantom tests fail fast",
+   "kind": "demonstrated",
+   "affected_skill": "testing-oracle-forms-apps"
+  },
+  {
+   "id": "SIB-004",
+   "skill": "testing-oracle-forms-apps",
+   "priority": "P1",
+   "title": "Usability gate before persona simulation",
+   "problem": "A persona that cannot operate the screen invalidates the business result.",
+   "change": "Gate with visual, interaction and outcome checks; document in hybrid methodology.",
+   "evidence": [
+    "SKILL_BACKPORT_CANDIDATES item 13"
+   ],
+   "test": "template present; validator checks gate record",
+   "effort": "S",
+   "root_cause": "A persona that cannot operate the screen invalidates the business result.",
+   "validation": "template present; validator checks gate record",
+   "complexity": "S",
+   "expected_benefit": "persona results are trustworthy",
+   "kind": "demonstrated",
+   "affected_skill": "testing-oracle-forms-apps"
+  },
+  {
+   "id": "SIB-005",
+   "skill": "testing-oracle-forms-apps",
+   "priority": "P2",
+   "title": "UI mutation-test safety",
+   "problem": "calendar_cycle moved a seed booking after a layout change (fixed in PR #97).",
+   "change": "Convention: act only on the record created by the test, assert it before mutating, abort otherwise, restore state.",
+   "evidence": [
+    "PR #97"
+   ],
+   "test": "harness fixture that aborts on mismatch",
+   "effort": "S",
+   "root_cause": "calendar_cycle moved a seed booking after a layout change (fixed in PR #97).",
+   "validation": "harness fixture that aborts on mismatch",
+   "complexity": "S",
+   "expected_benefit": "UI tests cannot corrupt seed data",
+   "kind": "demonstrated",
+   "affected_skill": "testing-oracle-forms-apps"
+  },
+  {
+   "id": "SIB-006",
+   "skill": "testing-oracle-forms-apps",
+   "priority": "P2",
+   "title": "Dynamic test data",
+   "problem": "Hard-coded times and counts broke when demo data changed (ISS-028, ISS-044).",
+   "change": "Choose slots from the API; page through all rows; per-run tags.",
+   "evidence": [
+    "ISSUE_LOG ISS-028, ISS-044"
+   ],
+   "test": "re-run twice passes",
+   "effort": "S",
+   "root_cause": "Hard-coded times and counts broke when demo data changed (ISS-028, ISS-044).",
+   "validation": "re-run twice passes",
+   "complexity": "S",
+   "expected_benefit": "reruns stay green when data changes",
+   "kind": "demonstrated",
+   "affected_skill": "testing-oracle-forms-apps"
+  },
+  {
+   "id": "SIB-007",
+   "skill": "testing-oracle-forms-apps",
+   "priority": "P1",
+   "title": "Tool-bounded persona runner",
+   "problem": "Persona agents had Bash; 'do not read .env' was an instruction only.",
+   "change": "Ship a whitelisted CLI pattern (persona_cli.py), secrets read in-process, every call logged; require no secrets in the agent environment.",
+   "evidence": [
+    "INC-001",
+    "tests/persona_cli.py"
+   ],
+   "test": "runner refuses non-whitelisted command and never prints credentials",
+   "effort": "M",
+   "root_cause": "Persona agents had Bash; 'do not read .env' was an instruction only.",
+   "validation": "runner refuses non-whitelisted command and never prints credentials",
+   "complexity": "M",
+   "expected_benefit": "no credential exposure to agents",
+   "kind": "demonstrated",
+   "affected_skill": "testing-oracle-forms-apps"
+  },
+  {
+   "id": "SIB-008",
+   "skill": "building-oracle-forms-apps",
+   "priority": "P1",
+   "title": "Design-to-build diff",
+   "problem": "Wireframe lines were never turned into checkable capability rows; police bar shipped missing.",
+   "change": "Script extracts wireframe/spec items into the capability register and fails when a row has no built screen or L3 test.",
+   "evidence": [
+    "docs/UI_WIREFRAMES.md 3.1-3.3"
+   ],
+   "test": "fixture wireframe with a missing screen fails the gate",
+   "effort": "L",
+   "root_cause": "Wireframe lines were never turned into checkable capability rows; police bar shipped missing.",
+   "validation": "fixture wireframe with a missing screen fails the gate",
+   "complexity": "L",
+   "expected_benefit": "missing screens found before build ends",
+   "kind": "demonstrated",
+   "affected_skill": "building-oracle-forms-apps"
+  },
+  {
+   "id": "SIB-009",
+   "skill": "building-oracle-forms-apps",
+   "priority": "P2",
+   "title": "Process visualization reference",
+   "problem": "Per-context process bar guidance lives only in a backport list.",
+   "change": "Add UX/architecture reference from SKILL_BACKPORT_CANDIDATES items 1-10 (visualization is not enforcement, one state machine per context, recorded milestones, reserve bar space in templates).",
+   "evidence": [
+    "docs/AGENCY_WORKFLOW_STATE_MAP.md"
+   ],
+   "test": "reference linked from SKILL.md; check_ui_design flags a workspace without a stage area when the app declares process stages",
+   "effort": "M",
+   "root_cause": "Per-context process bar guidance lives only in a backport list.",
+   "validation": "reference linked from SKILL.md; check_ui_design flags a workspace without a stage area when the app declares process stages",
+   "complexity": "M",
+   "expected_benefit": "stage visualisation built once, consistently",
+   "kind": "demonstrated",
+   "affected_skill": "building-oracle-forms-apps"
+  },
+  {
+   "id": "SIB-010",
+   "skill": "building-oracle-forms-apps",
+   "priority": "P2",
+   "title": "Patch-file ownership check (SB-002)",
+   "problem": "A numbered patch restated stale package bodies (ISS-042).",
+   "change": "Deterministic check that each patch creates only objects named in its header; marker tests for critical procedures.",
+   "evidence": [
+    "ISS-042"
+   ],
+   "test": "fixture patch with an extra package fails",
+   "effort": "S",
+   "root_cause": "A numbered patch restated stale package bodies (ISS-042).",
+   "validation": "fixture patch with an extra package fails",
+   "complexity": "S",
+   "expected_benefit": "stale package bodies not reinstalled",
+   "kind": "demonstrated",
+   "affected_skill": "building-oracle-forms-apps"
+  },
+  {
+   "id": "SIB-011",
+   "skill": "building-oracle-forms-apps",
+   "priority": "P2",
+   "title": "Disabled buttons need a reason",
+   "problem": "Role-gated buttons looked like defects.",
+   "change": "Template: status message naming the missing role on first blocked attempt, plus trace line.",
+   "evidence": [
+    "HANDOFF-wave-7B.md"
+   ],
+   "test": "form template lint",
+   "effort": "S",
+   "root_cause": "Role-gated buttons looked like defects.",
+   "validation": "form template lint",
+   "complexity": "S",
+   "expected_benefit": "fewer false defect reports",
+   "kind": "demonstrated",
+   "affected_skill": "building-oracle-forms-apps"
+  },
+  {
+   "id": "SIB-012",
+   "skill": "building-oracle-forms-apps",
+   "priority": "P2",
+   "title": "Measured text clipping check",
+   "problem": "layout_lint is geometric; Retina client clips labels.",
+   "change": "Measure with the real client font metrics (or a rendered capture) and flag clipped text.",
+   "evidence": [
+    "UX_WAVE_BACKLOG #1, item 18"
+   ],
+   "test": "known-clipped label fixture fails",
+   "effort": "L",
+   "root_cause": "layout_lint is geometric; Retina client clips labels.",
+   "validation": "known-clipped label fixture fails",
+   "complexity": "L",
+   "expected_benefit": "clipping caught without owner screenshots",
+   "kind": "demonstrated",
+   "affected_skill": "building-oracle-forms-apps"
+  },
+  {
+   "id": "SIB-013",
+   "skill": "building-oracle-forms-apps",
+   "priority": "P3",
+   "title": "safe_exec hook",
+   "problem": "Convention exists, hook not installed (owner decision).",
+   "change": "Offer hook as opt-in; no global settings change without owner.",
+   "evidence": [
+    "HANDOFF-wave-7.md"
+   ],
+   "test": "hook lint",
+   "effort": "S",
+   "blocked_by": "owner decision",
+   "root_cause": "Convention exists, hook not installed (owner decision).",
+   "validation": "hook lint",
+   "complexity": "S",
+   "expected_benefit": "safe deletes enforced",
+   "kind": "demonstrated",
+   "affected_skill": "building-oracle-forms-apps"
+  },
+  {
+   "id": "SIB-014",
+   "skill": "building-forms-java-components",
+   "priority": "P1",
+   "title": "Bean event emit/handle pairing",
+   "problem": "SLOT_SELECTED START_MIN was emitted and ignored (ISS-053).",
+   "change": "Every bean event parameter needs a form handler and a headless click test asserting the trace.",
+   "evidence": [
+    "ISS-053"
+   ],
+   "test": "catalogue check lists unhandled events",
+   "effort": "M",
+   "recorded_only": true,
+   "root_cause": "SLOT_SELECTED START_MIN was emitted and ignored (ISS-053).",
+   "validation": "catalogue check lists unhandled events",
+   "complexity": "M",
+   "expected_benefit": "unhandled events found by a check",
+   "kind": "demonstrated",
+   "affected_skill": "building-forms-java-components"
+  },
+  {
+   "id": "SIB-015",
+   "skill": "building-forms-java-components",
+   "priority": "P3",
+   "title": "Process bar skipped state; scheduler proposed state in catalogue",
+   "problem": "No skipped state; proposed state added locally.",
+   "change": "Backward-compatible skipped state; catalogue entry with text tag, not colour alone.",
+   "evidence": [
+    "UX_WAVE_BACKLOG #7",
+    "item 17"
+   ],
+   "test": "component unit checks",
+   "effort": "S",
+   "recorded_only": true,
+   "root_cause": "No skipped state; proposed state added locally.",
+   "validation": "component unit checks",
+   "complexity": "S",
+   "expected_benefit": "fewer local forks of a bean",
+   "kind": "demonstrated",
+   "affected_skill": "building-forms-java-components"
+  },
+  {
+   "id": "SIB-016",
+   "skill": "compiling-and-running-oracle-forms",
+   "priority": "P2",
+   "title": "Trace-per-refresh and Robot calibration recipe",
+   "problem": "Technique proven in 7B but undocumented.",
+   "change": "Document trace line per visual refresh and a landmark-based offset table that fails loudly on a wrong cell.",
+   "evidence": [
+    "backport items 15, 16"
+   ],
+   "test": "doc example runs",
+   "effort": "S",
+   "root_cause": "Technique proven in 7B but undocumented.",
+   "validation": "doc example runs",
+   "complexity": "S",
+   "expected_benefit": "faster, repeatable headless click tests",
+   "kind": "demonstrated",
+   "affected_skill": "compiling-and-running-oracle-forms"
+  },
+  {
+   "id": "SIB-017",
+   "skill": "working-with-oracle-database-objects",
+   "priority": "P2",
+   "title": "Check enforcement at the write path",
+   "problem": "Offer list enforced availability; reserve_slot did not (PSIM-2). Admin sees 0 rows under VPD.",
+   "change": "Checklist and test pattern: for each signed restriction, test the write API directly with a rolled-back probe; use the owning role.",
+   "evidence": [
+    "ISS-057",
+    "ISS-029"
+   ],
+   "test": "example probe",
+   "effort": "S",
+   "root_cause": "Offer list enforced availability; reserve_slot did not (PSIM-2). Admin sees 0 rows under VPD.",
+   "validation": "example probe",
+   "complexity": "S",
+   "expected_benefit": "signed restrictions enforced where data changes",
+   "kind": "demonstrated",
+   "affected_skill": "working-with-oracle-database-objects"
+  },
+  {
+   "id": "SIB-018",
+   "skill": "authoring-subagents",
+   "priority": "P2",
+   "title": "Subagent prompt boilerplate",
+   "problem": "Isolation, no env dump, no .env, safe scratch repeated by hand.",
+   "change": "Shared boilerplate block and a lint that checks it is present.",
+   "evidence": [
+    "SB-001",
+    "INC-001"
+   ],
+   "test": "lint fixture",
+   "effort": "S",
+   "root_cause": "Isolation, no env dump, no .env, safe scratch repeated by hand.",
+   "validation": "lint fixture",
+   "complexity": "S",
+   "expected_benefit": "consistent safe subagents",
+   "kind": "demonstrated",
+   "affected_skill": "authoring-subagents"
+  },
+  {
+   "id": "SIB-019",
+   "skill": "testing-oracle-forms-apps",
+   "priority": "P2",
+   "title": "Written/compiled/deployed/tested states for agent-authored artifacts",
+   "problem": "sql/20 was written, never compiled or tested (ISS-048); Wave 6 work reported before evidence (SKILL_COVERAGE section 4).",
+   "change": "Artifact ledger with four states; completion claim requires TESTED.",
+   "evidence": [
+    "ISS-048",
+    "SKILL_COVERAGE.md"
+   ],
+   "test": "ledger lint",
+   "effort": "M",
+   "root_cause": "sql/20 was written, never compiled or tested (ISS-048); Wave 6 work reported before evidence (SKILL_COVERAGE section 4).",
+   "validation": "ledger lint",
+   "complexity": "M",
+   "expected_benefit": "claims match evidence",
+   "kind": "demonstrated",
+   "affected_skill": "testing-oracle-forms-apps"
+  },
+  {
+   "id": "SIB-020",
+   "skill": "legacy analysis (owner skills, not opened)",
+   "priority": "P1",
+   "title": "Capability register and screen-level behaviour",
+   "problem": "See LEGACY-ANALYSIS-AND-REPLATFORMING-IMPROVEMENTS.md L1-L9, R1-R8.",
+   "change": "Owner to compare requirements with their skills.",
+   "evidence": [
+    "Wave 10 retrospective"
+   ],
+   "test": "benchmark scoring in WAVE9_BENCHMARK_PLAN",
+   "effort": "L",
+   "recorded_only": true,
+   "root_cause": "See LEGACY-ANALYSIS-AND-REPLATFORMING-IMPROVEMENTS.md L1-L9, R1-R8.",
+   "validation": "benchmark scoring in WAVE9_BENCHMARK_PLAN",
+   "complexity": "L",
+   "expected_benefit": "screen behaviour appears in legacy analysis",
+   "kind": "hypothesis",
+   "affected_skill": "legacy analysis (owner skills, not opened)"
+  },
+  {
+   "id": "SIB-021",
+   "skill": "testing-oracle-forms-apps",
+   "affected_skill": "testing-oracle-forms-apps",
+   "priority": "P1",
+   "title": "Coverage manifest and schema",
+   "problem": "Rules, tests, capabilities and evidence live in separate files with free-text links; test names in rules never reconciled with tests.",
+   "root_cause": "Rules, tests, capabilities and evidence live in separate files with free-text links; test names in rules never reconciled with tests.",
+   "change": "Add a manifest (generated links from rule-id tags plus hand-edited strength/layer/surface) with a JSON schema; many-to-many.",
+   "evidence": [
+    "docs/wave10/coverage-manifest.schema.json",
+    "rules 54/54 carry a ui clause but only 6 stages=ui"
+   ],
+   "expected_benefit": "One computed source for status and gaps",
+   "complexity": "M",
+   "effort": "M",
+   "validation": "schema validates fixtures; manifest generated from JusticeFlow reproduces the 64-row classification",
+   "test": "schema validates fixtures; manifest generated from JusticeFlow reproduces the 64-row classification",
+   "kind": "demonstrated"
+  },
+  {
+   "id": "SIB-022",
+   "skill": "testing-oracle-forms-apps",
+   "affected_skill": "testing-oracle-forms-apps",
+   "priority": "P1",
+   "title": "Traceability validator V01-V12 with ~20 fixtures",
+   "problem": "No deterministic check joins capability, rule, acceptance, scenario, artifact, test, evidence and defect.",
+   "root_cause": "No deterministic check joins capability, rule, acceptance, scenario, artifact, test, evidence and defect.",
+   "change": "Stdlib validator script, JSON and Markdown report, --changed-since mode.",
+   "evidence": [
+    "TRACEABILITY-AND-TEST-STRATEGY-INVESTIGATION.md section 3"
+   ],
+   "expected_benefit": "Phantom tests, layer mismatches, smoke-as-proof, stale evidence, unsupported acceptance fail the build",
+   "complexity": "M",
+   "effort": "M",
+   "validation": "fixture pairs per check; run on JusticeFlow and confirm it flags XCTX-008 and SEC-013",
+   "test": "fixture pairs per check; run on JusticeFlow and confirm it flags XCTX-008 and SEC-013",
+   "kind": "demonstrated"
+  },
+  {
+   "id": "SIB-023",
+   "skill": "testing-oracle-forms-apps",
+   "affected_skill": "testing-oracle-forms-apps",
+   "priority": "P1",
+   "title": "Evidence strength: smoke / asserts / independent",
+   "problem": "A pass is recorded without saying what it asserted; tagging a rule is treated as proof.",
+   "root_cause": "A pass is recorded without saying what it asserted; tagging a rule is treated as proof.",
+   "change": "Every link carries strength; only asserts/independent count toward VERIFIED.",
+   "evidence": [
+    "tests/test_wave5_fsal.py:336-340",
+    "db_bounded_context_workspace_and_journey passes on no exception"
+   ],
+   "expected_benefit": "Honest status without extra test volume",
+   "complexity": "S",
+   "effort": "S",
+   "validation": "validator V05 fixture",
+   "test": "validator V05 fixture",
+   "kind": "demonstrated"
+  },
+  {
+   "id": "SIB-024",
+   "skill": "testing-oracle-forms-apps / building-oracle-forms-apps / compiling-and-running-oracle-forms",
+   "affected_skill": "testing-oracle-forms-apps / building-oracle-forms-apps / compiling-and-running-oracle-forms",
+   "priority": "P1",
+   "title": "Eight-level claim vocabulary",
+   "problem": "Compilation, rendering, interaction, DB enforcement, workflow completeness, role usability, independent outcome and owner acceptance were all reported as VERIFIED.",
+   "root_cause": "Compilation, rendering, interaction, DB enforcement, workflow completeness, role usability, independent outcome and owner acceptance were all reported as VERIFIED.",
+   "change": "Define the eight levels in the skills; reports and summaries must name the level; 'verified' alone is disallowed.",
+   "evidence": [
+    "TRACEABILITY-AND-TEST-STRATEGY-INVESTIGATION.md section 2"
+   ],
+   "expected_benefit": "Reviewers know what a green run means",
+   "complexity": "S",
+   "effort": "S",
+   "validation": "doc lint for bare 'verified' in generated summaries",
+   "test": "doc lint for bare 'verified' in generated summaries",
+   "kind": "demonstrated"
+  },
+  {
+   "id": "SIB-025",
+   "skill": "testing-oracle-forms-apps",
+   "affected_skill": "testing-oracle-forms-apps",
+   "priority": "P2",
+   "title": "Change-aware selection and evidence reuse",
+   "problem": "No link from changed artifacts to tests; every gate was the full run.",
+   "root_cause": "No link from changed artifacts to tests; every gate was the full run.",
+   "change": "Select tests via manifest links plus shared-helper closure; reuse evidence only with matching commit and artifact hash; report what was not re-verified.",
+   "evidence": [
+    "20 min full UI run vs 4 min subset; PR #95 two builds"
+   ],
+   "expected_benefit": "Fewer 20-minute runs without hidden loss of coverage",
+   "complexity": "M",
+   "effort": "M",
+   "validation": "replay past changes and compare selected vs failing tests; no known failure missed",
+   "test": "replay past changes and compare selected vs failing tests; no known failure missed",
+   "kind": "hypothesis"
+  },
+  {
+   "id": "SIB-026",
+   "skill": "building-oracle-forms-apps / orchestrating-agent-work",
+   "affected_skill": "building-oracle-forms-apps / orchestrating-agent-work",
+   "priority": "P2",
+   "title": "Run ledger cost fields",
+   "problem": "Elapsed time, tokens, builds, retries and interventions are not recorded, so cost cannot be reviewed.",
+   "root_cause": "Elapsed time, tokens, builds, retries and interventions are not recorded, so cost cannot be reviewed.",
+   "change": "Add elapsed_s, tier, tokens, builds, retries, human_interventions, tests_selected, evidence_reused.",
+   "evidence": [
+    "docs/RUN_LEDGER.jsonl keys: event_id, wave, driver, kind, timestamp, evidence_path, notes"
+   ],
+   "expected_benefit": "Measurable efficiency per wave",
+   "complexity": "S",
+   "effort": "S",
+   "validation": "ledger schema check",
+   "test": "ledger schema check",
+   "kind": "demonstrated"
+  },
+  {
+   "id": "SIB-027",
+   "skill": "testing-oracle-forms-apps",
+   "affected_skill": "testing-oracle-forms-apps",
+   "priority": "P2",
+   "title": "Full-regression trigger list",
+   "problem": "No stated conditions that force the full run, so it is either always or arbitrarily skipped.",
+   "root_cause": "No stated conditions that force the full run, so it is either always or arbitrarily skipped.",
+   "change": "List triggers: shared helper/finalizer, component refactor, schema/VPD/trusted context, tooling, milestone, owner acceptance, unexplained targeted failure.",
+   "evidence": [
+    "PR #95 refactor passed unit checks and failed the live click regression"
+   ],
+   "expected_benefit": "Cost cut without silent weakening",
+   "complexity": "S",
+   "effort": "S",
+   "validation": "trigger lint maps changed paths to required tier",
+   "test": "trigger lint maps changed paths to required tier",
+   "kind": "demonstrated"
+  },
+  {
+   "id": "SIB-028",
+   "skill": "testing-oracle-forms-apps",
+   "affected_skill": "testing-oracle-forms-apps",
+   "priority": "P3",
+   "title": "UI-driving persona mode with independent verification",
+   "problem": "No LLM drove the real client; UI gaps not found by personas.",
+   "root_cause": "No LLM drove the real client; UI gaps not found by personas.",
+   "change": "Define a bounded UI persona recipe over the trace-asserting Robot harness with a read-only verifier.",
+   "evidence": [
+    "PERSONA_SIMULATION_W7B.md: personas were API-driven only"
+   ],
+   "expected_benefit": "Catches missing screens and awkward flows",
+   "complexity": "L",
+   "effort": "L",
+   "validation": "pilot on one workspace; compare findings with deterministic run",
+   "test": "pilot on one workspace; compare findings with deterministic run",
+   "kind": "hypothesis"
+  }
+ ]
+}

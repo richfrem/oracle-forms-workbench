@@ -1,0 +1,346 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "coverage-manifest.schema.json",
+ "title": "Coverage manifest (proposal)",
+ "type": "object",
+ "required": [
+  "app",
+  "commit",
+  "capabilities",
+  "tests",
+  "links",
+  "evidence"
+ ],
+ "properties": {
+  "app": {
+   "type": "string"
+  },
+  "commit": {
+   "type": "string"
+  },
+  "capabilities": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "statement",
+     "surfaces",
+     "context"
+    ],
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^CAP-[A-Z0-9-]+$"
+     },
+     "statement": {
+      "type": "string"
+     },
+     "context": {
+      "type": "string"
+     },
+     "roles": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "surfaces": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "enum": [
+        "data",
+        "api",
+        "form",
+        "component",
+        "report",
+        "integration"
+       ]
+      }
+     },
+     "source_refs": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "artifacts": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "declared_status": {
+      "enum": [
+       "NOT_STARTED",
+       "PARTIAL",
+       "IMPLEMENTED",
+       "VERIFIED",
+       "BLOCKED",
+       "OWNER_ACCEPTED"
+      ]
+     },
+     "blockers": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "owner_acceptance": {
+      "type": "object",
+      "required": [
+       "by",
+       "at",
+       "seen"
+      ],
+      "properties": {
+       "by": {
+        "type": "string"
+       },
+       "at": {
+        "type": "string"
+       },
+       "seen": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   }
+  },
+  "rules": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "PROPOSED",
+       "OWNER_ACCEPTED"
+      ]
+     },
+     "acceptance": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  },
+  "scenarios": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "personas": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  },
+  "tests": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "file",
+     "layer"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "file": {
+      "type": "string"
+     },
+     "layer": {
+      "enum": [
+       "L0",
+       "L1",
+       "L2",
+       "L3",
+       "L4",
+       "L5",
+       "L6"
+      ]
+     },
+     "kind": {
+      "enum": [
+       "smoke",
+       "assertion",
+       "persona"
+      ]
+     }
+    }
+   }
+  },
+  "links": {
+   "type": "array",
+   "description": "Many-to-many; a test may cover many requirements and vice versa.",
+   "items": {
+    "type": "object",
+    "required": [
+     "test",
+     "strength",
+     "layer"
+    ],
+    "anyOf": [
+     {
+      "required": [
+       "capability"
+      ]
+     },
+     {
+      "required": [
+       "rule"
+      ]
+     },
+     {
+      "required": [
+       "acceptance"
+      ]
+     },
+     {
+      "required": [
+       "scenario"
+      ]
+     }
+    ],
+    "properties": {
+     "capability": {
+      "type": "string"
+     },
+     "rule": {
+      "type": "string"
+     },
+     "acceptance": {
+      "type": "string"
+     },
+     "scenario": {
+      "type": "string"
+     },
+     "test": {
+      "type": "string"
+     },
+     "strength": {
+      "enum": [
+       "smoke",
+       "asserts",
+       "independent"
+      ]
+     },
+     "layer": {
+      "enum": [
+       "L0",
+       "L1",
+       "L2",
+       "L3",
+       "L4",
+       "L5",
+       "L6"
+      ]
+     },
+     "surface": {
+      "enum": [
+       "data",
+       "api",
+       "form",
+       "component",
+       "report",
+       "integration"
+      ]
+     }
+    }
+   }
+  },
+  "evidence": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "test",
+     "commit",
+     "at",
+     "result",
+     "artifact_hash"
+    ],
+    "properties": {
+     "test": {
+      "type": "string"
+     },
+     "commit": {
+      "type": "string"
+     },
+     "at": {
+      "type": "string"
+     },
+     "result": {
+      "enum": [
+       "pass",
+       "fail",
+       "skip"
+      ]
+     },
+     "artifact_hash": {
+      "type": "string",
+      "description": "hash of the linked artifacts at run time; mismatch means stale"
+     },
+     "elapsed_s": {
+      "type": "number"
+     },
+     "tier": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 6
+     }
+    }
+   }
+  },
+  "defects": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "status"
+    ],
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "status": {
+      "enum": [
+       "open",
+       "resolved",
+       "accepted_exception"
+      ]
+     },
+     "capabilities": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  }
+ }
+}

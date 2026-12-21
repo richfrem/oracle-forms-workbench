@@ -1,0 +1,34 @@
+{
+ "wave": "10",
+ "status": "IN_PROGRESS: Claude review drafted; ChatGPT review pending; owner approval pending",
+ "started": "2026-12-21",
+ "base": "af4ee61",
+ "owner_decisions": {
+  "waves_8_and_9": "SKIPPED by owner decision 2026-12-21 (message: start phase/wave 10)"
+ },
+ "waves_8_9_unverified_scope": [
+  "patch-file ownership check SB-002 (SIB-010)",
+  "skill backports from Waves 6.5-7B items 1-18 (SKILL_BACKPORT_CANDIDATES)",
+  "UX wave: font scale 0.75, clipping, empty status pill, list sort/filter, ISS-054, ISS-055",
+  "benchmark Part B (WAVE9_BENCHMARK_PLAN.md) not executed; legacy repo not opened",
+  "audit coverage ISS-045/051, ISS-036 hearing status on cancel, ISS-047 Coast accounts"
+ ],
+ "deliverables": {
+  "docs/wave10/WAVE-10-RETROSPECTIVE.md": "draft (Claude)",
+  "docs/wave10/SKILL-GAP-ANALYSIS.md": "draft",
+  "docs/wave10/CAPABILITY-COMPLETENESS-METHODOLOGY.md": "draft",
+  "docs/wave10/LEGACY-ANALYSIS-AND-REPLATFORMING-IMPROVEMENTS.md": "draft, generic; legacy repo not opened",
+  "docs/wave10/SKILL-IMPROVEMENT-BACKLOG.json": "draft, 28 items",
+  "docs/wave10/CHATGPT-REVIEW-PROMPT.md": "ready for owner",
+  "docs/wave10/TRACEABILITY-AND-TEST-STRATEGY-INVESTIGATION.md": "draft (addendum: 64-reference classification, 8-level claims, validator proposal, change-aware testing)",
+  "docs/wave10/coverage-manifest.schema.json": "proposal only (not in any skill)",
+  "docs/wave10/unresolved-test-references.csv": "64 rows, static classification"
+ },
+ "constraints": [
+  "no source skill modified",
+  "owner approval before implementing any backlog item",
+  "ChatGPT review must not be read until the owner provides it and Claude review is final"
+ ],
+ "tests_run": "none this wave (owner: no further 20 minute run); figures cited come from the 7B final gate",
+ "owner_acceptance": "none claimed"
+}

@@ -42,7 +42,7 @@
   "ISS-059 hearing-type ordering rule",
   "font scale 0.75",
   "visual desktop acceptance of bars and calendar",
-  "Waves 8 and 9: run or skip (owner leaning to Wave 10 first)",
+  "Waves 8 and 9: SKIPPED by owner decision 2026-12-21 (Wave 10 started)",
   "earlier items: hearing codes, ADR-014, P3 baseline, safe_exec hook, DBMS_CRYPTO grant"
  ],
  "fast_loop_tip": "python3 tests/test_wave6_interactive.py --only calendar_cycle,calendar_view_only,bar_police,bar_inbox,bar_files (about 4 min) for iterations; full orchestrate.sh ui (about 20 min) as the gate"

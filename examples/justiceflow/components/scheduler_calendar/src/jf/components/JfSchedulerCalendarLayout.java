@@ -196,7 +196,10 @@ public final class JfSchedulerCalendarLayout {
 
         int totalSlots = (JfSchedulerCalendarModel.DAY_END_MIN - JfSchedulerCalendarModel.DAY_START_MIN)
                 / JfSchedulerCalendarModel.SLOT_MINUTES;
-        int minSlotH = Math.max(scaled(14, scale), bodyFm.getHeight() + scaled(3, scale));
+        // Prefer showing the full 08:30-16:30 day with zero scrolling down to a compact 13px slot floor
+        // (matching the 686x286, 11pt form bean area: 230 / 16 = 14.375px/slot). Engage scroll only
+        // as a fallback when SCALE or large FONT_SIZE truly cannot fit all 16 slots.
+        int minSlotH = scaled(13, scale);
         int visibleSlots = Math.max(2, Math.min(totalSlots, Math.max(2, gridH / minSlotH)));
         int maxStartSlot = Math.max(0, totalSlots - visibleSlots);
         int startSlot = Math.max(0, Math.min(maxStartSlot, model.getScrollSlots()));

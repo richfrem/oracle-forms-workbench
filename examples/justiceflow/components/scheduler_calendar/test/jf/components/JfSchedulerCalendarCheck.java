@@ -173,6 +173,52 @@ public final class JfSchedulerCalendarCheck {
         check("oob_right_ignored", L.hitTest(965, 200) == null, "x>=w should be ignored");
         check("oob_bottom_ignored", L.hitTest(200, 425) == null, "y>=h should be ignored");
 
+        // 12. Form bean regression: 686x286, FONT_SIZE=11, SCALE=1.0 shows full 08:30-16:30 day with zero scrolling
+        JfSchedulerCalendarModel formModel = new JfSchedulerCalendarModel();
+        formModel.setLanes("Room 101|Room 102|Virtual A");
+        formModel.setFontSize("11");
+        formModel.setScale("1.0");
+        BufferedImage formProbe = new BufferedImage(686, 286, BufferedImage.TYPE_INT_RGB);
+        Graphics2D fg = formProbe.createGraphics();
+        Font formBase = painter.baseFont(formModel.getFontSize(), formModel.getScale());
+        JfSchedulerCalendarLayout.LayoutResult Lform = layout.compute(
+                686, 286,
+                fg.getFontMetrics(painter.titleFont(formBase)),
+                fg.getFontMetrics(painter.bodyFont(formBase)),
+                formModel.getScale(), formModel);
+        check("form_686x286_no_scroll",
+                formModel.getScrollSlots() == 0 && !Lform.overflowAbove && !Lform.overflowBelow,
+                "overflow=(" + Lform.overflowAbove + "," + Lform.overflowBelow + ")");
+        check("form_686x286_full_day_visible",
+                Lform.visibleStartMin == JfSchedulerCalendarModel.DAY_START_MIN
+                        && Lform.visibleEndMin == JfSchedulerCalendarModel.DAY_END_MIN,
+                "visible=" + Lform.visibleStartMin + ".." + Lform.visibleEndMin);
+        Rectangle r0 = Lform.laneRects.get(0);
+        JfSchedulerCalendarLayout.HitResult lastRowHit = Lform.hitTest(r0.x + 10, Lform.gridY + Lform.gridH - 4);
+        check("form_686x286_last_slot_1600_clickable",
+                lastRowHit != null && !lastRowHit.bookingHit
+                        && lastRowHit.startMin == 16 * 60 && lastRowHit.endMin == 16 * 60 + 30,
+                "lastSlot=" + (lastRowHit == null ? "null" : lastRowHit.startMin + "-" + lastRowHit.endMin));
+        painter.paint(fg, formModel, Lform);
+
+        // 13. Fallback scroll at large scale keeps painted/hit-tested START_MIN & END_MIN consistent
+        formModel.setScale("2.0");
+        formModel.scrollBy(2);
+        Font scaledBase = painter.baseFont(formModel.getFontSize(), formModel.getScale());
+        JfSchedulerCalendarLayout.LayoutResult Lscrolled = layout.compute(
+                686, 286,
+                fg.getFontMetrics(painter.titleFont(scaledBase)),
+                fg.getFontMetrics(painter.bodyFont(scaledBase)),
+                formModel.getScale(), formModel);
+        Rectangle sr0 = Lscrolled.laneRects.get(0);
+        JfSchedulerCalendarLayout.HitResult firstScrolledHit = Lscrolled.hitTest(sr0.x + 10, Lscrolled.gridY + 4);
+        check("scrolled_fallback_overflow_and_hit_parity",
+                Lscrolled.overflowAbove && firstScrolledHit != null && !firstScrolledHit.bookingHit
+                        && firstScrolledHit.startMin == Lscrolled.visibleStartMin
+                        && firstScrolledHit.endMin == Lscrolled.visibleStartMin + JfSchedulerCalendarModel.SLOT_MINUTES,
+                "visStart=" + Lscrolled.visibleStartMin + " hit=" + (firstScrolledHit == null ? "null" : firstScrolledHit.startMin + "-" + firstScrolledHit.endMin));
+        fg.dispose();
+
         System.out.println("ALL CHECKS PASSED: " + passed + "/" + passed);
     }
 }

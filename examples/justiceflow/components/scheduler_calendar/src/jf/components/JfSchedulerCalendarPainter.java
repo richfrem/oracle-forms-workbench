@@ -205,7 +205,14 @@ public final class JfSchedulerCalendarPainter {
         g.setColor(LANE_HEADER_BG);
         g.fillRect(0, L.gridY, L.timeAxisW, L.gridH);
 
-        g.setFont(bFont);
+        int visSlots = Math.max(1, (L.visibleEndMin - L.visibleStartMin) / JfSchedulerCalendarModel.SLOT_MINUTES);
+        double slotH = (double) L.gridH / visSlots;
+        Font axisFont = bFont;
+        if (slotH < g.getFontMetrics(bFont).getHeight() + 2) {
+            float compactPx = (float) Math.max(9.0, Math.min(bFont.getSize2D(), slotH - 3.0));
+            axisFont = bFont.deriveFont(compactPx);
+        }
+        g.setFont(axisFont);
         FontMetrics fm = g.getFontMetrics();
         for (int m = L.visibleStartMin; m <= L.visibleEndMin; m += JfSchedulerCalendarModel.SLOT_MINUTES) {
             int y = L.minToY(m);
@@ -216,8 +223,8 @@ public final class JfSchedulerCalendarPainter {
                 g.setColor(onHour ? TEXT_DARK : TEXT_MUTED);
                 String label = JfSchedulerCalendarModel.formatMinutes(m);
                 int lx = L.timeAxisW - 6 - fm.stringWidth(label);
-                int ly = y + fm.getAscent() + 2;
-                if (ly < L.h - 2) {
+                int ly = y + fm.getAscent() + 1;
+                if (ly < L.h - 1) {
                     g.drawString(label, Math.max(2, lx), ly);
                 }
             }

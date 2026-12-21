@@ -1,6 +1,6 @@
 %% Testing lifecycle: scaffolding through standalone checks, headless preview, FSAL integration, and regression loop.
 flowchart LR
-    SPEC["component-spec.json\n(Single source of truth)"] --> SCAFF["Scaffold (new_component.py)\nProfile A or B (.j2 templates)"]
+    SPEC["kind.json / component.json\n(Single source of truth)"] --> SCAFF["Scaffold (new_component.py)\nProfile A or B templates"]
     SCAFF --> COMPILE["Standalone Compile (JDK 17)\nModel, Layout, Painter\n(no frmall.jar needed)"]
     COMPILE --> LA["Layer A: ModelTest\nEmpty, malformed, refresh,\nstale selection, boundaries"]
     COMPILE --> LB["Layer B: LayoutTest\nMin/large sizes, font/scale,\nclipping, hit-target parity"]

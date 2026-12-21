@@ -1,12 +1,11 @@
 # Acceptance criteria
 
 ## Scaffold
-1. `new_component.py --kind <k>` writes the three legacy Java files, `component.json` and `FORMS-USAGE.md`; refuses bad names and an existing component without `--force`.
-1b. `new_component.py --spec <json>` (or `--profile lightweight|structured`) validates the spec (identifiers, Java keywords, dimensions, unique properties/events, visual states, native fallback), renders `.j2` templates with zero unresolved delimiters, and writes `src/` + `test/` + `component.json` + `FORMS-USAGE.md`.
+1. `new_component.py --kind <k>` writes the template Java files, `component.json` and `FORMS-USAGE.md`; refuses bad names and an existing component without `--force`.
 
 ## Standalone Verification (No Oracle Jars)
-1c. Profile A `Painter`, `Preview`, and `PainterTest` compile cleanly with `javac --release 17` and pass Layer C checks.
-1d. Profile B `Model`, `Layout`, `Painter`, `Preview`, and `ModelTest`/`LayoutTest`/`PainterTest` compile cleanly with `javac --release 17` without `frmall.jar` and pass Layers A, B, and C.
+1b. Profile A `Painter`, `Preview`, and tests compile cleanly with `javac --release 17` and pass Layer C checks.
+1c. Profile B `Model`, `Layout`, `Painter`, `Preview`, and tests compile cleanly with `javac --release 17` without `frmall.jar` and pass Layers A, B, and C.
 
 ## Build
 2. `build_component.py` compiles with `--release 17` against `frmall.jar` with **no javac warnings**, writes the jar under `$OFW_WORK_DIR/components/`, and a PNG preview whose rows match `describe()`.

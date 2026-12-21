@@ -14,7 +14,7 @@ See [component-event-lifecycle.mmd](diagrams/component-event-lifecycle.mmd) for 
 
 ## Single source of truth (`component-spec.json`)
 
-For profile-based scaffolding (`new_component.py --spec`), define the component once in JSON:
+For any custom component, define its contract once in `component.json` / `kind.json`:
 
 | Field | Required | Type / Values | Purpose |
 |---|---|---|---|

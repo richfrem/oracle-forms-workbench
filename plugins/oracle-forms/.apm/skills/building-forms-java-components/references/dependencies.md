@@ -10,7 +10,7 @@
 | Forms 14c testbed | `oracle-forms-14c` container, AdminServer :7001 | deploy check, running | setting-up-oracle-testbed |
 | Writable `forms/java` and `formsweb.cfg` | host files under `$OFW_ORACLE_HOME` | deploy | The Oracle Home host folder |
 | FSAL client | `frmsal.jar` 14.1.2 on Java 17+ | running the form | compiling-and-running-oracle-forms (`launch_fsal.py`) |
-| Python | 3.8+, standard library only (`argparse`, `json`, `re`, `shutil`, `string`, `subprocess`, `urllib`) | the scripts | System Python; no mandatory third-party packages, so no lockfile. Optional: `jinja2>=3.1.6` (strict Jinja2 renderer automatically used when present; see [../DEPENDENCIES.md](../DEPENDENCIES.md)) |
+| Python | 3.8+, standard library only (`argparse`, `json`, `re`, `shutil`, `string`, `subprocess`, `urllib`) | the scripts | System Python; no mandatory third-party packages, so no lockfile (see [../DEPENDENCIES.md](../DEPENDENCIES.md)) |
 | Environment | `OFW_ORACLE_HOME`, `OFW_WORK_DIR` from `.env` | paths | setting-up-oracle-testbed `create_env.py` |
 
 Not needed: Oracle JDeveloper, a signing certificate (FSAL accepted an unsigned jar; JNLP launches need one, not verified).

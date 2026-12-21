@@ -27,10 +27,10 @@ kind's templates, or stop regenerating once a component is hand-maintained.
 
 | Kind | Profile | Properties | Events | Use |
 |---|---|---|---|---|
-| `process-bar` | `structured` (legacy 3-file; use `--profile structured` for new interactive bars) | `STAGES`, `STATES` (done, current, todo, success, danger), `SELECTED` (optional: the stage being shown, gold underline), `FONT_SIZE`; get `DESCRIPTION` | `STAGE_CLICKED` (`STAGE`, `STAGE_LABEL`) | Where a record is in a workflow (Dynamics-style business process bar); with `SELECTED`, also the navigation between stage sections (CSC example) |
-| `page-header` | `lightweight` (Profile A: Bean + Painter + Preview) | `TITLE`, `USER_TEXT`; get `DESCRIPTION` | `HEADER_CLICKED` (`AREA`: TITLE or USER) | BC Design System style app header: white band, title, user text, gold border (no logo: an official logo must come from the design system's assets) |
-| `side-nav` | `structured` (legacy 3-file; use `--profile structured` for new interactive rails) | `TITLE`, `SUBTITLE`, `ITEMS` (`A|B|C`), `SELECTED` (1-based active entry), `FOOTER`; get `DESCRIPTION` | `ITEM_CLICKED` (`ITEM`, `ITEM_LABEL`) | Dark left navigation rail; the form switches the tab page or section on a click (see Side-nav wiring below) |
-| `blank` | `lightweight` (Profile A: Bean + Painter + Preview) | `TEXT`; get `DESCRIPTION` | `CLICKED` (`TEXT`) | Start of a new lightweight component |
+| `process-bar` | `structured` | `STAGES`, `STATES` (done, current, todo, success, danger), `SELECTED` (optional: the stage being shown, gold underline), `FONT_SIZE`; get `DESCRIPTION` | `STAGE_CLICKED` (`STAGE`, `STAGE_LABEL`) | Where a record is in a workflow (Dynamics-style business process bar); with `SELECTED`, also the navigation between stage sections (CSC example) |
+| `page-header` | `lightweight` | `TITLE`, `USER_TEXT`; get `DESCRIPTION` | `HEADER_CLICKED` (`AREA`: TITLE or USER) | BC Design System style app header: white band, title, user text, gold border (no logo: an official logo must come from the design system's assets) |
+| `side-nav` | `structured` | `TITLE`, `SUBTITLE`, `ITEMS` (`A|B|C`), `SELECTED` (1-based active entry), `FOOTER`; get `DESCRIPTION` | `ITEM_CLICKED` (`ITEM`, `ITEM_LABEL`) | Dark left navigation rail; the form switches the tab page or section on a click (see Side-nav wiring below) |
+| `blank` | `lightweight` | `TEXT`; get `DESCRIPTION` | `CLICKED` (`TEXT`) | Start of a new lightweight component |
 
 Aliases: `process-bar` is also called status chevrons, stage stepper, progress tracker or business process flow;
 the kind name stays `process-bar` because shipped apps use it.
@@ -50,23 +50,6 @@ END IF;
 ```
 
 The rail never changes the section itself: the form does, and sets `SELECTED` back so the highlight follows.
-
-## Architecture profiles (`.j2` templates)
-
-In addition to legacy `--kind` templates (`string.Template` with `.java.tmpl`), `new_component.py` supports `--spec <component-spec.json>` and `--profile lightweight|structured` using Jinja2-compatible `.j2` templates under `assets/templates/profiles/`:
-
-| Profile | Templates | Output |
-|---|---|---|
-| **Profile A (`lightweight`)** | `Bean.java.j2`, `Painter.java.j2`, `ComponentPreview.java.j2`, `PainterTest.java.j2`, `FORMS-USAGE.md.j2` | Simple headers, badges, status indicators |
-| **Profile B (`structured`)** | `Bean.java.j2`, `Model.java.j2`, `Layout.java.j2`, `Painter.java.j2`, `ComponentPreview.java.j2`, `ModelTest.java.j2`, `LayoutTest.java.j2`, `PainterTest.java.j2`, `FORMS-USAGE.md.j2` | Interactive calendars, timelines, resource grids, complex bars, navigation rails |
-
-Sample domain-neutral specs live under `assets/specs/`:
-- `assets/specs/example-lightweight-status.json`
-- `assets/specs/example-structured-timeline.json`
-
-`new_component.py` validates every identifier against Java naming rules and keywords, verifies `min_size` / `bean_area` / `visual_states` / `native_fallback`, and rejects unresolved `{{ ... }}` or `{% ... %}` tags. It uses `jinja2` (`StrictUndefined`) if installed, and otherwise uses its built-in zero-dependency strict subset renderer (`{{ var }}`, `{% if %}/{% else %}/{% endif %}`, `{% for x in seq %}/{% endfor %}`).
-
-See [component-architecture.md](component-architecture.md) and [property-and-event-contracts.md](property-and-event-contracts.md).
 
 ## Java conventions
 

@@ -81,9 +81,7 @@ def cmd_check():
 
 def cmd_contract(folder):
     bad = 0
-    files = (sorted(Path(folder).rglob("*.java"))
-             + sorted(Path(folder).rglob("*.java.tmpl"))
-             + sorted(Path(folder).rglob("*.java.j2")))
+    files = sorted(Path(folder).rglob("*.java")) + sorted(Path(folder).rglob("*.java.tmpl"))
     if not files:
         print(f"ERROR no Java sources under {folder}")
         return 2

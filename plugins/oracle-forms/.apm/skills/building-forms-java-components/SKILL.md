@@ -27,8 +27,6 @@ set -a; source .env; set +a
 S=plugins/oracle-forms/.apm/skills/building-forms-java-components/scripts
 python3 $S/new_component.py --list
 python3 $S/new_component.py --kind process-bar --name ProcessBar --package myapp.components --out <app>/components/process_bar
-python3 $S/new_component.py --spec assets/specs/example-lightweight-status.json --out <app>/components/status_header
-python3 $S/new_component.py --spec assets/specs/example-structured-timeline.json --out <app>/components/resource_timeline
 python3 $S/build_component.py <app>/components/process_bar           # jar + PNG preview
 python3 $S/deploy_component.py <app>/components/process_bar --config myapp --dry-run
 ```
@@ -53,7 +51,7 @@ python3 $S/deploy_component.py <app>/components/process_bar --config myapp --dry
 Template kinds: `process-bar` (stage chevrons, BC Design System colours, click event, optional `SELECTED` stage for chevron navigation), `page-header` (BC-style app header with gold border), `side-nav` (dark left rail, click switches sections) and `blank` (text, one property, one event). Add a kind: a folder with `kind.json` and `__CLASS__*.java.tmpl` files ([component-factory.md](references/component-factory.md)).
 
 ## Dependencies
-JDK 17+ (`javac`, `jar`, `java`), `frmall.jar` (compile time only), Python 3.8+ stdlib only (optional `jinja2>=3.1.6`). See [DEPENDENCIES.md](DEPENDENCIES.md) and [references/dependencies.md](references/dependencies.md).
+JDK 17+ (`javac`, `jar`, `java`), `frmall.jar` (compile time only), Python 3.8+ stdlib only. See [DEPENDENCIES.md](DEPENDENCIES.md) and [references/dependencies.md](references/dependencies.md).
 
 ## Verification
 
@@ -72,7 +70,7 @@ Gates: [acceptance-criteria.md](references/acceptance-criteria.md). Routing case
 - [how-java-components-work.md](references/how-java-components-work.md): VBean, properties, events, the client/server split
 - [forms-side.md](references/forms-side.md): Bean Area XML, SET/GET_CUSTOM_PROPERTY, WHEN-CUSTOM-ITEM-EVENT
 - [deploying-components.md](references/deploying-components.md): forms/java, formsweb.cfg `archive`, caching, signing, the container runner
-- [component-factory.md](references/component-factory.md): kinds, Profile A/B `.j2` templates, `--spec` validation, adding a kind
+- [component-factory.md](references/component-factory.md): kinds, Profile A/B mapping, adding a kind
 - [planning-and-reuse.md](references/planning-and-reuse.md): ask first whether a bean is worth it and whether it should be shared; candidate components
 - [component-governance.md](references/component-governance.md): the reuse contract (no business rules, database access or authorization), catalogue and `scripts/component_catalogue.py build|check|contract`; decide first with the [component selection guide](../building-oracle-forms-apps/references/component-selection-guide.md)
 - [testing-components.md](references/testing-components.md) • [dependencies.md](references/dependencies.md) • [acceptance-criteria.md](references/acceptance-criteria.md) • [building-forms-java-components-flow.mmd](building-forms-java-components-flow.mmd)

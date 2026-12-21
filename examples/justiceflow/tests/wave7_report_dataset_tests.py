@@ -83,7 +83,7 @@ def run_job(actor: str, code: str) -> Tuple[Optional[int], List[str], str]:
     if not m:
         return None, [], out_c
     jid = int(m.group(1))
-    out = b.run("JF_REPORT_SVC", f"""DECLARE v_tok VARCHAR2(64);
+    out = b.run("JF_REPORT_SVC", f"""DECLARE v_tok VARCHAR2(64); v_h VARCHAR2(64);
         BEGIN
           jf_api.jf_report_api.claim_job({jid}, v_tok);
           FOR r IN (SELECT summary_text, scope_code, ref_id, ref_code, status_code, metric_num
@@ -91,7 +91,8 @@ def run_job(actor: str, code: str) -> Tuple[Optional[int], List[str], str]:
             DBMS_OUTPUT.PUT_LINE('ROW:' || r.summary_text);
             DBMS_OUTPUT.PUT_LINE('MAP:' || r.scope_code || '|' || r.ref_id || '|' || r.ref_code || '|' || r.status_code || '|' || r.metric_num);
           END LOOP;
-          jf_api.jf_report_api.complete_job({jid}, v_tok, LOWER(STANDARD_HASH('{code}:' || {jid}, 'SHA256')));
+            SELECT LOWER(STANDARD_HASH('{code}:' || {jid}, 'SHA256')) INTO v_h FROM dual;
+          jf_api.jf_report_api.complete_job({jid}, v_tok, v_h);
           COMMIT;
           DBMS_OUTPUT.PUT_LINE('DONE');
         END; /""")

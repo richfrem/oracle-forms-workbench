@@ -13,7 +13,8 @@ APM and Claude Code auto-discover primitives under `.apm/`. Do not list individu
 ### Skills
 - **`setting-up-oracle-apex-testbed`**: Isolated Podman testbed preflight (`apex_preflight.py`), idempotent provisioning plan/setup (`setup_apex.py`), redacted health checks (`apex_health_check.py`), and safe stop of owned resources (`stop_apex_testbed.py`). Keeps existing Forms containers, volumes, ports, and `.env` untouched.
 - **`modernizing-oracle-forms-to-apex`**: Evidence-based Forms-to-APEX modernization using Oracle's APEXlang + SQLcl (not the desupported Migration Workshop): deterministic inventory/matrix/scenario contract validation (`validate_migration_artifacts.py`), caller-contract checks (`check_caller_contracts.py`), component mapping, pooled-session identity/VPD security guidance, transaction semantics, behavioral equivalence testing, and acceptance gates.
-- **`testing-oracle-apex-apps`**: Companion to `testing-oracle-forms-apps` for APEX `26.2` / ORDS `26.3`: mandatory pooled-session `DBMS_RLS` VPD isolation proofs, DB API allow/deny checks, Playwright / `/browser` end-user screenshot checks, and parity report validation (`check_parity_report.py`).
+- **`testing-oracle-apex-apps`**: Companion to `testing-oracle-forms-apps` for APEX `26.2` / ORDS `26.3`: mandatory pooled-session `DBMS_RLS` VPD isolation proofs, DB API allow/deny checks, Playwright / `/browser` end-user screenshot checks, deterministic source-vs-APEX gap checking (`check_source_vs_apex_gaps.py`), and parity report validation (`check_parity_report.py --mode acceptance`).
+- **`building-apex-components`**: Web-native counterpart to `building-forms-java-components`: designs and validates reusable APEX `26.2` Template Components & Custom Plug-ins (`validate_component_spec.py`, `process-chevrons.css`), enforcing native-first selection, accessibility, and zero Java/VBean code.
 
 ### Sub-Agents
 
@@ -25,13 +26,15 @@ APM and Claude Code auto-discover primitives under `.apm/`. Do not list individu
 oracle-apex/
 ├── .apm/
 │   └── skills/
+│       ├── building-apex-components/
 │       ├── modernizing-oracle-forms-to-apex/
 │       ├── setting-up-oracle-apex-testbed/
 │       └── testing-oracle-apex-apps/
 ├── .claude-plugin/
 │   └── plugin.json
 ├── apm.yml
-└── README.md
+├── README.md
+└── THIRD_PARTY_NOTICES.md
 ```
 
 ## Accreditation & Third-Party Notices

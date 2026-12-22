@@ -26,7 +26,7 @@ Do **not** use the desupported APEX Forms Migration Project (desupported in APEX
 4. **Target build (APEXlang + SQLcl):**
    - Reuse database packages and rules wherever safe.
    - Generate text-based APEXlang with SQLcl using pinned upstream `oracle/skills`.
-   - Run `apex validate` (offline & online where supported), `apex import`, and `apex export` round-trip checks.
+   - Run `apex validate` (offline & online where supported), `apex import`, and `apex export` round-trip checks — always invoke `apex validate` and `apex import -deployment <file>` in **separate fresh SQLcl sessions** (`26.3.2` allocates a duplicate app ID when both run in one session), and verify `apex_applications` row count afterwards.
 5. **Independent verification & retrospective:**
    - Execute Layers A–D ([behavioral-equivalence-testing.md](behavioral-equivalence-testing.md)).
    - Record real pass/fail/unverified counts, lessons learned, and accepted defects converted to deterministic regressions.

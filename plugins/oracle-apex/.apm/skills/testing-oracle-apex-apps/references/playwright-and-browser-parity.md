@@ -17,3 +17,8 @@ Choose the browser runner supported by your active AI CLI tool — both follow t
    - `filtering` — status dropdown, date range, `Search`/`Clear`, sort order, row count
    - `ux` — status color badges, ISO date format (`YYYY-MM-DD`), header/footer branding, table density
 4. **Fix highest-priority gap first** (`security` → `functional` → `filtering` → `ux`), re-import (avoiding duplicate app IDs), and re-compare screenshots until matched or explicitly accepted by the owner.
+
+## Element-by-Element Checklist & `/browser` Gotchas
+- **Always audit element by element (`yes/no`), never summary-only:** check every object present (header, user/office/role bar, workflow chevrons, page heading order, every field label/width/box, grid columns, every button position & state, BC footer visibility inside `1280×720`, and menu navigation). Mark any unchecked item `unverified`.
+- **Avoid `emulate` in `/browser` subagent sessions:** `emulate` can trigger Chrome `Protocol error (Emulation.setCPUThrottlingRate): Session closed` and drop open tabs; resize the window instead.
+- **Screenshot paths in `/browser`:** `take_screenshot` rejects writes outside the workspace root (such as artifact directories); save screenshots under a git-ignored workspace path (e.g., `temp/screenshots/`) or return inline.

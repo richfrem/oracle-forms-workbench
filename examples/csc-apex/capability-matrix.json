@@ -1,0 +1,276 @@
+{
+  "schema_version": "1.0",
+  "app_name": "csc",
+  "capabilities": [
+    {
+      "rule_id": "CSC-BR-001",
+      "persona": "role-gated",
+      "source_evidence": "examples/csc/rules/csc-rules.json (CSC-BR-001: Office isolation)",
+      "db_enforcement": "VPD policy CSC_CASE_VPD, CSC_NOTE_VPD, CSC_CASE_EVENT_VPD (CSC_SEC.OFFICE_PREDICATE); CSC_API.LOAD_CALLER, LOCK_CASE",
+      "target_component": "apex-session-context-and-vpd",
+      "evidence_label": "owner-confirmed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "CSC-BR-002",
+      "persona": "role-gated",
+      "source_evidence": "examples/csc/rules/csc-rules.json (CSC-BR-002: Role per operation)",
+      "db_enforcement": "CSC_API.REQUIRE_ROLE; CSC_USER_ACCESS (one row per role)",
+      "target_component": "authorization-scheme-and-server-api",
+      "evidence_label": "owner-confirmed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "CSC-BR-003",
+      "persona": "role-gated",
+      "source_evidence": "examples/csc/rules/csc-rules.json (CSC-BR-003: Only the creator changes a draft)",
+      "db_enforcement": "CSC_API.SAVE_CAPTURE, SUBMIT_CASE",
+      "target_component": "form-region-with-db-validation",
+      "evidence_label": "owner-confirmed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "CSC-BR-004",
+      "persona": "role-gated",
+      "source_evidence": "examples/csc/rules/csc-rules.json (CSC-BR-004: Capture complete before submitting)",
+      "db_enforcement": "CSC_API.SUBMIT_CASE",
+      "target_component": "form-region-with-db-validation",
+      "evidence_label": "owner-confirmed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "CSC-BR-005",
+      "persona": "role-gated",
+      "source_evidence": "examples/csc/rules/csc-rules.json (CSC-BR-005: Capture locked after submission)",
+      "db_enforcement": "CSC_API.SAVE_CAPTURE (status check)",
+      "target_component": "form-region-with-db-validation",
+      "evidence_label": "owner-confirmed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "CSC-BR-006",
+      "persona": "role-gated",
+      "source_evidence": "examples/csc/rules/csc-rules.json (CSC-BR-006: Active category)",
+      "db_enforcement": "CSC_API.CHECK_CLASSIFICATION; FK CSC_CASE_CATEGORY_FK",
+      "target_component": "form-region-with-db-validation",
+      "evidence_label": "owner-confirmed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "CSC-BR-007",
+      "persona": "role-gated",
+      "source_evidence": "examples/csc/rules/csc-rules.json (CSC-BR-007: Supported priority)",
+      "db_enforcement": "CSC_API.CHECK_CLASSIFICATION; CHECK CSC_CASE_PRIORITY_CK",
+      "target_component": "form-region-with-db-validation",
+      "evidence_label": "owner-confirmed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "CSC-BR-008",
+      "persona": "role-gated",
+      "source_evidence": "examples/csc/rules/csc-rules.json (CSC-BR-008: High priority needs a reason)",
+      "db_enforcement": "CSC_API.CHECK_CLASSIFICATION",
+      "target_component": "form-region-with-db-validation",
+      "evidence_label": "owner-confirmed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "CSC-BR-009",
+      "persona": "role-gated",
+      "source_evidence": "examples/csc/rules/csc-rules.json (CSC-BR-009: Assignee is an active officer in the office)",
+      "db_enforcement": "CSC_API.CHECK_OFFICER (assign_case, reassign_case)",
+      "target_component": "form-region-with-db-validation",
+      "evidence_label": "owner-confirmed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "CSC-BR-010",
+      "persona": "role-gated",
+      "source_evidence": "examples/csc/rules/csc-rules.json (CSC-BR-010: Reassign only before work starts)",
+      "db_enforcement": "CSC_API.REASSIGN_CASE",
+      "target_component": "form-region-with-db-validation",
+      "evidence_label": "owner-confirmed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "CSC-BR-011",
+      "persona": "role-gated",
+      "source_evidence": "examples/csc/rules/csc-rules.json (CSC-BR-011: Only the assignee works the case)",
+      "db_enforcement": "CSC_API.REQUIRE_ASSIGNEE",
+      "target_component": "form-region-with-db-validation",
+      "evidence_label": "owner-confirmed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "CSC-BR-012",
+      "persona": "role-gated",
+      "source_evidence": "examples/csc/rules/csc-rules.json (CSC-BR-012: Workflow order)",
+      "db_enforcement": "CSC_API.REQUIRE_STATUS; CHECK CSC_CASE_STATUS_CK",
+      "target_component": "form-region-with-db-validation",
+      "evidence_label": "owner-confirmed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "CSC-BR-013",
+      "persona": "role-gated",
+      "source_evidence": "examples/csc/rules/csc-rules.json (CSC-BR-013: Resolution complete)",
+      "db_enforcement": "CSC_API.SAVE_RESOLUTION, SUBMIT_RESOLUTION; CHECK CSC_CASE_RESOLUTION_CK",
+      "target_component": "form-region-with-db-validation",
+      "evidence_label": "owner-confirmed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "CSC-BR-014",
+      "persona": "role-gated",
+      "source_evidence": "examples/csc/rules/csc-rules.json (CSC-BR-014: No self-review)",
+      "db_enforcement": "CSC_API.CHECK_REVIEWER; CHECK CSC_CASE_FOUR_EYES_CK",
+      "target_component": "form-region-with-db-validation",
+      "evidence_label": "owner-confirmed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "CSC-BR-015",
+      "persona": "role-gated",
+      "source_evidence": "examples/csc/rules/csc-rules.json (CSC-BR-015: Return needs a reason)",
+      "db_enforcement": "CSC_API.RETURN_CASE",
+      "target_component": "form-region-with-db-validation",
+      "evidence_label": "owner-confirmed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "CSC-BR-016",
+      "persona": "role-gated",
+      "source_evidence": "examples/csc/rules/csc-rules.json (CSC-BR-016: Return keeps the work)",
+      "db_enforcement": "CSC_API.RETURN_CASE (check_officer)",
+      "target_component": "form-region-with-db-validation",
+      "evidence_label": "owner-confirmed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "CSC-BR-017",
+      "persona": "role-gated",
+      "source_evidence": "examples/csc/rules/csc-rules.json (CSC-BR-017: Closing needs a comment)",
+      "db_enforcement": "CSC_API.CLOSE_CASE; CHECK CSC_CASE_CLOSED_CK",
+      "target_component": "form-region-with-db-validation",
+      "evidence_label": "owner-confirmed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "CSC-BR-018",
+      "persona": "role-gated",
+      "source_evidence": "examples/csc/rules/csc-rules.json (CSC-BR-018: Closed is final)",
+      "db_enforcement": "CSC_API.LOCK_CASE (status check)",
+      "target_component": "form-region-with-db-validation",
+      "evidence_label": "owner-confirmed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "CSC-BR-019",
+      "persona": "role-gated",
+      "source_evidence": "examples/csc/rules/csc-rules.json (CSC-BR-019: Notes need text)",
+      "db_enforcement": "CSC_API.ADD_NOTE",
+      "target_component": "form-region-with-db-validation",
+      "evidence_label": "owner-confirmed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "CSC-BR-020",
+      "persona": "role-gated",
+      "source_evidence": "examples/csc/rules/csc-rules.json (CSC-BR-020: Notes and history are append only)",
+      "db_enforcement": "Grants: SELECT only on CSC_NOTE, CSC_CASE_EVENT",
+      "target_component": "form-region-with-db-validation",
+      "evidence_label": "owner-confirmed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "CSC-BR-021",
+      "persona": "role-gated",
+      "source_evidence": "examples/csc/rules/csc-rules.json (CSC-BR-021: No lost updates)",
+      "db_enforcement": "CSC_API.LOCK_CASE (SELECT FOR UPDATE, VERSION_NO)",
+      "target_component": "optimistic-locking-and-audit-log",
+      "evidence_label": "owner-confirmed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "CSC-BR-022",
+      "persona": "role-gated",
+      "source_evidence": "examples/csc/rules/csc-rules.json (CSC-BR-022: Every change is recorded)",
+      "db_enforcement": "CSC_API.RECORD; CSC_CASE_EVENT; Unified audit CSC_DATA_AUD",
+      "target_component": "optimistic-locking-and-audit-log",
+      "evidence_label": "owner-confirmed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "CSC-BR-023",
+      "persona": "role-gated",
+      "source_evidence": "examples/csc/rules/csc-rules.json (CSC-BR-023: Writes only through the API)",
+      "db_enforcement": "Grants: no INSERT, UPDATE, DELETE on tables; CSC_OWNER cannot log in",
+      "target_component": "form-region-with-db-validation",
+      "evidence_label": "owner-confirmed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "CSC-BR-024",
+      "persona": "role-gated",
+      "source_evidence": "examples/csc/rules/csc-rules.json (CSC-BR-024: Identity set by the database)",
+      "db_enforcement": "CSC_API.CREATE_CASE; No setters; no table DML",
+      "target_component": "form-region-with-db-validation",
+      "evidence_label": "owner-confirmed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "CSC-BR-025",
+      "persona": "role-gated",
+      "source_evidence": "examples/csc/rules/csc-rules.json (CSC-BR-025: Reports show only your office)",
+      "db_enforcement": "VPD on CSC_CASE, CSC_NOTE, CSC_CASE_EVENT; report views in CSC_OWNER",
+      "target_component": "form-region-with-db-validation",
+      "evidence_label": "observed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "CSC-BR-026",
+      "persona": "role-gated",
+      "source_evidence": "examples/csc/rules/csc-rules.json (CSC-BR-026: Report access by role)",
+      "db_enforcement": "Report views filtered by CSC_ACCESS.HAS_ROLE, so the database refuses however the report is run",
+      "target_component": "form-region-with-db-validation",
+      "evidence_label": "observed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "CSC-BR-027",
+      "persona": "role-gated",
+      "source_evidence": "examples/csc/rules/csc-rules.json (CSC-BR-027: Reports open from the app without passwords)",
+      "db_enforcement": "Forms RUN_REPORT_OBJECT; no database logins in cgicmd.dat",
+      "target_component": "form-region-with-db-validation",
+      "evidence_label": "observed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "CSC-UI-001",
+      "persona": "all",
+      "source_evidence": "examples/csc/components/process_bar/component.json (6-stage chevron navigation)",
+      "db_enforcement": "CSC_API.ACTIONS",
+      "target_component": "native-step-bar-or-wizard-tabs",
+      "evidence_label": "observed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "CSC-UI-002",
+      "persona": "all",
+      "source_evidence": "examples/csc/components/app_header/component.json",
+      "db_enforcement": "CSC_ACCESS.OFFICE_NAME",
+      "target_component": "native-apex-header-bar",
+      "evidence_label": "observed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "CSC-RPT-001",
+      "persona": "all",
+      "source_evidence": "examples/csc/reports/csc_case_list.xml",
+      "db_enforcement": "CSC_CASE_VPD",
+      "target_component": "interactive-report-pdf-download",
+      "evidence_label": "observed",
+      "status": "unverified"
+    }
+  ]
+}

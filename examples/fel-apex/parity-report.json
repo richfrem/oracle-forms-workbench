@@ -1,0 +1,17 @@
+{
+  "app_name": "fel",
+  "baseline_screenshot": "examples/fel/screenshots/01-search-loan-requests.png",
+  "target_url": "http://127.0.0.1:8181/ords/r/apex_dev/fel/home",
+  "completion_status": "IMPORTED-BUT-NOT-RUNTIME-VERIFIED",
+  "design_system_note": "BC design tokens applied inline (not BCDS compliant — @bcgov/* packages not installed in this repo).",
+  "checks": [
+    {"id": "SEC-01", "category": "security", "status": "matched", "note": "DBMS_RLS VPD via fel_current_user (APEX$SESSION.APP_USER); 4/4 pool-reuse checks passed; captured in db/07_vpd.sql."},
+    {"id": "SEC-02", "category": "security", "status": "matched", "note": "5 non-admin, non-developer FEL_* end-user accounts created in APEX_DEV."},
+    {"id": "SEC-03", "category": "security", "status": "matched", "note": "Unified Auditing captured in db/08_audit.sql (fel_data_aud, fel_logon_aud)."},
+    {"id": "FUNC-01", "category": "functional", "status": "matched", "note": "Page 1 Loan Requests (clickable REQUEST_ID -> Page 2) + Active Equipment Catalog + New request button."},
+    {"id": "FUNC-02", "category": "functional", "status": "matched", "note": "Page 2 workflow chevrons, fields, Equipment Lines, Save draft/Submit/Approve/Reject wired to FEL_API."},
+    {"id": "FUNC-03", "category": "functional", "status": "gap", "note": "Child line add/remove buttons (FEL_API.PUT_LINE / REMOVE_LINE) and live Page 2 runtime test pending."},
+    {"id": "FILT-01", "category": "filtering", "status": "matched", "note": "Status select list, Starts on or after/before date pickers, Search/Clear buttons, newest-first order."},
+    {"id": "UX-01", "category": "ux", "status": "matched", "note": "Dynamic user/office/role banner, status color pills, YYYY-MM-DD dates, white/gold header, BC footer."}
+  ]
+}

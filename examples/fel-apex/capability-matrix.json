@@ -1,0 +1,78 @@
+{
+  "schema_version": "1.0",
+  "app_name": "fel",
+  "capabilities": [
+    {
+      "rule_id": "FEL-BR-001",
+      "persona": "clerk",
+      "source_evidence": "examples/fel/sql/07_vpd.sql (FEL_REQUEST_VPD, FEL_LINE_VPD)",
+      "db_enforcement": "FEL_SEC.REQUEST_PREDICATE / LINE_PREDICATE + FEL_API.LOAD_CALLER",
+      "target_component": "apex-session-context-and-vpd",
+      "evidence_label": "observed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "FEL-BR-002",
+      "persona": "clerk",
+      "source_evidence": "examples/fel/forms/generate_fel_forms.py (search + request forms)",
+      "db_enforcement": "FEL_API.CREATE_REQUEST / SAVE_DRAFT / PUT_LINE / REMOVE_LINE",
+      "target_component": "interactive-report-and-form-region",
+      "evidence_label": "observed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "FEL-BR-003",
+      "persona": "clerk",
+      "source_evidence": "examples/fel/tests/ui_scenarios/03_quantity_over_limit_is_refused.json",
+      "db_enforcement": "FEL_API.PUT_LINE (-20007)",
+      "target_component": "interactive-grid-with-db-validation",
+      "evidence_label": "observed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "FEL-BR-004",
+      "persona": "clerk",
+      "source_evidence": "examples/fel/tests/ui_scenarios/04_loan_over_14_days_is_refused.json",
+      "db_enforcement": "FEL_API.CHECK_DATES (-20006, fel_loan_days <= 14)",
+      "target_component": "form-region-validation",
+      "evidence_label": "observed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "FEL-BR-005",
+      "persona": "supervisor",
+      "source_evidence": "examples/fel/tests/ui_scenarios/02_supervisor_rejects_without_reason_then_approves.json",
+      "db_enforcement": "FEL_API.DECIDE_REQUEST (-20009 four-eyes, -20010 reason required)",
+      "target_component": "modal-dialog-or-action-process",
+      "evidence_label": "observed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "FEL-BR-006",
+      "persona": "reviewer",
+      "source_evidence": "examples/fel/tests/ui_scenarios/05_reviewer_cannot_create.json",
+      "db_enforcement": "FEL_API.REQUIRE_LEVEL (-20002)",
+      "target_component": "authorization-scheme-read-only",
+      "evidence_label": "observed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "FEL-UI-001",
+      "persona": "all",
+      "source_evidence": "examples/fel/components/process_bar/component.json",
+      "db_enforcement": "FEL_REQUEST.STATUS (server-owned)",
+      "target_component": "native-step-indicator-or-template-component",
+      "evidence_label": "observed",
+      "status": "unverified"
+    },
+    {
+      "rule_id": "FEL-UI-002",
+      "persona": "all",
+      "source_evidence": "examples/fel/components/app_header/component.json",
+      "db_enforcement": "FEL_ACCESS.OFFICE_NAME",
+      "target_component": "native-apex-header-bar",
+      "evidence_label": "observed",
+      "status": "unverified"
+    }
+  ]
+}

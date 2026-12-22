@@ -1,0 +1,12 @@
+flowchart TD
+    A["Oracle artifact extraction"] --> B["Deterministic inventory and dependencies"]
+    B --> C["AI-assisted business capability analysis"]
+    C --> D{"Owner-approved target design?"}
+    D -->|No| C
+    D -->|Yes| E["Generate APEXlang and reusable PL/SQL"]
+    E --> F["SQLcl validate, import, export"]
+    F --> G["Deterministic and agentic equivalence tests"]
+    G --> H{"Independent evidence passes?"}
+    H -->|No| I["Adjudicate defects and add regression"]
+    I --> E
+    H -->|Yes| J["Owner acceptance and retrospective"]

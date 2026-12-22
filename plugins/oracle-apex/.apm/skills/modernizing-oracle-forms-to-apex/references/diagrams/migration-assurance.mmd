@@ -1,0 +1,18 @@
+flowchart TD
+    A["Original Oracle Forms application"]
+    B["Generated target application (APEX, React, .NET, ...)"]
+    A --> C["1. Deterministic analysis<br/>Python and SQL"]
+    B --> C
+    A --> D["2. Generative AI analysis<br/>Independent semantic code comparison"]
+    B --> D
+    A --> E["3. Visual analysis<br/>Screenshots and UX checklists"]
+    B --> E
+    C --> F["Consolidated capability gap register"]
+    D --> F
+    E --> F
+    F --> G["4. Behavioural equivalence testing"]
+    G --> H["5. Multi-role persona simulations (HPBPT)"]
+    H --> I["Independent verification"]
+    I --> J["Owner acceptance"]
+    I -->|Defects| K["Remediation and regression creation"]
+    K --> F

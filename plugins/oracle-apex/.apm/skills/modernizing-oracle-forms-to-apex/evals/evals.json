@@ -1,0 +1,42 @@
+[
+  {
+    "query": "Migrate our legacy Oracle Forms Equipment Loans app to Oracle APEX using APEXlang and SQLcl",
+    "should_trigger": true
+  },
+  {
+    "query": "Map Oracle Forms master-detail blocks, triggers, and Java Bean process bars to native APEX components",
+    "should_trigger": true
+  },
+  {
+    "query": "How do we adapt USERENV and VPD policies when moving from named Forms DB users to pooled ORDS APEX sessions?",
+    "should_trigger": true
+  },
+  {
+    "query": "Validate our source-manifest.json and capability-matrix.json for a Forms-to-APEX migration pilot",
+    "should_trigger": true
+  },
+  {
+    "query": "Check whether the Forms trigger echoes SELECTED_ID back before we redesign its interaction in APEX",
+    "should_trigger": true
+  },
+  {
+    "query": "Provision an isolated Podman container stack with Oracle Database Free, ORDS, and APEX",
+    "should_trigger": false
+  },
+  {
+    "query": "Compile a Forms 14c .fmb to .fmx with frmcmp_batch and launch FSAL",
+    "should_trigger": false
+  },
+  {
+    "query": "Convert an Oracle Reports .rdf file to XML using rwconverter",
+    "should_trigger": false
+  },
+  {
+    "query": "Scaffold a 4-class Profile B Java VBean calendar component for Oracle Forms 14c",
+    "should_trigger": false
+  },
+  {
+    "query": "Migrate a React 17 single-page app to Next.js App Router",
+    "should_trigger": false
+  }
+]

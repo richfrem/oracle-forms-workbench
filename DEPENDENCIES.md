@@ -31,6 +31,10 @@ The repository maintains an intentional, strict boundary between its two operati
 
 Moved to the setup skill, with the rest of the setup how-to: [plugins/oracle-forms/.apm/skills/setting-up-oracle-testbed/references/dependencies.md](plugins/oracle-forms/.apm/skills/setting-up-oracle-testbed/references/dependencies.md). It covers the host prerequisites (2.1), container images (2.2), Oracle runtime binaries (2.3), installers and everything downloaded with sizes (2.4 and 2.4b), image versions (2.5), and Windows filesystem limits (2.6). The section numbers are kept so existing references stay valid.
 
+### 2.1 Optional Isolated Oracle APEX Testbed (`plugins/oracle-apex/`)
+
+Separate from the Forms 14c stack and zero coupling to the Rust workspace. Exact verified versions, SHA-256 digests, and the `database/free:latest-lite` `ORA-65047` compatibility note live in [plugins/oracle-apex/.apm/skills/setting-up-oracle-apex-testbed/DEPENDENCIES.md](plugins/oracle-apex/.apm/skills/setting-up-oracle-apex-testbed/DEPENDENCIES.md) and [plugins/oracle-apex/.apm/skills/setting-up-oracle-apex-testbed/references/version-matrix.md](plugins/oracle-apex/.apm/skills/setting-up-oracle-apex-testbed/references/version-matrix.md). Summary: SQLcl `26.3.2.0`, APEX `26.2` (`APEX_260200`), ORDS `26.3.2.r3291616`, full `container-registry.oracle.com/database/free:latest` (`23.26.4.0.0`, PDB `APEXPDB1`), OpenJDK `25.0.1` (downloaded outside the repo to `~/oracle-apex-tools/`).
+
 ---
 
 ## 3. Track 2: Pure-Native Rust Workspace (`oracle-forms-workbench`)

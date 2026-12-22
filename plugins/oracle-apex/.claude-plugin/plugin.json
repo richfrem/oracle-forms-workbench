@@ -1,0 +1,18 @@
+{
+  "name": "oracle-apex",
+  "version": "0.1.0",
+  "description": "Isolated Oracle APEX testbed setup (Podman, DB Free, ORDS, APEX, SQLcl) and evidence-based Oracle Forms-to-APEX modernization workflows using APEXlang, reusable PL/SQL packages, pooled-session security checks, and behavioral equivalence testing.",
+  "author": {
+    "name": "Richard Fremmerlid"
+  },
+  "license": "MIT",
+  "keywords": [
+    "oracle-apex",
+    "oracle-forms",
+    "modernization",
+    "apexlang",
+    "sqlcl",
+    "ords",
+    "podman"
+  ]
+}

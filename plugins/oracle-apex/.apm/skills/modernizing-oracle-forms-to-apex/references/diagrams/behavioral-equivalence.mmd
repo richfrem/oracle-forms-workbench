@@ -1,0 +1,14 @@
+flowchart TD
+    R["Signed business rules"] --> S["Platform-neutral scenarios"]
+    S --> A["Forms test adapter"]
+    S --> B["APEX test adapter"]
+    A --> F["FSAL / Java Robot"] --> DB1[("Source test database")]
+    B --> W["Playwright / Chromium"] --> DB2[("Migrated test database")]
+    DB1 --> V["Independent semantic verifier"]
+    DB2 --> V
+    R --> V
+    V --> Q{"Equivalent required outcomes?"}
+    Q -->|Yes| P["Acceptance evidence"]
+    Q -->|No| D["Adjudicate migration defect"]
+    D --> X["Fix and add deterministic regression"]
+    X --> S

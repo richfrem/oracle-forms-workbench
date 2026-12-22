@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "app_name": "csc",
+  "risks": [
+    {
+      "risk_id": "CSC-RISK-001",
+      "category": "identity-vpd",
+      "severity": "critical",
+      "evidence_label": "observed",
+      "mitigation": "Adapt SYS_CONTEXT('USERENV','SESSION_USER') in csc_access, csc_sec, and csc_api to a fail-closed request-scoped APEX$SESSION context cleared after every ORDS request (CSC-BR-001).",
+      "status": "open"
+    },
+    {
+      "risk_id": "CSC-RISK-002",
+      "category": "workflow-navigation",
+      "severity": "medium",
+      "evidence_label": "observed",
+      "mitigation": "Map the 6-stage chevron process_bar + stacked canvases to native APEX step/tab regions where clicks never mutate status and CSC_API.ACTIONS drives visibility.",
+      "status": "open"
+    },
+    {
+      "risk_id": "CSC-RISK-003",
+      "category": "transaction-locking",
+      "severity": "high",
+      "evidence_label": "observed",
+      "mitigation": "Keep CSC_API commit-free so each APEX page submit executes atomically with version_no optimistic locking (CSC-BR-021).",
+      "status": "open"
+    },
+    {
+      "risk_id": "CSC-RISK-004",
+      "category": "reporting",
+      "severity": "medium",
+      "evidence_label": "observed",
+      "mitigation": "Replace Oracle Reports csc_case_list.xml with an APEX Interactive Report/native print configuration enforcing CSC_CASE_VPD on export/download.",
+      "status": "open"
+    }
+  ]
+}

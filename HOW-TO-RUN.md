@@ -244,3 +244,13 @@ Do not test samples by clicking **Build & Compile (14c)** or **Compile Only (14c
 - To try custom menus: open `ofw_demo_employees_fmb.xml`, then pick `OFW_EMP_MENU` in the canvas toolbar menu selector.
 - Open `ofw_employee_directory_report.xml` in the Reports tab for the PL/SQL split view and data model diagram.
 - After editing `ui/*`, touch `crates/oracle-forms-server/src/assets.rs` (assets are embedded at compile time) and hard-refresh the browser.
+
+---
+
+## 8. Running the isolated Oracle APEX testbed
+
+The Oracle APEX stack runs **separately** from the Forms 14c containers and `start_testbed.py` (dedicated container `apex-db`, PDB `APEXPDB1` on `127.0.0.1:1522`, ORDS on `127.0.0.1:8181`, tools outside the repo in `~/oracle-apex-tools/`).
+
+- Live install runbook & assumptions-vs-reality log: [plugins/oracle-apex/.apm/skills/setting-up-oracle-apex-testbed/references/live-install-runbook.md](plugins/oracle-apex/.apm/skills/setting-up-oracle-apex-testbed/references/live-install-runbook.md)
+- Start/stop, SQLcl, and HTTP connectivity checks: [plugins/oracle-apex/.apm/skills/setting-up-oracle-apex-testbed/references/verifying-connectivity-and-startup.md](plugins/oracle-apex/.apm/skills/setting-up-oracle-apex-testbed/references/verifying-connectivity-and-startup.md)
+- Redacted health check: `python3 plugins/oracle-apex/.apm/skills/setting-up-oracle-apex-testbed/scripts/apex_health_check.py --status`

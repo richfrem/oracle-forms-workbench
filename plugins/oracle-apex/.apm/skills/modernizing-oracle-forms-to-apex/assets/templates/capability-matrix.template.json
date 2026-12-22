@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "app_name": "example_app",
+  "capabilities": [
+    {
+      "rule_id": "EX-BR-001",
+      "persona": "clerk",
+      "source_evidence": "EXAMPLE_FORM.SUBMIT_BTN",
+      "db_enforcement": "EX_API.SUBMIT_RECORD",
+      "target_component": "form-region",
+      "evidence_label": "observed",
+      "status": "unverified"
+    }
+  ]
+}

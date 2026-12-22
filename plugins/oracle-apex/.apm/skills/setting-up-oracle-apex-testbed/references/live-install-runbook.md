@@ -69,7 +69,8 @@ Verified: `lsnrctl status` registers `Service "apexpdb1"` as `READY`; `apex-db` 
 
 ### 4. Wave A2 — SQLcl `26.3.2.0` APEXlang Round-Trip — **VERIFIED**
 - `apex generate -name "Wave A2 Roundtrip" -dir <dir>` → generated `starter-app` (`APEXlang 26.2.0+3479`).
-- **Gotcha caught:** running `apex validate` in the **same `/nolog` session** right after `apex generate` prints `APEXlang version 26.2.0+3479 is not supported by this SQLcl version.` Run `apex validate` and `apex import` in a **fresh connected SQLcl session** instead.
+- **Gotcha caught (validate vs. generate):** running `apex validate` in the **same `/nolog` session** right after `apex generate` prints `APEXlang version 26.2.0+3479 is not supported by this SQLcl version.` Run `apex validate` and `apex import` in a **fresh connected SQLcl session** instead.
+- **Gotcha caught (validate vs. import):** running `apex validate` followed by `apex import -deployment dev.json` in the **same SQLcl `26.3.2` session** caused SQLcl to ignore the pinned app ID (`108`) and allocate a duplicate app (`110`, alias `FEL110`). Always invoke `apex validate` and `apex import` in **separate fresh SQLcl sessions**, and verify `SELECT application_id, alias FROM apex_applications` afterwards.
 - Connected as `APEX_DEV_OWNER@127.0.0.1:1522/APEXPDB1`:
   - `apex validate -input <dir>/starter-app` → **`Validation successful.`**
   - `apex import -input <dir>/starter-app` → **`Importing application ID: 100 into workspace: APEX_DEV` / `Import successful.`**

@@ -1,0 +1,68 @@
+/* Reusable accessible workflow chevron bar (native APEX replacement for Forms process_bar.jar). */
+.apex-chevron-bar {
+  display: flex;
+  gap: 0;
+  margin: 4px 0 12px 0;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 3px;
+}
+
+.apex-chevron {
+  position: relative;
+  flex: 1;
+  text-align: center;
+  padding: 9px 20px 9px 26px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  line-height: 1.25;
+  background: #F1F5F9;
+  color: #475569;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%, 14px 50%);
+  margin-left: -10px;
+}
+
+.apex-chevron:first-child {
+  margin-left: 0;
+  padding-left: 16px;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%);
+}
+
+.apex-chevron:last-child {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 14px 50%);
+}
+
+.apex-chevron--done {
+  background: #ECFDF5;
+  color: #166534;
+}
+
+.apex-chevron--done::before {
+  content: "\2713\00a0";
+  font-weight: 700;
+}
+
+.apex-chevron--current {
+  background: #2E8540;
+  color: #FFFFFF;
+}
+
+.apex-chevron--current::before {
+  content: "\2713\00a0";
+  font-weight: 700;
+}
+
+.apex-chevron--rejected {
+  background: #FEE2E2;
+  color: #991B1B;
+}
+
+.apex-chevron--rejected::before {
+  content: "\2715\00a0";
+  font-weight: 700;
+}
+
+.apex-chevron:focus-visible {
+  outline: 2px solid #003366;
+  outline-offset: -2px;
+}

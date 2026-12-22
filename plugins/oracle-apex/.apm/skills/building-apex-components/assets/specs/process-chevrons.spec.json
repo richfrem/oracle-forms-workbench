@@ -1,0 +1,16 @@
+{
+  "name": "process-chevrons",
+  "tier": "template-component",
+  "replaces_forms_bean": "process_bar",
+  "state_source": "FEL_REQUEST.STATUS",
+  "stages": ["DRAFT", "SUBMITTED", "APPROVED", "REJECTED"],
+  "interactive_navigation_only": true,
+  "accessibility": {
+    "role": "status",
+    "aria_label": "Request workflow stage",
+    "keyboard_focus": true,
+    "wcag_contrast_aa": true
+  },
+  "fallback_native": "Wizard Progress List",
+  "static_assets": ["#APP_FILES#components/process-chevrons.css"]
+}

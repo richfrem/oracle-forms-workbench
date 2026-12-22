@@ -1,0 +1,23 @@
+flowchart TD
+    A["Legacy Oracle Forms app (FMB/MMB/OLB/PLL/RDF)"]
+
+    subgraph O["Oracle Upstream (pinned externally, UPL 1.0)"]
+        B["Forms2XML / convert_pll / rwconverter<br/>(via oracle-forms/converting-oracle-artifacts)"]
+        C["oracle/skills: apexlang-router"]
+        D["oracle/skills: apexlang-26-2-inventory<br/>& example-applications"]
+        E["oracle/skills: apexlang-compile<br/>& apexlang-deploy (SQLcl)"]
+        F["Unverified blog ZIPs (HTTP 403):<br/>agent.zip & modernize-oracle-forms-to-apex.zip"]
+    end
+
+    subgraph Y["Our Workbench (plugins/oracle-apex/)"]
+        G["setting-up-oracle-apex-testbed<br/>(apex-db 23.26.4 / APEXPDB1 / ORDS 26.3.2)"]
+        H["modernizing-oracle-forms-to-apex<br/>(contracts, caller checks, BCDS, VPD/audit SQL)"]
+        I["testing-oracle-apex-apps<br/>(pool-reuse VPD proof, Playwright /browser, gaps)"]
+    end
+
+    A --> B --> H
+    H --> C --> D --> E --> G
+    F -. "Inspect after manual browser download" .-> H
+    G --> I
+    H --> I
+    I --> J["Consolidated capability & acceptance evidence"]

@@ -1,0 +1,34 @@
+[
+  {
+    "query": "Test my Oracle APEX app for pooled-session VPD leakage between Alder and Cedar users",
+    "should_trigger": true
+  },
+  {
+    "query": "Compare live Oracle APEX screenshots side by side against our Oracle Forms 14c baseline screenshots",
+    "should_trigger": true
+  },
+  {
+    "query": "Run a Playwright or /browser check on APEX_DEV fel104 in a clean non-admin session",
+    "should_trigger": true
+  },
+  {
+    "query": "Validate our Forms-vs-APEX parity-report.json and fail if any security gate is open",
+    "should_trigger": true
+  },
+  {
+    "query": "Drive an Oracle Forms 14c FSAL desktop window using java.awt.Robot and accessibility tree",
+    "should_trigger": false
+  },
+  {
+    "query": "Install Oracle APEX 26.2 and ORDS 26.3.2 into APEXPDB1",
+    "should_trigger": false
+  },
+  {
+    "query": "Map Forms master-detail blocks and triggers to APEXlang components",
+    "should_trigger": false
+  },
+  {
+    "query": "Write Jest unit tests for a React checkout component",
+    "should_trigger": false
+  }
+]

@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0",
+  "app_name": "example_app",
+  "source_platform": "oracle-forms-14c",
+  "extracted_by": "converting-oracle-artifacts",
+  "artifacts": [
+    {
+      "module_name": "EXAMPLE_FORM",
+      "kind": "fmb",
+      "source_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+      "xml_exported": true,
+      "status": "observed",
+      "notes": "Synthetic template entry — replace with real extraction metadata."
+    }
+  ]
+}

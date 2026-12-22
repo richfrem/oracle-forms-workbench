@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "app_name": "example_app",
+  "scenarios": [
+    {
+      "scenario_id": "SC-001",
+      "rule_ids": ["EX-BR-001"],
+      "persona": "clerk",
+      "expected_outcome": "allow",
+      "viewport": {"width": 1280, "height": 720, "allow_horizontal_scroll": false},
+      "assertions": ["db_state_updated", "audit_user_matches_persona"]
+    }
+  ]
+}

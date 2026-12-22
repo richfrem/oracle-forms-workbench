@@ -1,0 +1,42 @@
+[
+  {
+    "query": "Check if my Mac has enough memory, disk, and free ports to run an isolated Oracle APEX Podman testbed",
+    "should_trigger": true
+  },
+  {
+    "query": "Compare ADB Free vs conventional Oracle DB Free + ORDS + APEX for our isolated local testbed",
+    "should_trigger": true
+  },
+  {
+    "query": "Run a redacted health check on the apex-* Podman containers, ORDS, APEX, and SQLcl",
+    "should_trigger": true
+  },
+  {
+    "query": "Stop only the Oracle APEX testbed containers without touching my Forms 14c stack",
+    "should_trigger": true
+  },
+  {
+    "query": "Which Oracle SQLcl, ORDS, and Database Free minimum versions do I need for APEX 26.1?",
+    "should_trigger": true
+  },
+  {
+    "query": "Start the Oracle Forms 14c WebLogic container and check oracle23ai-lite",
+    "should_trigger": false
+  },
+  {
+    "query": "Convert my legacy .fmb binary form to XML using Forms2XML",
+    "should_trigger": false
+  },
+  {
+    "query": "Scaffold a Java VBean process bar for an Oracle Forms 14c Bean Area item",
+    "should_trigger": false
+  },
+  {
+    "query": "Map Forms master-detail blocks and triggers to APEX Interactive Grids and packages",
+    "should_trigger": false
+  },
+  {
+    "query": "Set up a local Docker Compose stack for PostgreSQL and FastAPI",
+    "should_trigger": false
+  }
+]

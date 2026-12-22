@@ -332,6 +332,12 @@ Versioned XML save, compilation mode, connection fields, and environment checks.
 │   │   └── comparing-forms-features/        # Feature and built-in compatibility scoring
 │   └── README.md
 │
+├── plugins/oracle-apex/      # Separate APM plugin for isolated APEX testbed & Forms-to-APEX modernization
+│   ├── .apm/skills/
+│   │   ├── setting-up-oracle-apex-testbed/     # Preflight, dry-run setup, redacted health check, safe stop (apex-* only)
+│   │   └── modernizing-oracle-forms-to-apex/   # APEXlang + SQLcl methodology, contract validator, caller-contract check
+│   └── README.md
+│
 ├── oracle-reference-stack/   # Podman image recipe, installer templates, config and provisioning scripts, seed SQL (map: references/oracle-reference-stack-map.md)
 ├── tests/                    # Rust conformance tests, Python runner tests, frontend tests
 ├── docs/                     # plans/ (roadmap, status, UI backlog) and screenshots/
@@ -372,6 +378,7 @@ Node is only used here for frontend regression tests; the native application has
 - **[How to Run Native Viewer & CLI](HOW-TO-RUN.md)**: Server configuration, custom ports, CLI commands, and desktop FSAL runner.
 - **[Windows status log (WSL2)](plugins/oracle-forms/.apm/skills/setting-up-oracle-testbed/references/windows-podman-status-log.md)**: Status log, prerequisites, memory budget, and troubleshooting log for the verified Windows path. The runbook is `windows-podman-setup.md` next to it.
 - **[Oracle Forms APM Plugin](plugins/oracle-forms/README.md)**: APM skills for setup, database connections, database objects and security, conversion, compilation, and live desktop execution.
+- **[Oracle APEX APM Plugin](plugins/oracle-apex/README.md)**: Separate APM plugin for isolated APEX Podman testbed management (`setting-up-oracle-apex-testbed`) and evidence-based Forms-to-APEX modernization (`modernizing-oracle-forms-to-apex`). Live APEX containers and pilot migration are not yet verified.
 - **[Database connections](plugins/oracle-forms/.apm/skills/connecting-to-oracle-databases/SKILL.md)**: `tnsnames.ora` aliases, checking a connection from the Forms container, SQL*Plus, Oracle Instant Client, connection errors and supported database versions.
 - **[Database objects and security](plugins/oracle-forms/.apm/skills/working-with-oracle-database-objects/SKILL.md)**: SQL templates for every object type, running repository `.sql` files, loading CSV data, users, roles and defense-in-depth security, schema inspection.
 - **[Java components for Forms](plugins/oracle-forms/.apm/skills/building-forms-java-components/SKILL.md)**: Scaffold a Java bean (for example a Dynamics-style process bar or a BC Design System header) from a template, compile it against `frmall.jar`, preview it as a PNG, deploy the jar to `forms/java` and a formsweb.cfg section, and drive it from PL/SQL. Used by FEL's header and request form.

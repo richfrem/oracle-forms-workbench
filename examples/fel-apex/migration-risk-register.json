@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "app_name": "fel",
+  "risks": [
+    {
+      "risk_id": "FEL-RISK-001",
+      "category": "identity-vpd",
+      "severity": "critical",
+      "evidence_label": "observed",
+      "mitigation": "Replace direct SYS_CONTEXT('USERENV','SESSION_USER') in fel_access, fel_sec, and fel_api with a fail-closed request-scoped APEX$SESSION context cleared before ORDS pool reuse.",
+      "status": "open"
+    },
+    {
+      "risk_id": "FEL-RISK-002",
+      "category": "transaction-locking",
+      "severity": "high",
+      "evidence_label": "observed",
+      "mitigation": "Replace FOR UPDATE pessimistic lock holds in FEL_API.LOCK_REQUEST with optimistic version_no checks (-20005) across stateless APEX submits.",
+      "status": "open"
+    },
+    {
+      "risk_id": "FEL-RISK-003",
+      "category": "authorization",
+      "severity": "high",
+      "evidence_label": "observed",
+      "mitigation": "Verify server-side four-eyes (-20009), role checks (-20002), and office VPD on direct URL/AJAX requests, not only hidden buttons.",
+      "status": "open"
+    },
+    {
+      "risk_id": "FEL-RISK-004",
+      "category": "ui-component",
+      "severity": "low",
+      "evidence_label": "observed",
+      "mitigation": "Replace app_header and process_bar Java Beans with native APEX header and step/progress template components.",
+      "status": "open"
+    }
+  ]
+}

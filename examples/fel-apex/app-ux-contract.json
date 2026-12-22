@@ -1,0 +1,34 @@
+{
+  "app_name": "Field Equipment Loans",
+  "alias": "FEL",
+  "workspace": "APEX_DEV",
+  "parsing_schema": "APEX_DEV_OWNER",
+  "page_inventory": [
+    {"page_id": 1, "alias": "HOME", "role": "discovery_workbench", "required_by": ["FEL-BR-001", "FEL-BR-002"]},
+    {"page_id": 2, "alias": "REQUEST-DETAIL", "role": "master_detail_workflow", "required_by": ["FEL-BR-002", "FEL-BR-003", "FEL-BR-004", "FEL-BR-005", "FEL-BR-006", "FEL-UI-001"]},
+    {"page_id": 9999, "alias": "LOGIN", "role": "authentication", "required_by": ["FEL-BR-001"]}
+  ],
+  "behaviorPlan": {
+    "parentChildContext": {
+      "parentKeyItem": "P2_REQUEST_ID",
+      "parentSourceView": "FEL_REQUEST_SUMMARY_V",
+      "childSourceTable": "FEL_REQUEST_LINE",
+      "actionCoverage": {
+        "pageLevelCreate": {"targetPage": 2, "clearCache": 2, "button": "BTN_NEW_REQUEST", "api": "FEL_API.CREATE_REQUEST", "status": "implemented"},
+        "parentEdit": {"targetPage": 2, "sourceColumn": "REQUEST_ID", "targetItem": "P2_REQUEST_ID", "api": "FEL_API.SAVE_DRAFT", "status": "implemented"},
+        "childCreate": {"targetPage": 2, "api": "FEL_API.PUT_LINE", "status": "pending"},
+        "childEditDetail": {"targetPage": 2, "api": "FEL_API.REMOVE_LINE", "status": "pending"}
+      }
+    },
+    "workflow": {
+      "regionStaticId": "workflow-chevrons",
+      "stateSource": "FEL_REQUEST.STATUS",
+      "stages": ["DRAFT", "SUBMITTED", "APPROVED", "REJECTED"]
+    }
+  },
+  "security": {
+    "identityHelper": "APEX_DEV_OWNER.FEL_CURRENT_USER",
+    "vpdPolicies": ["FEL_REQUEST_VPD", "FEL_LINE_VPD"],
+    "endUserAccounts": ["FEL_CLERK_A", "FEL_CLERK_B", "FEL_SUP_A", "FEL_REVIEW_A", "FEL_CLERK_C"]
+  }
+}

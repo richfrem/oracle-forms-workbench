@@ -1,0 +1,127 @@
+{
+  "schema_version": "1.0",
+  "app_name": "csc",
+  "scenarios": [
+    {
+      "scenario_id": "CSC-SC-01",
+      "rule_ids": [
+        "CSC-BR-001",
+        "CSC-BR-002"
+      ],
+      "persona": "intake",
+      "expected_outcome": "allow",
+      "viewport": {
+        "width": 1280,
+        "height": 720,
+        "allow_horizontal_scroll": false
+      },
+      "assertions": [
+        "only_own_office_cases_visible",
+        "new_case_enabled"
+      ]
+    },
+    {
+      "scenario_id": "CSC-SC-02",
+      "rule_ids": [
+        "CSC-BR-002"
+      ],
+      "persona": "reviewer",
+      "expected_outcome": "deny",
+      "viewport": {
+        "width": 1280,
+        "height": 720,
+        "allow_horizontal_scroll": false
+      },
+      "assertions": [
+        "new_case_disabled",
+        "actions_empty"
+      ]
+    },
+    {
+      "scenario_id": "CSC-SC-03",
+      "rule_ids": [
+        "CSC-BR-003"
+      ],
+      "persona": "intake_other",
+      "expected_outcome": "deny",
+      "viewport": {
+        "width": 1280,
+        "height": 720,
+        "allow_horizontal_scroll": false
+      },
+      "assertions": [
+        "other_creator_draft_read_only",
+        "api_raises_20103"
+      ]
+    },
+    {
+      "scenario_id": "CSC-SC-04",
+      "rule_ids": [
+        "CSC-BR-002"
+      ],
+      "persona": "officer",
+      "expected_outcome": "deny",
+      "viewport": {
+        "width": 1280,
+        "height": 720,
+        "allow_horizontal_scroll": false
+      },
+      "assertions": [
+        "assign_disabled_for_officer",
+        "api_raises_20102"
+      ]
+    },
+    {
+      "scenario_id": "CSC-SC-05",
+      "rule_ids": [
+        "CSC-BR-002"
+      ],
+      "persona": "coordinator",
+      "expected_outcome": "allow",
+      "viewport": {
+        "width": 1280,
+        "height": 720,
+        "allow_horizontal_scroll": false
+      },
+      "assertions": [
+        "case_assigned",
+        "audit_event_recorded"
+      ]
+    },
+    {
+      "scenario_id": "CSC-SC-06",
+      "rule_ids": [
+        "CSC-BR-001"
+      ],
+      "persona": "other_office_officer",
+      "expected_outcome": "deny",
+      "viewport": {
+        "width": 1280,
+        "height": 720,
+        "allow_horizontal_scroll": false
+      },
+      "assertions": [
+        "case_unavailable_in_other_office",
+        "no_pool_context_leakage"
+      ]
+    },
+    {
+      "scenario_id": "CSC-SC-07",
+      "rule_ids": [
+        "CSC-BR-021",
+        "CSC-BR-022"
+      ],
+      "persona": "supervisor",
+      "expected_outcome": "allow",
+      "viewport": {
+        "width": 1280,
+        "height": 720,
+        "allow_horizontal_scroll": false
+      },
+      "assertions": [
+        "return_requires_reason",
+        "close_records_audit_event"
+      ]
+    }
+  ]
+}

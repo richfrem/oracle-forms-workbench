@@ -1,0 +1,124 @@
+{
+  "schema_version": "1.0",
+  "app_name": "fel",
+  "scenarios": [
+    {
+      "scenario_id": "FEL-SC-01",
+      "rule_ids": [
+        "FEL-BR-002"
+      ],
+      "persona": "clerk",
+      "expected_outcome": "allow",
+      "viewport": {
+        "width": 1280,
+        "height": 720,
+        "allow_horizontal_scroll": false
+      },
+      "assertions": [
+        "draft_created",
+        "submitted_status",
+        "audit_user_matches_clerk"
+      ]
+    },
+    {
+      "scenario_id": "FEL-SC-02",
+      "rule_ids": [
+        "FEL-BR-005"
+      ],
+      "persona": "supervisor",
+      "expected_outcome": "deny",
+      "viewport": {
+        "width": 1280,
+        "height": 720,
+        "allow_horizontal_scroll": false
+      },
+      "assertions": [
+        "reject_without_reason_raises_20010",
+        "status_unchanged"
+      ]
+    },
+    {
+      "scenario_id": "FEL-SC-03",
+      "rule_ids": [
+        "FEL-BR-005"
+      ],
+      "persona": "supervisor",
+      "expected_outcome": "allow",
+      "viewport": {
+        "width": 1280,
+        "height": 720,
+        "allow_horizontal_scroll": false
+      },
+      "assertions": [
+        "approved_status",
+        "audit_user_matches_supervisor"
+      ]
+    },
+    {
+      "scenario_id": "FEL-SC-04",
+      "rule_ids": [
+        "FEL-BR-003"
+      ],
+      "persona": "clerk",
+      "expected_outcome": "deny",
+      "viewport": {
+        "width": 1280,
+        "height": 720,
+        "allow_horizontal_scroll": false
+      },
+      "assertions": [
+        "over_limit_quantity_raises_20007"
+      ]
+    },
+    {
+      "scenario_id": "FEL-SC-05",
+      "rule_ids": [
+        "FEL-BR-004"
+      ],
+      "persona": "clerk",
+      "expected_outcome": "deny",
+      "viewport": {
+        "width": 1280,
+        "height": 720,
+        "allow_horizontal_scroll": false
+      },
+      "assertions": [
+        "over_14_days_raises_20006"
+      ]
+    },
+    {
+      "scenario_id": "FEL-SC-06",
+      "rule_ids": [
+        "FEL-BR-006"
+      ],
+      "persona": "reviewer",
+      "expected_outcome": "deny",
+      "viewport": {
+        "width": 1280,
+        "height": 720,
+        "allow_horizontal_scroll": false
+      },
+      "assertions": [
+        "create_hidden_or_disabled",
+        "direct_api_raises_20002"
+      ]
+    },
+    {
+      "scenario_id": "FEL-SC-07",
+      "rule_ids": [
+        "FEL-BR-001"
+      ],
+      "persona": "other_office_supervisor",
+      "expected_outcome": "deny",
+      "viewport": {
+        "width": 1280,
+        "height": 720,
+        "allow_horizontal_scroll": false
+      },
+      "assertions": [
+        "other_office_rows_hidden_by_vpd",
+        "no_pool_context_leakage"
+      ]
+    }
+  ]
+}

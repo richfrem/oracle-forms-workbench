@@ -1,0 +1,463 @@
+page 1 (
+    name: Loan Requests
+    alias: HOME
+    title: Field Equipment Loans
+    appearance {
+        pageTemplate: @/standard
+        templateOptions: #DEFAULT#
+    }
+    css {
+        inline: ```css
+.fel-status {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-weight: 600;
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  border: 1px solid rgba(0,0,0,0.12);
+}
+.fel-status-DRAFT     { background: #FEF8DC; color: #5C4900; }
+.fel-status-SUBMITTED { background: #DBEAFE; color: #1E3A8A; }
+.fel-status-APPROVED  { background: #DCFCE7; color: #14532D; }
+.fel-status-REJECTED  { background: #FEE2E2; color: #7F1D1D; }
+.t-Header-branding    { background: #FFFFFF; border-bottom: 3px solid #FCBA19; }
+.t-Header-logo-link   { color: #003366 !important; font-weight: 700; }
+.t-Header-navBar .t-Button { color: #003366 !important; }
+.fel-bc-footer { background: #1A1A1A; color: #FFFFFF; padding: 10px 16px; font-size: 0.85rem; }
+```
+    }
+
+    region fel-banner (
+        name: Field Equipment Loans
+        title: Loan requests
+        type: dynamicContent
+        source {
+            language: plsql
+            plsqlFunctionBody: ```plsql
+DECLARE
+  v_office VARCHAR2(120) := NVL(fel_access.office_name, 'Unmapped office');
+  v_level  VARCHAR2(40)  := NVL(INITCAP(fel_access.access_level), 'No role');
+  v_user   VARCHAR2(128) := NVL(fel_current_user, 'Anonymous');
+BEGIN
+  RETURN '<p style="margin:0;color:#475569;font-size:0.9rem;">'
+      || '<strong>' || apex_escape.html(v_user) || '</strong>'
+      || ' &nbsp;|&nbsp; ' || apex_escape.html(v_office)
+      || ' &nbsp;|&nbsp; ' || apex_escape.html(v_level)
+      || ' &nbsp;&mdash;&nbsp; office-isolated view (DBMS_RLS VPD via <code>APEX$SESSION.APP_USER</code>).'
+      || '</p>';
+END;
+```
+        }
+        layout {
+            sequence: 10
+            slot: breadcrumbBar
+        }
+        appearance {
+            template: @/standard
+            templateOptions: #DEFAULT#
+        }
+    )
+
+    region filter-bar (
+        name: Search Filters
+        title: Search Filters
+        type: staticContent
+        layout {
+            sequence: 15
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--removeHeader js-removeLandmark
+                t-Region--scrollBody
+            ]
+        }
+    )
+
+    pageItem P1_STATUS (
+        type: selectList
+        label {
+            label: Status
+        }
+        lov {
+            type: staticValues
+            staticValues: STATIC:All statuses;,Draft;DRAFT,Submitted;SUBMITTED,Approved;APPROVED,Rejected;REJECTED
+        }
+        layout {
+            sequence: 10
+            region: @filter-bar
+            slot: regionBody
+            column: 1
+            columnSpan: 3
+            startNewRow: true
+        }
+        appearance {
+            template: @/optional-above
+            templateOptions: #DEFAULT#
+        }
+    )
+
+    pageItem P1_START_FROM (
+        type: datePicker
+        label {
+            label: Starts on or after
+        }
+        appearance {
+            template: @/optional-above
+            templateOptions: #DEFAULT#
+            formatMask: YYYY-MM-DD
+        }
+        layout {
+            sequence: 20
+            region: @filter-bar
+            slot: regionBody
+            column: 4
+            columnSpan: 3
+            startNewRow: false
+        }
+    )
+
+    pageItem P1_START_TO (
+        type: datePicker
+        label {
+            label: Starts on or before
+        }
+        appearance {
+            template: @/optional-above
+            templateOptions: #DEFAULT#
+            formatMask: YYYY-MM-DD
+        }
+        layout {
+            sequence: 30
+            region: @filter-bar
+            slot: regionBody
+            column: 7
+            columnSpan: 3
+            startNewRow: false
+        }
+    )
+
+    button search-btn (
+        buttonName: BTN_SEARCH
+        label: Search
+        layout {
+            sequence: 40
+            region: @filter-bar
+            slot: regionBody
+            column: 10
+            columnSpan: 1
+            startNewRow: false
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            action: submitPage
+        }
+    )
+
+    button clear-btn (
+        buttonName: BTN_CLEAR
+        label: Clear
+        layout {
+            sequence: 50
+            region: @filter-bar
+            slot: regionBody
+            column: 11
+            columnSpan: 1
+            startNewRow: false
+        }
+        appearance {
+            buttonTemplate: @/text
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 1
+                clearCache: 1
+            }
+        }
+    )
+
+    button new-request-btn (
+        buttonName: BTN_NEW_REQUEST
+        label: New request
+        layout {
+            sequence: 60
+            region: @filter-bar
+            slot: regionBody
+            column: 12
+            columnSpan: 1
+            startNewRow: false
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 2
+                clearCache: 2
+            }
+        }
+    )
+
+    region loan-requests (
+        name: Loan Requests
+        title: Loan requests
+        type: classicReport
+        source {
+            type: sqlQuery
+            sqlQuery: ```sql
+SELECT request_id,
+       office_name,
+       status,
+       TO_CHAR(start_date, 'YYYY-MM-DD') AS start_date,
+       TO_CHAR(end_date, 'YYYY-MM-DD') AS end_date,
+       loan_days,
+       line_count,
+       total_units,
+       created_by,
+       decided_by,
+       purpose,
+       decision_note
+  FROM fel_request_summary_v
+ WHERE (:P1_STATUS IS NULL OR status = :P1_STATUS)
+   AND (:P1_START_FROM IS NULL OR start_date >= TO_DATE(:P1_START_FROM, 'YYYY-MM-DD'))
+   AND (:P1_START_TO IS NULL OR start_date <= TO_DATE(:P1_START_TO, 'YYYY-MM-DD'))
+ ORDER BY request_id DESC
+```
+            pageItemsToSubmit: [
+                P1_STATUS
+                P1_START_FROM
+                P1_START_TO
+            ]
+        }
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            templateOptions: #DEFAULT#
+        }
+        componentAppearance {
+            template: @/standard
+            templateOptions: #DEFAULT#
+        }
+
+        column REQUEST_ID (
+            type: link
+            heading {
+                heading: Request
+            }
+            layout {
+                sequence: 10
+            }
+            link {
+                target: {
+                    page: 2
+                    items: {
+                        P2_REQUEST_ID: #REQUEST_ID#
+                    }
+                    clearCache: 2
+                }
+                linkText: #REQUEST_ID#
+            }
+        )
+        column OFFICE_NAME (
+            type: plainText
+            heading {
+                heading: Office
+            }
+            layout {
+                sequence: 20
+            }
+        )
+        column STATUS (
+            type: plainText
+            heading {
+                heading: Status
+            }
+            columnFormatting {
+                htmlExpression: ```html
+<span class="fel-status fel-status-#STATUS#">#STATUS#</span>
+```
+            }
+            layout {
+                sequence: 30
+            }
+        )
+        column START_DATE (
+            type: plainText
+            heading {
+                heading: Start
+            }
+            layout {
+                sequence: 40
+            }
+        )
+        column END_DATE (
+            type: plainText
+            heading {
+                heading: End
+            }
+            layout {
+                sequence: 50
+            }
+        )
+        column LOAN_DAYS (
+            type: plainText
+            heading {
+                heading: Days
+            }
+            layout {
+                sequence: 60
+            }
+        )
+        column LINE_COUNT (
+            type: plainText
+            heading {
+                heading: Lines
+            }
+            layout {
+                sequence: 70
+            }
+        )
+        column TOTAL_UNITS (
+            type: plainText
+            heading {
+                heading: Units
+            }
+            layout {
+                sequence: 80
+            }
+        )
+        column CREATED_BY (
+            type: plainText
+            heading {
+                heading: Requested by
+            }
+            layout {
+                sequence: 90
+            }
+        )
+        column DECIDED_BY (
+            type: plainText
+            heading {
+                heading: Decided by
+            }
+            layout {
+                sequence: 100
+            }
+        )
+        column PURPOSE (
+            type: plainText
+            heading {
+                heading: Purpose
+            }
+            layout {
+                sequence: 110
+            }
+        )
+        column DECISION_NOTE (
+            type: plainText
+            heading {
+                heading: Decision note
+            }
+            layout {
+                sequence: 120
+            }
+        )
+    )
+
+    region active-equipment (
+        name: Active Equipment Catalog
+        title: Active Equipment Catalog
+        type: classicReport
+        source {
+            type: sqlQuery
+            sqlQuery: ```sql
+SELECT equipment_code,
+       equipment_name,
+       max_request_qty
+  FROM fel_active_equipment_v
+ ORDER BY equipment_code
+```
+        }
+        layout {
+            sequence: 30
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            templateOptions: #DEFAULT#
+        }
+        componentAppearance {
+            template: @/standard
+            templateOptions: #DEFAULT#
+        }
+
+        column EQUIPMENT_CODE (
+            type: plainText
+            heading {
+                heading: Code
+            }
+            layout {
+                sequence: 10
+            }
+        )
+        column EQUIPMENT_NAME (
+            type: plainText
+            heading {
+                heading: Equipment
+            }
+            layout {
+                sequence: 20
+            }
+        )
+        column MAX_REQUEST_QTY (
+            type: plainText
+            heading {
+                heading: Max Qty
+            }
+            layout {
+                sequence: 30
+            }
+        )
+    )
+
+    region bc-footer (
+        name: BC Land Acknowledgement
+        title: Footer
+        type: staticContent
+        source {
+            htmlCode: ```html
+<div class="fel-bc-footer">
+  The B.C. Public Service acknowledges the territories of First Nations around B.C. and is grateful to carry out our work on these lands.
+</div>
+```
+        }
+        layout {
+            sequence: 90
+            slot: footer
+        }
+        appearance {
+            template: @/standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--removeHeader js-removeLandmark
+                t-Region--noPadding
+            ]
+        }
+    )
+
+)

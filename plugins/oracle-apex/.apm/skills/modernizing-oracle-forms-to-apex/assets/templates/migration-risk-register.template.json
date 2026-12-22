@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "app_name": "example_app",
+  "risks": [
+    {
+      "risk_id": "RISK-001",
+      "category": "identity-vpd",
+      "severity": "high",
+      "evidence_label": "inferred",
+      "mitigation": "Adapt USERENV/VPD context to APEX$SESSION with request-scoped cleanup and allow/deny tests.",
+      "status": "open"
+    }
+  ]
+}

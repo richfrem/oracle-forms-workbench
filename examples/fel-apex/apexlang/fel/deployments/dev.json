@@ -1,0 +1,12 @@
+{
+  "app": {
+    "id": 104,
+    "alias": "FEL",
+    "databaseSession": {
+      "parsingSchema": "APEX_DEV_OWNER"
+    }
+  },
+  "workspace": {
+    "name": "APEX_DEV"
+  }
+}

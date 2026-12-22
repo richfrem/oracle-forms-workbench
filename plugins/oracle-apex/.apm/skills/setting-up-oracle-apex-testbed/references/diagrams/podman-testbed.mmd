@@ -1,0 +1,15 @@
+flowchart TD
+    Agent["Coding agent / SQLcl / Python"] --> Source["Git repository"]
+    Agent --> Browser["Browser / Playwright"]
+    subgraph Podman["Local Podman"]
+        subgraph Legacy["Existing Forms testbed (untouched)"]
+            Forms["Oracle Forms 14c"] --> LegacyDB[("Source Oracle DB")]
+        end
+        subgraph Modern["Isolated APEX testbed (apex-testbed-net)"]
+            ORDS["ORDS (127.0.0.1:8181)"] --> APEX["Oracle APEX"] --> TargetDB[("Target Oracle DB (127.0.0.1:1522)")]
+        end
+    end
+    Source --> Forms
+    Source --> APEX
+    Browser --> ORDS
+    LegacyDB -. "Controlled schema and fixture migration" .-> TargetDB

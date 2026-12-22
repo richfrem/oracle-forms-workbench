@@ -1,0 +1,176 @@
+{
+  "schema_version": "1.0",
+  "app_name": "fel",
+  "source_platform": "oracle-forms-14c",
+  "extracted_by": "modernizing-oracle-forms-to-apex (read-only SHA-256 inventory)",
+  "artifacts": [
+    {
+      "module_name": "sql/00_uninstall.sql",
+      "kind": "sql",
+      "source_sha256": "577b8435bc1bc51e844e41d809cf9bea19efd2c8c62fc4a51afb99bf0231f698",
+      "xml_exported": true,
+      "status": "observed",
+      "notes": "Read-only hash of source artifact; Forms binary export not required for generator-based apps."
+    },
+    {
+      "module_name": "sql/01_accounts.sql",
+      "kind": "sql",
+      "source_sha256": "1bc58a47ae2429347da6938d3656ab8bb6453b77a98d4c3275a5aa29620754a0",
+      "xml_exported": true,
+      "status": "observed",
+      "notes": "Read-only hash of source artifact; Forms binary export not required for generator-based apps."
+    },
+    {
+      "module_name": "sql/02_tables.sql",
+      "kind": "sql",
+      "source_sha256": "76ab238327e1b398623cb14cb8d5094748746a4640a14d7fa7f8272fbb2f08ca",
+      "xml_exported": true,
+      "status": "observed",
+      "notes": "Read-only hash of source artifact; Forms binary export not required for generator-based apps."
+    },
+    {
+      "module_name": "sql/03_views_function_trigger.sql",
+      "kind": "sql",
+      "source_sha256": "c4f5ebc16e77cfae4a3eace5b873959f89fee5c4bf389d9ffdc9e54a37b539b0",
+      "xml_exported": true,
+      "status": "observed",
+      "notes": "Read-only hash of source artifact; Forms binary export not required for generator-based apps."
+    },
+    {
+      "module_name": "sql/04_packages.sql",
+      "kind": "sql",
+      "source_sha256": "b62b018be7714a473e6a18502d20f38f73df2b1535248b4452ce90b3e607ddd2",
+      "xml_exported": true,
+      "status": "observed",
+      "notes": "Read-only hash of source artifact; Forms binary export not required for generator-based apps."
+    },
+    {
+      "module_name": "sql/05_grants.sql",
+      "kind": "sql",
+      "source_sha256": "07c32f066a53681812ad55274ea716d8122c849c909df3c41b978702c0c4bde6",
+      "xml_exported": true,
+      "status": "observed",
+      "notes": "Read-only hash of source artifact; Forms binary export not required for generator-based apps."
+    },
+    {
+      "module_name": "sql/06_seed_requests.sql",
+      "kind": "sql",
+      "source_sha256": "9831b1fb3fc87c80c556e6f26169dc620353f0abba2ab6987d98e33aaa78eb86",
+      "xml_exported": true,
+      "status": "observed",
+      "notes": "Read-only hash of source artifact; Forms binary export not required for generator-based apps."
+    },
+    {
+      "module_name": "sql/07_vpd.sql",
+      "kind": "sql",
+      "source_sha256": "41829c97bcc317069788afcf71c1b209eae8e38e2627d66ec00b7e02e44d5d81",
+      "xml_exported": true,
+      "status": "observed",
+      "notes": "Read-only hash of source artifact; Forms binary export not required for generator-based apps."
+    },
+    {
+      "module_name": "sql/08_audit.sql",
+      "kind": "sql",
+      "source_sha256": "bcd613dfb3e2dc38e28ed319d88a63004fabef49ee759e36114f41abe986b432",
+      "xml_exported": true,
+      "status": "observed",
+      "notes": "Read-only hash of source artifact; Forms binary export not required for generator-based apps."
+    },
+    {
+      "module_name": "forms/generate_fel_forms.py",
+      "kind": "forms-generator",
+      "source_sha256": "27ef7f76104c36add11c7be3d9c52e26519eb30fccf7ec849aee7921103e5ed1",
+      "xml_exported": true,
+      "status": "observed",
+      "notes": "Read-only hash of source artifact; Forms binary export not required for generator-based apps."
+    },
+    {
+      "module_name": "forms/fel_common.pld",
+      "kind": "pld",
+      "source_sha256": "20469107dc9e9a6fd7ccf042089186ce6c1f5563f039b226e5f43112f4439752",
+      "xml_exported": true,
+      "status": "observed",
+      "notes": "Read-only hash of source artifact; Forms binary export not required for generator-based apps."
+    },
+    {
+      "module_name": "data/fel_equipment.csv",
+      "kind": "seed-csv",
+      "source_sha256": "e49f2ea38f1ad6d8bd66f98565bee082128a2fa2cb452cd2ba450d5ed6813f01",
+      "xml_exported": false,
+      "status": "observed",
+      "notes": "Read-only hash of source artifact; Forms binary export not required for generator-based apps."
+    },
+    {
+      "module_name": "data/fel_office.csv",
+      "kind": "seed-csv",
+      "source_sha256": "889e6949c657e72bf940ac9926c79aa99795be87c12760c0ff58e90b31c07092",
+      "xml_exported": false,
+      "status": "observed",
+      "notes": "Read-only hash of source artifact; Forms binary export not required for generator-based apps."
+    },
+    {
+      "module_name": "data/fel_user_access.csv",
+      "kind": "seed-csv",
+      "source_sha256": "0a79c84f329af2470eb4535c26945caccca10e20d4e8897c6ba2f949055e6909",
+      "xml_exported": false,
+      "status": "observed",
+      "notes": "Read-only hash of source artifact; Forms binary export not required for generator-based apps."
+    },
+    {
+      "module_name": "components/app_header/component.json",
+      "kind": "json-spec",
+      "source_sha256": "3a6abbd3a9eae2b3600ba0f4d1dbdf30bd535b4bd565e2de1b25d25a09c77559",
+      "xml_exported": false,
+      "status": "observed",
+      "notes": "Read-only hash of source artifact; Forms binary export not required for generator-based apps."
+    },
+    {
+      "module_name": "components/process_bar/component.json",
+      "kind": "json-spec",
+      "source_sha256": "e17fb79c1a4ea8d4770d170bf7191f720a15ec2d9361f3e44c989d49c54ebcc6",
+      "xml_exported": false,
+      "status": "observed",
+      "notes": "Read-only hash of source artifact; Forms binary export not required for generator-based apps."
+    },
+    {
+      "module_name": "tests/ui_scenarios/01_clerk_submits_request.json",
+      "kind": "json-spec",
+      "source_sha256": "b065c0ffe50322da403c47c0bbc48ae77af28c28e00b0e471ef14c3a5fc538e9",
+      "xml_exported": false,
+      "status": "observed",
+      "notes": "Read-only hash of source artifact; Forms binary export not required for generator-based apps."
+    },
+    {
+      "module_name": "tests/ui_scenarios/02_supervisor_rejects_without_reason_then_approves.json",
+      "kind": "json-spec",
+      "source_sha256": "4bff7717edfa49358a7c67fd3f7ca48e7975307cf5abec478cd279e205f51533",
+      "xml_exported": false,
+      "status": "observed",
+      "notes": "Read-only hash of source artifact; Forms binary export not required for generator-based apps."
+    },
+    {
+      "module_name": "tests/ui_scenarios/03_quantity_over_limit_is_refused.json",
+      "kind": "json-spec",
+      "source_sha256": "6658b6cb0d3bb0e561efb21356b8c3605fb084945013a0080b145e7fb021db0b",
+      "xml_exported": false,
+      "status": "observed",
+      "notes": "Read-only hash of source artifact; Forms binary export not required for generator-based apps."
+    },
+    {
+      "module_name": "tests/ui_scenarios/04_loan_over_14_days_is_refused.json",
+      "kind": "json-spec",
+      "source_sha256": "0def0563b610f38cfc14aefd0a456f3d23c2e2012f7128a7c71f61032d3b8c4a",
+      "xml_exported": false,
+      "status": "observed",
+      "notes": "Read-only hash of source artifact; Forms binary export not required for generator-based apps."
+    },
+    {
+      "module_name": "tests/ui_scenarios/05_reviewer_cannot_create.json",
+      "kind": "json-spec",
+      "source_sha256": "e412e19cd81fda44a6fbaa7d375b7b803a3283c169350f1d83ac761f9ab72353",
+      "xml_exported": false,
+      "status": "observed",
+      "notes": "Read-only hash of source artifact; Forms binary export not required for generator-based apps."
+    }
+  ]
+}

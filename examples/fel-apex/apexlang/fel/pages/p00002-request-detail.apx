@@ -1,0 +1,510 @@
+page 2 (
+    name: Loan Request Detail
+    alias: REQUEST-DETAIL
+    title: Loan Request
+    appearance {
+        pageTemplate: @/standard
+        templateOptions: #DEFAULT#
+    }
+    css {
+        inline: ```css
+.t-Header-branding { background: #FFFFFF; border-bottom: 3px solid #FCBA19; }
+.t-Header-logo-link { color: #003366 !important; font-weight: 700; }
+.fel-chevron-bar { display: flex; gap: 4px; margin: 4px 0 12px 0; }
+.fel-chevron {
+  flex: 1; text-align: center; padding: 8px 12px; font-weight: 600; font-size: 0.9rem;
+  border-radius: 3px; border: 1px solid #CBD5E1; background: #F8FAFC; color: #475569;
+}
+.fel-chevron-done     { background: #ECFDF5; color: #166534; border-color: #86EFAC; }
+.fel-chevron-current  { background: #2E8540; color: #FFFFFF; border-color: #166534; }
+.fel-chevron-rejected { background: #FEE2E2; color: #991B1B; border-color: #FCA5A5; }
+.fel-bc-footer { background: #1A1A1A; color: #FFFFFF; padding: 10px 16px; font-size: 0.85rem; }
+```
+    }
+
+    region workflow-chevrons (
+        name: Workflow Progress
+        title: Workflow Progress
+        type: dynamicContent
+        source {
+            language: plsql
+            plsqlFunctionBody: ```plsql
+DECLARE
+  v_status VARCHAR2(20) := NVL(:P2_STATUS, 'DRAFT');
+  v_d VARCHAR2(40) := 'fel-chevron';
+  v_s VARCHAR2(40) := 'fel-chevron';
+  v_f VARCHAR2(40) := 'fel-chevron';
+  v_f_label VARCHAR2(20) := 'Approved';
+BEGIN
+  IF v_status = 'DRAFT' THEN
+    v_d := v_d || ' fel-chevron-current';
+  ELSIF v_status = 'SUBMITTED' THEN
+    v_d := v_d || ' fel-chevron-done';
+    v_s := v_s || ' fel-chevron-current';
+  ELSIF v_status = 'APPROVED' THEN
+    v_d := v_d || ' fel-chevron-done';
+    v_s := v_s || ' fel-chevron-done';
+    v_f := v_f || ' fel-chevron-current';
+  ELSIF v_status = 'REJECTED' THEN
+    v_d := v_d || ' fel-chevron-done';
+    v_s := v_s || ' fel-chevron-done';
+    v_f := v_f || ' fel-chevron-rejected';
+    v_f_label := 'Rejected';
+  END IF;
+  RETURN '<div class="fel-chevron-bar" role="status" aria-label="Request workflow stage">'
+      || '<div class="' || v_d || '">Draft</div>'
+      || '<div class="' || v_s || '">Submitted</div>'
+      || '<div class="' || v_f || '">' || v_f_label || '</div>'
+      || '</div>';
+END;
+```
+        }
+        layout {
+            sequence: 10
+            slot: breadcrumbBar
+        }
+        appearance {
+            template: @/standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--removeHeader js-removeLandmark
+            ]
+        }
+    )
+
+    region request-details (
+        name: Loan Request Details
+        title: Loan request
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            templateOptions: #DEFAULT#
+        }
+    )
+
+    pageItem P2_REQUEST_ID (
+        type: textField
+        label {
+            label: Request
+        }
+        layout {
+            sequence: 10
+            region: @request-details
+            slot: regionBody
+            column: 1
+            columnSpan: 2
+            startNewRow: true
+        }
+        appearance {
+            template: @/optional-above
+            templateOptions: #DEFAULT#
+        }
+    )
+
+    pageItem P2_VERSION_NO (
+        type: hidden
+        layout {
+            sequence: 15
+            region: @request-details
+            slot: regionBody
+        }
+    )
+
+    pageItem P2_STATUS (
+        type: displayOnly
+        label {
+            label: Status
+        }
+        layout {
+            sequence: 20
+            region: @request-details
+            slot: regionBody
+            column: 3
+            columnSpan: 2
+            startNewRow: false
+        }
+        appearance {
+            template: @/optional-above
+            templateOptions: #DEFAULT#
+        }
+    )
+
+    pageItem P2_CREATED_BY (
+        type: displayOnly
+        label {
+            label: Requested by
+        }
+        layout {
+            sequence: 30
+            region: @request-details
+            slot: regionBody
+            column: 5
+            columnSpan: 3
+            startNewRow: false
+        }
+        appearance {
+            template: @/optional-above
+            templateOptions: #DEFAULT#
+        }
+    )
+
+    pageItem P2_DECIDED_BY (
+        type: displayOnly
+        label {
+            label: Decided by
+        }
+        layout {
+            sequence: 40
+            region: @request-details
+            slot: regionBody
+            column: 8
+            columnSpan: 3
+            startNewRow: false
+        }
+        appearance {
+            template: @/optional-above
+            templateOptions: #DEFAULT#
+        }
+    )
+
+    pageItem P2_PURPOSE (
+        type: textField
+        label {
+            label: Purpose
+        }
+        layout {
+            sequence: 50
+            region: @request-details
+            slot: regionBody
+            column: 1
+            columnSpan: 6
+            startNewRow: true
+        }
+        appearance {
+            template: @/optional-above
+            templateOptions: #DEFAULT#
+        }
+    )
+
+    pageItem P2_START_DATE (
+        type: datePicker
+        label {
+            label: Start date
+        }
+        appearance {
+            template: @/optional-above
+            templateOptions: #DEFAULT#
+            formatMask: YYYY-MM-DD
+        }
+        layout {
+            sequence: 60
+            region: @request-details
+            slot: regionBody
+            column: 1
+            columnSpan: 3
+            startNewRow: true
+        }
+    )
+
+    pageItem P2_END_DATE (
+        type: datePicker
+        label {
+            label: End date
+        }
+        appearance {
+            template: @/optional-above
+            templateOptions: #DEFAULT#
+            formatMask: YYYY-MM-DD
+        }
+        layout {
+            sequence: 70
+            region: @request-details
+            slot: regionBody
+            column: 4
+            columnSpan: 3
+            startNewRow: false
+        }
+    )
+
+    pageItem P2_DECISION_NOTE (
+        type: textarea
+        label {
+            label: Decision note (required when rejecting)
+        }
+        layout {
+            sequence: 80
+            region: @request-details
+            slot: regionBody
+            column: 1
+            columnSpan: 6
+            startNewRow: true
+        }
+        appearance {
+            template: @/optional-above
+            templateOptions: #DEFAULT#
+            height: 3
+        }
+    )
+
+    button btn-save-draft (
+        buttonName: BTN_SAVE_DRAFT
+        label: Save draft
+        layout {
+            sequence: 100
+            region: @request-details
+            slot: regionBody
+            column: 1
+            columnSpan: 2
+            startNewRow: true
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            action: submitPage
+        }
+    )
+
+    button btn-submit (
+        buttonName: BTN_SUBMIT
+        label: Submit for approval
+        layout {
+            sequence: 110
+            region: @request-details
+            slot: regionBody
+            column: 3
+            columnSpan: 2
+            startNewRow: false
+        }
+        appearance {
+            buttonTemplate: @/text
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            action: submitPage
+        }
+    )
+
+    button btn-approve (
+        buttonName: BTN_APPROVE
+        label: Approve
+        layout {
+            sequence: 120
+            region: @request-details
+            slot: regionBody
+            column: 7
+            columnSpan: 2
+            startNewRow: false
+        }
+        appearance {
+            buttonTemplate: @/text
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            action: submitPage
+        }
+    )
+
+    button btn-reject (
+        buttonName: BTN_REJECT
+        label: Reject
+        layout {
+            sequence: 130
+            region: @request-details
+            slot: regionBody
+            column: 9
+            columnSpan: 2
+            startNewRow: false
+        }
+        appearance {
+            buttonTemplate: @/text
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            action: submitPage
+        }
+    )
+
+    button btn-back (
+        buttonName: BTN_BACK
+        label: Back to list
+        layout {
+            sequence: 140
+            region: @request-details
+            slot: regionBody
+            column: 11
+            columnSpan: 2
+            startNewRow: false
+        }
+        appearance {
+            buttonTemplate: @/text
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 1
+            }
+        }
+    )
+
+    region request-lines (
+        name: Equipment Lines
+        title: Equipment lines
+        type: classicReport
+        source {
+            type: sqlQuery
+            sqlQuery: ```sql
+SELECT l.equipment_id,
+       e.equipment_name,
+       e.max_request_qty,
+       l.quantity
+  FROM fel_request_line l
+  JOIN fel_equipment e ON e.equipment_id = l.equipment_id
+ WHERE l.request_id = TO_NUMBER(:P2_REQUEST_ID)
+ ORDER BY l.request_line_id
+```
+            pageItemsToSubmit: [
+                P2_REQUEST_ID
+            ]
+        }
+        layout {
+            sequence: 30
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            templateOptions: #DEFAULT#
+        }
+        componentAppearance {
+            template: @/standard
+            templateOptions: #DEFAULT#
+        }
+
+        column EQUIPMENT_ID (
+            type: plainText
+            heading {
+                heading: Equipment no.
+            }
+            layout {
+                sequence: 10
+            }
+        )
+        column EQUIPMENT_NAME (
+            type: plainText
+            heading {
+                heading: Equipment
+            }
+            layout {
+                sequence: 20
+            }
+        )
+        column MAX_REQUEST_QTY (
+            type: plainText
+            heading {
+                heading: Most allowed
+            }
+            layout {
+                sequence: 30
+            }
+        )
+        column QUANTITY (
+            type: plainText
+            heading {
+                heading: Quantity
+            }
+            layout {
+                sequence: 40
+            }
+        )
+    )
+
+    process load-request (
+        name: Load Request
+        type: executeCode
+        source {
+            plsqlCode: ```plsql
+IF :P2_REQUEST_ID IS NOT NULL THEN
+  SELECT status, purpose, TO_CHAR(start_date, 'YYYY-MM-DD'), TO_CHAR(end_date, 'YYYY-MM-DD'),
+         created_by, decided_by, decision_note, version_no
+    INTO :P2_STATUS, :P2_PURPOSE, :P2_START_DATE, :P2_END_DATE,
+         :P2_CREATED_BY, :P2_DECIDED_BY, :P2_DECISION_NOTE, :P2_VERSION_NO
+    FROM fel_request_summary_v
+   WHERE request_id = TO_NUMBER(:P2_REQUEST_ID);
+END IF;
+```
+        }
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+        advanced {
+            executionMappingIdentifier: 9002010
+        }
+    )
+
+    process api-action (
+        name: Run FEL_API Action
+        type: executeCode
+        source {
+            plsqlCode: ```plsql
+IF :REQUEST = 'BTN_SAVE_DRAFT' THEN
+  IF :P2_REQUEST_ID IS NULL THEN
+    :P2_REQUEST_ID := fel_api.create_request(
+      :P2_PURPOSE, TO_DATE(:P2_START_DATE, 'YYYY-MM-DD'), TO_DATE(:P2_END_DATE, 'YYYY-MM-DD'));
+    :P2_VERSION_NO := 1;
+    :P2_STATUS := 'DRAFT';
+  ELSE
+    fel_api.save_draft(
+      TO_NUMBER(:P2_REQUEST_ID), TO_NUMBER(:P2_VERSION_NO),
+      :P2_PURPOSE, TO_DATE(:P2_START_DATE, 'YYYY-MM-DD'), TO_DATE(:P2_END_DATE, 'YYYY-MM-DD'));
+  END IF;
+ELSIF :REQUEST = 'BTN_SUBMIT' THEN
+  fel_api.submit_request(TO_NUMBER(:P2_REQUEST_ID), TO_NUMBER(:P2_VERSION_NO));
+ELSIF :REQUEST = 'BTN_APPROVE' THEN
+  fel_api.decide_request(TO_NUMBER(:P2_REQUEST_ID), TO_NUMBER(:P2_VERSION_NO), 'APPROVED', :P2_DECISION_NOTE);
+ELSIF :REQUEST = 'BTN_REJECT' THEN
+  fel_api.decide_request(TO_NUMBER(:P2_REQUEST_ID), TO_NUMBER(:P2_VERSION_NO), 'REJECTED', :P2_DECISION_NOTE);
+END IF;
+```
+        }
+        execution {
+            sequence: 20
+        }
+        advanced {
+            executionMappingIdentifier: 9002020
+        }
+    )
+
+    region bc-footer (
+        name: BC Land Acknowledgement
+        title: Footer
+        type: staticContent
+        source {
+            htmlCode: ```html
+<div class="fel-bc-footer">
+  The B.C. Public Service acknowledges the territories of First Nations around B.C. and is grateful to carry out our work on these lands.
+</div>
+```
+        }
+        layout {
+            sequence: 90
+            slot: footer
+        }
+        appearance {
+            template: @/standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--removeHeader js-removeLandmark
+                t-Region--noPadding
+            ]
+        }
+    )
+
+)

@@ -1,0 +1,46 @@
+{
+  "reviewed_at": "2026-12-21",
+  "upstream_sources": {
+    "oracle_skills": {
+      "url": "https://github.com/oracle/skills",
+      "commit": "c49153f27308b7cfafa2eb8c583bf22b18d20b88",
+      "license": "UPL-1.0",
+      "status": "inspected"
+    },
+    "oracle_forms_agent_zip": {
+      "url": "https://blogs.oracle.com/apex/wp-content/uploads/sites/15/2026/10/agent.zip",
+      "sha256": "f6a46ded39efa0287bdf907652260d14aa9da9f94648baf2515bbd7674b7a909",
+      "license": "missing_in_archive_do_not_redistribute",
+      "status": "inspected"
+    },
+    "oracle_modernize_skill_zip": {
+      "url": "https://blogs.oracle.com/apex/wp-content/uploads/sites/15/2026/10/modernize-oracle-forms-to-apex.zip",
+      "sha256": "e2c877a7284eb1024b183a91762f850775fd3b0f982bb121dfa3f1bfa2b82b5d",
+      "license": "missing_in_archive_do_not_redistribute",
+      "status": "inspected"
+    }
+  },
+  "capabilities": [
+    {"capability": "Forms XML extraction", "classification": "DELEGATE_UPSTREAM", "evidence": "oracle-forms/converting-oracle-artifacts (Forms2XML)"},
+    {"capability": "PLL, PLD, menus, reports extraction", "classification": "DELEGATE_UPSTREAM", "evidence": "oracle-forms/converting-oracle-artifacts (convert_pll.py, convert_rpt.py)"},
+    {"capability": "Java Bean discovery & event contracts", "classification": "KEEP_OUR_IMPLEMENTATION", "evidence": "oracle-forms/building-forms-java-components & check_caller_contracts.py"},
+    {"capability": "Database dependency analysis", "classification": "KEEP_OUR_IMPLEMENTATION", "evidence": "converting-oracle-artifacts/build_dependency_manifest.py & working-with-oracle-database-objects"},
+    {"capability": "Security and pooled-session VPD migration", "classification": "KEEP_OUR_IMPLEMENTATION", "evidence": "examples/fel-apex/db/07_vpd.sql & testing-oracle-apex-apps/pooled-session-security-tests.md (absent from both blog ZIPs)"},
+    {"capability": "Business-rule extraction & owner sign-off", "classification": "KEEP_OUR_IMPLEMENTATION", "evidence": "testing-oracle-forms-apps/manage_rules.py"},
+    {"capability": "Functional specs & 4-bucket logic classification", "classification": "CONSOLIDATE", "evidence": "Inspected oracle-forms-migration.agent.md & modernize-oracle-forms-to-apex/SKILL.md; adopt Required Page Ledger & 4-bucket concepts without copying text"},
+    {"capability": "Traceability & capability completeness", "classification": "KEEP_OUR_IMPLEMENTATION", "evidence": "validate_migration_artifacts.py (validate_cross_artifact) & check_parity_report.py --mode acceptance"},
+    {"capability": "APEXlang 26.2 syntax & component catalog", "classification": "REUSE_UPSTREAM", "evidence": "oracle/skills/apex/apexlang-26-2-inventory/SKILL.md"},
+    {"capability": "APEXlang working example applications", "classification": "REUSE_UPSTREAM", "evidence": "oracle/skills/apex/apexlang-26-2-example-applications/SKILL.md"},
+    {"capability": "APEXlang version routing", "classification": "REUSE_UPSTREAM", "evidence": "oracle/skills/apex/apexlang-router/SKILL.md"},
+    {"capability": "Compiler validation (SQLcl exit-0 guard)", "classification": "REUSE_UPSTREAM", "evidence": "oracle/skills/apex/apexlang-compile/scripts/validate-apex-app.sh"},
+    {"capability": "APEXlang deploy script", "classification": "EXTEND_UPSTREAM", "evidence": "oracle/skills/apex/apexlang-deploy/scripts/deploy-apex-app.sh (add -deployment pinning)"},
+    {"capability": "Master-detail UX contract & completion-gate statuses", "classification": "CONSOLIDATE", "evidence": "Inspected modernize-oracle-forms-to-apex/SKILL.md (parentEdit/childCreate/childEditDetail/pageLevelCreate, BLOCKED/VALIDATED-BUT-NOT-IMPORTED/IMPORTED-BUT-NOT-RUNTIME-VERIFIED/COMPLETE)"},
+    {"capability": "Native component mapping (Forms -> APEX)", "classification": "KEEP_OUR_IMPLEMENTATION", "evidence": "modernizing-oracle-forms-to-apex/references/forms-component-mapping.md"},
+    {"capability": "BC Design System integration", "classification": "KEEP_OUR_IMPLEMENTATION", "evidence": "applying-bc-design-system (absent from upstream)"},
+    {"capability": "Deterministic source-to-target gap check", "classification": "KEEP_OUR_IMPLEMENTATION", "evidence": "testing-oracle-apex-apps/scripts/check_source_vs_apex_gaps.py (absent from upstream)"},
+    {"capability": "Independent AI semantic code review", "classification": "KEEP_OUR_IMPLEMENTATION", "evidence": "modernizing-oracle-forms-to-apex/references/migration-assurance-methodology.md"},
+    {"capability": "Forms vs APEX visual comparison", "classification": "KEEP_OUR_IMPLEMENTATION", "evidence": "testing-oracle-apex-apps/references/playwright-and-browser-parity.md"},
+    {"capability": "Playwright / browser testing", "classification": "KEEP_OUR_IMPLEMENTATION", "evidence": "testing-oracle-apex-apps (automated harness still pending)"},
+    {"capability": "Behavioural equivalence & HPBPT persona simulation", "classification": "KEEP_OUR_IMPLEMENTATION", "evidence": "testing-oracle-apex-apps & testing-oracle-forms-apps (absent from upstream)"}
+  ]
+}
